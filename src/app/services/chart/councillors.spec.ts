@@ -95,9 +95,25 @@ describe('councillors chart', () => {
     mandate('A1 Middle Last', 'a', 't2', ['2023-11-13', null]),
   ]);
 
-  it('counts each person once and each party by its people', () => {
+  it('counts each person once and each party by its mandates', () => {
     expect(peopleCount(d)).toBe(2);
-    expect(partyLegend(d)).toEqual([{ party: d.parties[0], people: 2 }]);
+    expect(partyLegend(d)).toEqual([{ party: d.parties[0], mandates: 3 }]);
+  });
+
+  it('puts the party with the most mandates first, whatever the file says', () => {
+    const term: [string, string] = ['2019-11-12', '2023-11-13'];
+    const won = data([
+      mandate('A1 Middle Last', 'a', 't1', term),
+      mandate('B1 Middle Last', 'b', 't1', ['2019-11-12', '2020-01-01']),
+      mandate('B1 Middle Last', 'b', 't1', ['2021-01-01', '2023-11-13']),
+      mandate('B2 Middle Last', 'b', 't1', term),
+    ]);
+    expect(partyLegend(won).map((x) => [x.party.id, x.mandates])).toEqual([
+      ['b', 2],
+      ['a', 1],
+    ]);
+    /* Equal: as the file has them. */
+    expect(partyLegend(data(won.councillors.slice(0, 2))).map((x) => x.party.id)).toEqual(['a', 'b']);
   });
 
   it('gives every bar the party colour, its party and council, and a unique id', () => {
@@ -162,11 +178,11 @@ describe('council groups', () => {
     expect(moveStatus(d.councillors[0], d.groups)).toBe('Спаси София от 24.04.2025 г.');
     expect(moveStatus(d.councillors[1], d.groups)).toBe('независим от 26.06.2025 г.');
     expect(moveStatus(d.councillors[2], d.groups)).toBeUndefined();
-    expect(groupLegend(d)).toEqual([{ group: d.groups![0], people: 2 }]);
+    expect(groupLegend(d)).toEqual([{ group: d.groups![0], mandates: 2 }]);
   });
 
   it('lists the legend as parties, then council groups, then the independents', () => {
-    expect(legendChips(d).map((c) => [c.id, c.name, c.people])).toEqual([
+    expect(legendChips(d).map((c) => [c.id, c.name, c.mandates])).toEqual([
       ['b', d.parties.find((p) => p.id === 'b')!.name, 3],
       ['group:g', 'Група „Спаси София“', 2],
       ['independent', 'Независими', 1],

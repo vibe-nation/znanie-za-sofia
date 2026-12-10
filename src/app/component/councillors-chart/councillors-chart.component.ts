@@ -4,9 +4,11 @@ import type { ECElementEvent, EChartsType } from 'echarts/core';
 import { NgxEchartsDirective } from 'ngx-echarts';
 import { catchError, of } from 'rxjs';
 import { DataService } from '../../services/data.service';
-import { type PersonPhoto, exactNameKey, indexPeople, initialsOf } from '../../services/person-photo';
+import { type PersonPhoto, exactNameKey, indexPeople, initialsOf, shortNameOf } from '../../services/person-photo';
+import { readRecentSearches, storeRecentSearches, withRecentSearch } from '../../services/recent-searches';
 import type { GanttContent } from '../../services/chart/content';
 import {
+  CouncillorHit,
   CouncillorsData,
   councillorHits,
   councillorRowTop,
@@ -23,6 +25,9 @@ import {
 
 /* The most hits the name search lists; past it, „…и още N“. */
 const MAX_SUGGESTIONS = 12;
+
+/* The councillors last picked in the search, by `fullName`. */
+const RECENT_STORAGE_KEY = 'znanie-za-sofia.recentCouncillors.v1';
 
 /* What a press may land on without letting go of the pressed party, besides the
    chart itself: the controls that work beside it, and the card of a pressed bar. */
@@ -77,7 +82,7 @@ export class CouncillorsChartComponent {
   /** How many chips the first row holds, as last measured off the page;
       infinite until then, so nothing is hidden on a guess. */
   protected readonly fit = signal(Number.POSITIVE_INFINITY);
-  /** The chips in the order drawn: the file's, but folded, a pressed chip the
+  /** The chips in the order drawn: the legend's, but folded, a pressed chip the
       row would hide comes first. */
   protected readonly chips = computed(() => (this.legendOpen() ? this.allChips() : pinChip(this.allChips(), this.fit(), this.focusParty())));
   private readonly legendList = viewChild<ElementRef<HTMLElement>>('legendList');
@@ -126,7 +131,7 @@ export class CouncillorsChartComponent {
 
   /** What is typed in the field. */
   protected readonly query = signal('');
-  /** The list hangs under the field while it has focus and text. */
+  /** The list hangs under the field while it has focus and someone to offer. */
   protected readonly listOpen = signal(false);
   /** The row the arrow keys and the pointer highlight, -1 for none. */
   protected readonly active = signal(-1);
@@ -138,27 +143,34 @@ export class CouncillorsChartComponent {
     const data = this.data();
     return data ? councillorHits(data, this.query()) : [];
   });
+  /** The people last picked, latest first, kept across visits. */
+  private readonly recentNames = signal<readonly string[]>(readRecentSearches(RECENT_STORAGE_KEY));
+  /* Those the file still holds. */
+  private readonly recentHits = computed<CouncillorHit[]>(() => {
+    const data = this.data();
+    return data ? this.recentNames().flatMap((name) => councillorHits(data, name).find((hit) => hit.fullName === name) ?? []) : [];
+  });
+  /** The field is empty: the list offers the people last picked. */
+  protected readonly listsRecent = computed(() => !this.query().trim());
   protected readonly suggestions = computed(() => {
     const photos = indexPeople(this.people());
     const picked = new Set(this.pickedNames());
-    return this.allHits()
-      .slice(0, MAX_SUGGESTIONS)
-      .map((hit) => ({
-        ...hit,
-        photo: photos.get(exactNameKey(hit.name))?.photo,
-        initials: initialsOf(hit.name),
-        selected: picked.has(hit.fullName),
-      }));
+    return (this.listsRecent() ? this.recentHits() : this.allHits()).slice(0, MAX_SUGGESTIONS).map((hit) => ({
+      ...hit,
+      photo: photos.get(exactNameKey(hit.name))?.photo,
+      initials: initialsOf(hit.name),
+      selected: picked.has(hit.fullName),
+    }));
   });
   protected readonly overflow = computed(() => Math.max(0, this.allHits().length - MAX_SUGGESTIONS));
-  protected readonly listShown = computed(() => this.listOpen() && !!this.query().trim() && this.allHits().length > 0);
+  protected readonly listShown = computed(() => this.listOpen() && this.suggestions().length > 0);
   protected readonly pickedPeople = computed(() => {
     const data = this.data();
     if (!data) return [];
     const photos = indexPeople(this.people());
     return this.pickedNames().map((fullName) => {
       const name = data.councillors.find((m) => m.fullName === fullName)?.name ?? fullName;
-      return { fullName, name, photo: photos.get(exactNameKey(name))?.photo, initials: initialsOf(name) };
+      return { fullName, name, short: shortNameOf(name), photo: photos.get(exactNameKey(name))?.photo, initials: initialsOf(name) };
     });
   });
 
@@ -242,7 +254,25 @@ export class CouncillorsChartComponent {
     this.query.set('');
     this.listOpen.set(false);
     this.active.set(-1);
-    if (adding) this.scrollTo(fullName);
+    if (adding) {
+      this.setRecent(withRecentSearch(this.recentNames(), fullName));
+      this.scrollTo(fullName);
+    }
+  }
+
+  /** „Изчисти“ after the people picked: lets them all go. */
+  protected clearPicks(): void {
+    this.pickedNames.set([]);
+  }
+
+  /** „Изчисти“ over the recent searches: forgets them. */
+  protected clearRecent(): void {
+    this.setRecent([]);
+  }
+
+  private setRecent(names: readonly string[]): void {
+    this.recentNames.set(names);
+    storeRecentSearches(RECENT_STORAGE_KEY, names);
   }
 
   protected onSearchKeydown(event: KeyboardEvent): void {
@@ -255,8 +285,8 @@ export class CouncillorsChartComponent {
       this.active.set((this.active() + step + options.length) % options.length);
     } else if (event.key === 'Enter') {
       /* Enter with nothing highlighted takes the first hit, so a name typed
-         in full needs no arrow. */
-      const target = options[this.active()] ?? options[0];
+         in full needs no arrow. In an empty field it answers nothing. */
+      const target = options[this.active()] ?? (this.listsRecent() ? undefined : options[0]);
       if (!target) return;
       event.preventDefault();
       this.togglePick(target.fullName);

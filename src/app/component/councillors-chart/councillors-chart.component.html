@@ -1,12 +1,12 @@
 @if (options(); as opts) {
   <section class="councillors" aria-label="Общински съветници">
-    <!-- The parties, in their colours: a press lights one party's bars and
-         fades the rest, a second press, or a click outside the chart, shows
-         them all again. Folded, the
-         legend is one row, the chips that fit in it; the button at the row's
-         end opens the rest and stays where it is, open or shut, so a second
-         press undoes the first with no move of the pointer. It comes before
-         the list because it floats: the chips flow round it. -->
+    <!-- The parties, in their colours, each with its mandates, the most
+         first: a press lights one party's bars and fades the rest, a second
+         press, or a click outside the chart, shows them all again. Folded,
+         the legend is one row, the chips that fit in it; the button at the
+         row's end opens the rest and stays where it is, open or shut, so a
+         second press undoes the first with no move of the pointer. It comes
+         before the list because it floats: the chips flow round it. -->
     <div class="councillors-legend-bar" [style.margin-inline.px]="SIDE_PX">
       @if (fit() < chips().length) {
         <button
@@ -42,7 +42,7 @@
                 <span class="councillors-legend-swatch councillors-legend-swatch--move" aria-hidden="true">Н</span>
               }
               <span class="councillors-legend-name">{{ chip.name }}</span>
-              <span class="councillors-legend-count">{{ chip.people }}</span>
+              <span class="councillors-legend-count">{{ chip.mandates }}</span>
             </button>
           </li>
         }
@@ -52,7 +52,8 @@
     <!-- A name search over everyone who sat on the council, as on the
          timeline's institutions panel: a hit pressed lights that person's
          bars and fades the rest, and the page scrolls to their row; the
-         picks stay as tokens beside the field until their ✕. -->
+         picks stay as tokens after the field until their ✕. Before anything
+         is typed, the list offers the people last picked. -->
     <div class="councillors-search" [style.padding-inline.px]="SIDE_PX">
       <div class="councillors-search-box">
         <div class="person-search-field">
@@ -75,6 +76,7 @@
             [value]="query()"
             (input)="setQuery($event)"
             (focus)="listOpen.set(true)"
+            (click)="listOpen.set(true)"
             (blur)="listOpen.set(false)"
             (keydown)="onSearchKeydown($event)" />
           @if (query()) {
@@ -95,6 +97,14 @@
             aria-label="Общински съветници"
             aria-multiselectable="true"
             (mousedown)="$event.preventDefault()">
+            @if (listsRecent()) {
+              <li class="person-suggestions-head" role="presentation">
+                <span>Последни търсения</span>
+                <button type="button" class="person-suggestions-head-clear" tabindex="-1" (click)="clearRecent()" title="Забрави последните търсения">
+                  Изчисти
+                </button>
+              </li>
+            }
             @for (s of suggestions(); track s.fullName; let i = $index) {
               <li role="presentation">
                 <button
@@ -134,6 +144,37 @@
           </ul>
         }
       </div>
+
+      <!-- The people picked, right after the field: the body scrolls to their
+           row, the ✕ lets them go, and with more than one a word after them
+           lets go of all. Of the two forms of the name the styles show the
+           longer that fits. -->
+      @if (pickedPeople().length) {
+        <div class="councillors-picked" role="group" aria-label="Избрани съветници" [attr.data-count]="pickedPeople().length > 8 ? 9 : pickedPeople().length">
+          @for (p of pickedPeople(); track p.fullName) {
+            <span class="person-token">
+              <button
+                type="button"
+                class="person-token-body"
+                [title]="p.fullName"
+                [attr.aria-label]="'Покажи ' + p.name + ' в графиката'"
+                (click)="scrollTo(p.fullName)">
+                @if (p.photo) {
+                  <img class="person-token-avatar" [src]="p.photo" alt="" loading="lazy" aria-hidden="true" />
+                } @else {
+                  <span class="person-token-avatar person-token-avatar--initials" aria-hidden="true">{{ p.initials }}</span>
+                }
+                <span class="person-token-name councillors-picked-full">{{ p.name }}</span>
+                <span class="person-token-name councillors-picked-short">{{ p.short }}</span>
+              </button>
+              <button type="button" class="person-token-remove" [attr.aria-label]="'Премахни ' + p.name" (click)="togglePick(p.fullName)">✕</button>
+            </span>
+          }
+          @if (pickedPeople().length > 1) {
+            <button type="button" class="councillors-picked-clear" (click)="clearPicks()">Изчисти</button>
+          }
+        </div>
+      }
 
       <!-- How long a person sat on the council, all mandates together: two
            handles on one track, from and to, in whole years. Bars outside the
@@ -179,21 +220,6 @@
             (input)="setYearsB($event)" />
         </div>
       </div>
-
-      <!-- The people picked: the body scrolls to their row, the ✕ lets them go. -->
-      @for (p of pickedPeople(); track p.fullName) {
-        <span class="person-token">
-          <button type="button" class="person-token-body" [attr.aria-label]="'Покажи ' + p.name + ' в графиката'" (click)="scrollTo(p.fullName)">
-            @if (p.photo) {
-              <img class="person-token-avatar" [src]="p.photo" alt="" loading="lazy" aria-hidden="true" />
-            } @else {
-              <span class="person-token-avatar person-token-avatar--initials" aria-hidden="true">{{ p.initials }}</span>
-            }
-            <span class="person-token-name">{{ p.name }}</span>
-          </button>
-          <button type="button" class="person-token-remove" [attr.aria-label]="'Премахни ' + p.name" (click)="togglePick(p.fullName)">✕</button>
-        </span>
-      }
     </div>
 
     <div

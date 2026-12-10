@@ -153,17 +153,25 @@ export function peopleCount(data: CouncillorsData): number {
   return new Set(data.councillors.map((m) => m.fullName)).size;
 }
 
-/** The parties with a seat at any time, in the file's order, each with the
-    number of people elected on its lists. */
-export function partyLegend(data: CouncillorsData): { party: CouncilParty; people: number }[] {
-  return data.parties
-    .map((party) => ({ party, people: new Set(data.councillors.filter((m) => m.party === party.id).map((m) => m.fullName)).size }))
-    .filter((x) => x.people > 0);
+/* How many mandates are among these, a person's four years on one council
+   counting once: someone who gave the seat up and got it back in the same
+   council has two bars and one mandate. */
+function mandateCount(mandates: readonly CouncilMandate[]): number {
+  return new Set(mandates.map((m) => `${m.fullName}|${m.term}`)).size;
 }
 
-/** How many people moved to the independents. */
+/** The parties with a seat at any time, each with the mandates won on its
+    lists: the most first, and in the file's order where they are equal. */
+export function partyLegend(data: CouncillorsData): { party: CouncilParty; mandates: number }[] {
+  return data.parties
+    .map((party) => ({ party, mandates: mandateCount(data.councillors.filter((m) => m.party === party.id)) }))
+    .filter((x) => x.mandates > 0)
+    .sort((a, b) => b.mandates - a.mandates);
+}
+
+/** How many mandates moved to the independents. */
 export function independentCount(data: CouncillorsData): number {
-  return new Set(data.councillors.filter((m) => m.independent).map((m) => m.fullName)).size;
+  return mandateCount(data.councillors.filter((m) => m.independent));
 }
 
 /** The status the tooltip and the card print beside the party, and whose
@@ -175,11 +183,11 @@ export function independentStatus(m: CouncilMandate): string | undefined {
   return from ? `${word} от ${dayMonthYear(from)}` : word;
 }
 
-/** The council groups with any members, each with its head count. */
-export function groupLegend(data: CouncillorsData): { group: CouncilGroup; people: number }[] {
+/** The council groups with any members, each with how many mandates moved to it. */
+export function groupLegend(data: CouncillorsData): { group: CouncilGroup; mandates: number }[] {
   return (data.groups ?? [])
-    .map((group) => ({ group, people: new Set(data.councillors.filter((m) => m.group?.id === group.id).map((m) => m.fullName)).size }))
-    .filter((x) => x.people > 0);
+    .map((group) => ({ group, mandates: mandateCount(data.councillors.filter((m) => m.group?.id === group.id)) }))
+    .filter((x) => x.mandates > 0);
 }
 
 /** One chip of the legend over the chart. `id` is what `focus` takes: a
@@ -189,23 +197,23 @@ export function groupLegend(data: CouncillorsData): { group: CouncilGroup; peopl
 export interface LegendChip {
   id: string;
   name: string;
-  people: number;
+  mandates: number;
   color?: string;
 }
 
-/** The whole legend in one list: the parties in the file's order, then the
+/** The whole legend in one list: the parties by their mandates, then the
     groups formed in the council, then the independents. */
 export function legendChips(data: CouncillorsData): LegendChip[] {
   const independents = independentCount(data);
   return [
-    ...partyLegend(data).map(({ party, people }) => ({ id: party.id, name: party.name, color: party.color, people })),
-    ...groupLegend(data).map(({ group, people }) => ({
+    ...partyLegend(data).map(({ party, mandates }) => ({ id: party.id, name: party.name, color: party.color, mandates })),
+    ...groupLegend(data).map(({ group, mandates }) => ({
       id: GROUP_FOCUS_PREFIX + group.id,
       name: `Група „${group.name}“`,
       color: group.color,
-      people,
+      mandates,
     })),
-    ...(independents ? [{ id: INDEPENDENT_FOCUS, name: 'Независими', people: independents }] : []),
+    ...(independents ? [{ id: INDEPENDENT_FOCUS, name: 'Независими', mandates: independents }] : []),
   ];
 }
 

@@ -111,3 +111,10 @@ export function initialsOf(name: string): string {
     .map((part) => part.charAt(0).toUpperCase())
     .join('');
 }
+
+/** „Бойко Борисов“ → „Б. Борисов“, for a row short of room. Two people can share
+    one, so it never stands alone where it has to tell them apart. */
+export function shortNameOf(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  return parts.length < 2 ? name : `${parts[0].charAt(0)}. ${parts[parts.length - 1]}`;
+}

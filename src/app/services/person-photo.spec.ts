@@ -1,5 +1,5 @@
 import { PersonEntry } from '../models';
-import { exactNameKey, indexPeople, personByExactName, personByName, toPersonRoster } from './person-photo';
+import { exactNameKey, indexPeople, personByExactName, personByName, shortNameOf, toPersonRoster } from './person-photo';
 
 const registry: PersonEntry[] = [
   { name: 'Йорданка Фандъкова', fullName: 'Йорданка Асенова Фандъкова', photo: 'assets/persons/yordanka-fandakova.jpg', aliases: ['Yordanka Fandakova'] },
@@ -79,5 +79,13 @@ describe('indexPeople', () => {
 
     expect(index.get(exactNameKey('Бойко Борисов'))?.photo).toBe(personByExactName('Бойко Борисов', twice)?.photo);
     expect(index.get(exactNameKey('Бойко Борисов'))?.photo).toBe('assets/persons/boyko-borisov.jpg');
+  });
+});
+
+describe('shortNameOf', () => {
+  it('keeps the first letter and the family name', () => {
+    expect(shortNameOf('Бойко Борисов')).toBe('Б. Борисов');
+    expect(shortNameOf('Ирина Йорданова-Колева')).toBe('И. Йорданова-Колева');
+    expect(shortNameOf('Сашо')).toBe('Сашо');
   });
 });

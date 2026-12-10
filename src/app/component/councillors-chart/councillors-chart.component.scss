@@ -97,7 +97,7 @@
   }
 }
 
-/* A chip a party: its colour, name and head count, set as a chart's key and
+/* A chip a party: its colour, name and mandates, set as a chart's key and
    not as a button — no border and no fill, which thirty-odd of them in a row
    would turn into a wall of boxes, and each of which cost its chip a dozen
    pixels of width. The box shows under the pointer. Pressed, the chip is the
@@ -185,11 +185,12 @@
    rows and the tokens are the timeline's own (`styles.scss`). The row's
    sides are padded by the room the chart leaves at its ends (`SIDE_PX`, set
    in the template), so the field starts where the bars do and the slider of
-   the years ends where they end. */
+   the years ends where they end. Set from the top, so the field and the
+   slider stay put when the people picked take a second line. */
 .councillors-search {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   gap: 0.4rem;
   margin: 0.75rem 0 0.5rem;
 }
@@ -257,6 +258,87 @@
   }
 }
 
+/* The people picked, between the field and the years, in the room the two
+   leave. Where that is too little for even one name, the row breaks before
+   them. */
+.councillors-picked {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+  flex: 1 1 14rem;
+  min-width: 0;
+  container: councillors-picked / inline-size;
+
+  > .person-token {
+    max-width: 100%;
+  }
+}
+
+.councillors-picked-short {
+  display: none;
+}
+
+/* Full names while they fit, then „Б. Борисов“, then that without the disc of
+   initials before it, which says the same again (few councillors have a
+   photograph); past it the tokens take a second line. The room's width says
+   nothing of how many are in it, so each count gets its own steps: a token is
+   about 215px with the full name and 165px with the short one, and the word
+   after them 75px. On a phone the tokens wrap from the start. */
+@media (min-width: 641px) {
+  @for $count from 1 through 9 {
+    $word: min($count - 1, 1) * 75;
+
+    @container councillors-picked (max-width: #{$count * 215 + $word - 1}px) {
+      [data-count='#{$count}'] > .person-token .councillors-picked-full {
+        display: none;
+      }
+
+      [data-count='#{$count}'] > .person-token .councillors-picked-short {
+        display: inline;
+      }
+    }
+
+    @container councillors-picked (max-width: #{$count * 165 + $word - 1}px) {
+      [data-count='#{$count}'] > .person-token .person-token-avatar--initials {
+        display: none;
+      }
+
+      [data-count='#{$count}'] > .person-token:has(.person-token-avatar--initials) {
+        padding-left: 0.75rem;
+      }
+    }
+  }
+}
+
+@media (max-width: 640px) {
+  .councillors-picked {
+    flex-basis: 100%;
+  }
+}
+
+.councillors-picked-clear {
+  flex: none;
+  padding: 0.2rem 0.3rem;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ink-4);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--ink);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 1px;
+    border-radius: 2px;
+  }
+}
+
 /* The years in the council: a label, the range and how many it takes in, and
    one track with two handles. Set from the row's right end, so a reading that
    changes width in the middle of a drag shifts the words and never the track
@@ -268,6 +350,8 @@
   justify-content: flex-end;
   gap: 0.6rem;
   min-width: min(100%, 33rem);
+  /* The field's height, so the two stand on one line. */
+  min-height: 2.25rem;
   margin-left: auto;
   font-size: 0.875rem;
   color: var(--ink-2);
@@ -378,6 +462,7 @@
     grid-template-columns: auto 1fr auto;
     gap: 0.1rem 0.6rem;
     width: 100%;
+    min-height: 0;
   }
 
   .councillors-years-label {
