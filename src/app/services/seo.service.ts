@@ -1,7 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { Injectable, inject } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
-import { SITE_DESCRIPTION, SITE_IMAGE, SITE_IMAGE_ALT, SITE_NAME, absoluteUrl } from '../site';
+import { SITE_DESCRIPTION, SITE_IMAGE, SITE_IMAGE_ALT, SITE_NAME, SITE_TITLE, absoluteUrl } from '../site';
 
 export interface PageSeo {
   /** The page's own title; the site's name is added after it. Absent on the timeline, which is the site. */
@@ -43,14 +43,14 @@ export class SeoService {
   private readonly document = inject(DOCUMENT);
 
   set(page: PageSeo): void {
-    const title = page.title ? `${page.title} – ${SITE_NAME}` : SITE_NAME;
+    const title = page.title ? `${page.title} – ${SITE_NAME}` : SITE_TITLE;
     const description = snippet(page.description ?? SITE_DESCRIPTION);
     const url = absoluteUrl(page.path);
     const image = page.image ?? SITE_IMAGE;
 
     this.title.setTitle(title);
     this.meta.updateTag({ name: 'description', content: description });
-    this.meta.updateTag({ property: 'og:title', content: page.title ?? SITE_NAME });
+    this.meta.updateTag({ property: 'og:title', content: page.title ?? SITE_TITLE });
     this.meta.updateTag({ property: 'og:description', content: description });
     this.meta.updateTag({ property: 'og:url', content: url });
     this.meta.updateTag({ property: 'og:type', content: page.type ?? 'website' });

@@ -20,6 +20,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          # The whole history: sitemap.xml dates each page by the last commit to its data
+          # (scripts/finish-pages.mjs), which a shallow clone does not have.
+          fetch-depth: 0
 
       - uses: actions/setup-node@v5
         with:
