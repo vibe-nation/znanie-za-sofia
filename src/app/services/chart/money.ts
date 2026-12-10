@@ -126,7 +126,7 @@ export const axisSuffix = ({ currency, magnitude }: MoneyView): string => `${mag
 
 const number = new Intl.NumberFormat('bg-BG', { maximumFractionDigits: 2 });
 /* A true minus and a plain space: `Intl` prints a hyphen and a no-break space. */
-export const formatNumber = (value: number): string => number.format(value).replace('-', '−').replace(/ /g, ' ');
+export const formatNumber = (value: number): string => number.format(value).replace('-', '−').replace(/\u00a0/g, ' ');
 
 /* Coarser than the tooltip's: a label has to fit beside its neighbours. Adding
    zero turns the -0 of a small negative into 0, which prints no sign. */
@@ -135,7 +135,7 @@ export const formatLabel = (value: number): string =>
   labelNumber
     .format(Math.round(value * 10) / 10 + 0)
     .replace('-', '−')
-    .replace(/ /g, ' ');
+    .replace(/\u00a0/g, ' ');
 
 /**
  * The largest magnitude the biggest of the amounts, in units of a currency, reads at least 1 in:

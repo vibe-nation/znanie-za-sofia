@@ -482,7 +482,11 @@
                    the article and its copies are in the card's sources. -->
               <!-- Raised over the row's stretched hit area so hovering
                    it shows the event line's chart card; a click on it
-                   still selects, like anywhere else on the row. -->
+                   still selects, like anywhere else on the row. The
+                   click is the mouse's way only: from the keyboard the
+                   date's button before it does the same, and a second tab
+                   stop for it would only repeat that button. -->
+              <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
               <span class="chronicle-title-text" [appTip]="event.tooltip" (click)="focusChronicleEvent(event)">{{ event.title }}</span>
               <!-- The row only lights its event; the card is asked for here. -->
               <button type="button" class="chronicle-open-card" title="Детайли" [attr.aria-label]="'Детайли за ' + event.title" (click)="openChronicleCard(event)">
