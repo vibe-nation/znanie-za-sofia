@@ -40,3 +40,12 @@
 .footer-disclaimer-link {
   @apply text-sky-300 no-underline transition-colors hover:text-white;
 }
+/* The sister projects: a band of its own under the footer, a step darker
+   (slate-900) with a line on top, so it reads as a way out to the other sites
+   rather than as part of this one. */
+.cross-links {
+  @apply flex flex-wrap items-center justify-center gap-x-7 gap-y-3 border-t border-slate-700 bg-slate-900 px-6 py-4 text-sm;
+}
+.cross-link {
+  @apply inline-flex items-center gap-2 font-semibold text-slate-200 no-underline transition-colors hover:text-white;
+}
