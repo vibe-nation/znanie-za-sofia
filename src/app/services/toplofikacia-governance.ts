@@ -1,3 +1,4 @@
+import { Highlight } from './highlights';
 import { PersonPhoto } from './person-photo';
 import { PersonPill, toPersonPill } from './person-pill';
 import { RoleGroup } from './role-order';
@@ -15,6 +16,23 @@ export const GOVERNANCE_GROUPS = {
 } as const;
 
 export type GoverningBody = keyof typeof GOVERNANCE_GROUPS;
+
+/* The council's card stands for the owner: a press lights, in the owner's
+   row, the stretches when the municipality owned all of the company and the
+   council alone exercised the owner's rights — 1992–2002 and from December
+   2010 — and not the years it shared the company with the state (2002–2009)
+   nor those the state held it whole (2009–2010). Bar by bar, as a statement
+   of the retrospective names its bars; the page keeps it lit by this id in
+   place of a statement's. */
+export const OWNER_GROUP = 'Собственост и управление на Топлофикация София';
+export const OWNER_HIGHLIGHT: Highlight = {
+  id: 'sobstvenost-i-upravlenie',
+  bars: [
+    { row: OWNER_GROUP, name: 'Общината · двустепенно', from: '1992-10-07' },
+    { row: OWNER_GROUP, name: 'Общината · едностепенно', from: '2010-12-22' },
+    { row: OWNER_GROUP, name: 'Общината · двустепенно', from: '2018-12-20' },
+  ],
+};
 
 /** One person holding a seat today, ready for a pill that links to their page. */
 export interface GoverningSeat {

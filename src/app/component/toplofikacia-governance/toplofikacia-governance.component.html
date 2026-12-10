@@ -32,10 +32,15 @@
             <p class="gov-does">На местните избори, на всеки четири години, избират кмета и 61 общински съветници.</p>
           </div>
         </li>
-        <li class="gov-step">
+        <!-- The council's card stands for the owner: a press lights, in the
+             owner's row on the chart, the years the council alone held the
+             company for the municipality. The vote at its foot keeps its
+             own press, above the card's button. -->
+        <li class="gov-step is-pickable" [class.is-picked]="ownerLit()">
+          <button type="button" class="gov-pick" aria-labelledby="gov-council" [attr.aria-pressed]="ownerLit()" [title]="ownerLit() ? 'Отмени избора' : 'Покажи в графиката кога общинският съвет управлява дружеството'" (click)="pickOwner()"></button>
           <div class="gov-head">
             <span class="gov-step-no" aria-hidden="true">2</span>
-            <h3>Столичният общински съвет</h3>
+            <h3 id="gov-council">Столичният общински съвет</h3>
           </div>
           <div class="gov-text">
             <p class="gov-does">Упражнява правата на собственика.<ng-container *ngTemplateOutlet="refs; context: { $implicit: sourcesOf.council.owner }" /></p>
@@ -89,7 +94,7 @@
                 </span>
               }
               <span class="gov-vote-summary-cue">
-                <span class="gov-body-name">{{ voteOpen() ? 'Скрий съветниците' : 'Виж кой как гласува' }}</span>
+                <span class="gov-body-name">{{ voteOpen() ? 'Скрий гласуването' : 'Виж кой как гласува' }}</span>
               </span>
             </button>
           </div>

@@ -109,7 +109,15 @@ import { SegmentedComponent, SegmentedOption } from '../component/segmented/segm
 import { LinesLegendComponent } from '../component/lines-legend/lines-legend.component';
 import { DatedItem, adjustImpreciseOverlaps, civilDay } from '../services/utils';
 import { ToplofikaciaGovernanceComponent } from '../component/toplofikacia-governance/toplofikacia-governance.component';
-import { GOVERNANCE_GROUPS, GoverningBody, ToplofikaciaGovernance, seatedNames, toplofikaciaGovernance } from '../services/toplofikacia-governance';
+import {
+  GOVERNANCE_GROUPS,
+  GoverningBody,
+  OWNER_GROUP,
+  OWNER_HIGHLIGHT,
+  ToplofikaciaGovernance,
+  seatedNames,
+  toplofikaciaGovernance,
+} from '../services/toplofikacia-governance';
 import { latinSlug, nameKey } from '../services/translit';
 import { readPersonsParam, writePersonsParam } from '../services/person-param';
 import { GovernanceParts, readGovernanceParam, writeGovernanceParam } from '../services/governance-param';
@@ -580,10 +588,12 @@ export class IndexComponent implements OnInit, OnDestroy {
     return seated.length > 0 && seated.every((name) => picks.has(name)) ? body : null;
   });
   /* The row of the body whose card is pressed in the band above the chart,
-     whose label is drawn bold. */
+     whose label is drawn bold — or the owner's, while the council's card
+     holds it lit. */
   readonly strongRoleRows = computed<ReadonlySet<string>>(() => {
     const body = this.pressedGovernanceBody();
-    return new Set(body ? [GOVERNANCE_GROUPS[body]] : []);
+    if (body) return new Set([GOVERNANCE_GROUPS[body]]);
+    return new Set(this.litHighlight() === OWNER_HIGHLIGHT.id ? [OWNER_GROUP] : []);
   });
   /* The bold rows the chart was last drawn with, so a commit re-bolds only on a change. */
   private strongRowsDrawn: ReadonlySet<string> = new Set();
@@ -1635,7 +1645,13 @@ export class IndexComponent implements OnInit, OnDestroy {
 
   private litHighlightEntry(): Highlight | null {
     const id = this.litHighlight();
-    return id ? findHighlight(this.highlights(), id) : null;
+    return id ? this.findLightable(id) : null;
+  }
+
+  /* A statement of the retrospective, or the owner's row the council's card
+     lights, which the page lights the same way. */
+  private findLightable(id: string): Highlight | null {
+    return id === OWNER_HIGHLIGHT.id ? OWNER_HIGHLIGHT : findHighlight(this.highlights(), id);
   }
 
   /* The stretches of the lines the lit statement draws out; none without one. */
@@ -1661,7 +1677,7 @@ export class IndexComponent implements OnInit, OnDestroy {
       this.flashUnlitLines(litBefore);
       return;
     }
-    const entry = findHighlight(this.highlights(), id);
+    const entry = this.findLightable(id);
     if (!entry) return;
     const litBefore = this.litEventNames();
     const dropped = this.pickedPersons();
