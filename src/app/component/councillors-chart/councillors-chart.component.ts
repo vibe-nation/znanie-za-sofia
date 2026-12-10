@@ -15,13 +15,13 @@ import {
   yearsInCouncil,
   GROUP_FOCUS_PREFIX,
   INDEPENDENT_FOCUS,
-  SIDE_PX,
   councillorsChart,
   councillorsChartHeight,
   legendChips,
   pinChip,
   type ZoomWindow,
 } from '../../services/chart/councillors';
+import { SIDE_PX } from '../../services/chart/councillors-layout';
 
 /* The most hits the name search lists; past it, „…и още N“. */
 const MAX_SUGGESTIONS = 12;

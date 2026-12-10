@@ -11,6 +11,7 @@ import { CouncillorsChartComponent } from '../../component/councillors-chart/cou
 import { DetailCardBodyComponent } from '../../component/detail-card-body/detail-card-body.component';
 import type { PersonEntry } from '../../models';
 import type { GanttContent } from '../../services/chart/content';
+import { SIDE_PX } from '../../services/chart/councillors-layout';
 import { DataService } from '../../services/data.service';
 import { toPersonRoster } from '../../services/person-photo';
 import { SeoService } from '../../services/seo.service';
@@ -40,11 +41,13 @@ const DESCRIPTION =
   template: `
     <app-navigation />
     <main class="pg pg--full">
-      <h1 class="pg-title">Общински съветници</h1>
+      <!-- In from the page's edge as far as the bars are, so the heading
+           stands over them, the legend and the search. -->
+      <h1 class="pg-title" [style.margin-left.px]="SIDE_PX">Общински съветници</h1>
       @defer (on idle) {
         <app-councillors-chart [people]="people()" [open]="openCouncillor()" (picked)="open($event)" />
       } @placeholder {
-        <p class="pg-lead">Столичен общински съвет от 1995 г. насам.</p>
+        <p class="pg-lead" [style.margin-left.px]="SIDE_PX">Столичен общински съвет от 1995 г. насам.</p>
       }
     </main>
 
@@ -59,6 +62,8 @@ const DESCRIPTION =
   `,
 })
 export class CouncillorsPageComponent {
+  protected readonly SIDE_PX = SIDE_PX;
+
   /** Portraits, for the councillors who have one in persons.json. */
   readonly people = toSignal(
     inject(DataService)

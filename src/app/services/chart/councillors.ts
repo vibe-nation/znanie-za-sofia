@@ -1,4 +1,5 @@
 import * as echarts from 'echarts/core';
+import { SIDE_PX } from './councillors-layout';
 import { buildGanttChart } from './series';
 import { buildGanttCategories } from './utils';
 import type { GanttItem } from './content';
@@ -78,9 +79,6 @@ export const COUNCILLORS_SERIES_ID = 'gantt-councillors';
    them, and a bar is easier to hit. */
 export const COUNCIL_ROW_PX = 22;
 const GRID_TOP_PX = 26;
-/* The room left and right of the bars, of the slider under them, and of the
-   search over them (the component pads its row by it). */
-export const SIDE_PX = 40;
 /* The slider under the time axis: its height, and the gap under it. */
 const SLIDER_HEIGHT_PX = 22;
 const SLIDER_BOTTOM_PX = 4;
