@@ -3,9 +3,12 @@
 
    From 2007 the row is derived, not researched: every seat, oath, departure
    and change of group is already in councillors.json with its sources, and a
-   hand-kept copy would drift from it. The terms before that are not in
-   councillors.json; their seats are kept by hand in council-early-terms.json
-   and become one bar a term. Re-run after either file changes:
+   hand-kept copy would drift from it. The terms before that come from
+   council-early-terms.json instead, one bar a term: councillors.json has them
+   too, but only as the council's undated lists (1999 and 2003 by council
+   group, 1995 without its latecomers), while the early file keeps the seats
+   by list on election day where ЦИК gives them. Re-run after either file
+   changes:
 
      node scripts/council-majority.mjs
 
@@ -27,6 +30,7 @@ const COUNCILLORS = 'public/data/councillors.json';
    each group as the council's own lists and ЦИК give them, kept by hand with
    their sources. One bar a term — nobody knows when the groups changed. */
 const EARLY_TERMS = 'public/data/council-early-terms.json';
+const earlyTerms = JSON.parse(readFileSync(EARLY_TERMS, 'utf8')).terms;
 const ROW = 'Най-голяма група в Столичния общински съвет';
 /* The row goes under this one: the mayor and the council are elected together. */
 const AFTER = 'Кмет на София';
@@ -158,7 +162,7 @@ function sourcesOf(term, bar, councillors) {
 const majorityOf = (seats) => Math.floor(seats / 2) + 1;
 
 const items = [];
-for (const term of JSON.parse(readFileSync(EARLY_TERMS, 'utf8')).terms) {
+for (const term of earlyTerms) {
   const groups = [...term.seats].sort((a, b) => b.count - a.count);
   const [leader, second] = groups;
   if (second && second.count === leader.count) throw new Error(`${term.name}: two largest groups; decide by hand`);
@@ -177,7 +181,9 @@ for (const term of JSON.parse(readFileSync(EARLY_TERMS, 'utf8')).terms) {
     sources: term.sources,
   });
 }
-for (const term of data.terms) {
+/* A term the early file has is drawn from it, not again from councillors.json. */
+const early = new Set(earlyTerms.map((term) => term.name));
+for (const term of data.terms.filter((term) => !early.has(term.name))) {
   const councillors = data.councillors.filter((c) => c.term === term.id);
   const states = statesOf(term, councillors);
   const seats = Math.max(...states.map((state) => state.counts.reduce((sum, [, n]) => sum + n, 0)));
