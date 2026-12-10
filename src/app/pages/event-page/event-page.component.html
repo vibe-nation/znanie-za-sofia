@@ -1,0 +1,66 @@
+<app-navigation />
+@if (event(); as event) {
+  <main class="pg">
+    <nav class="pg-crumbs" aria-label="Път">
+      <a routerLink="/">Хронология</a>
+      <span aria-hidden="true">›</span>
+      <a [routerLink]="eventsPath">Съдържание</a>
+    </nav>
+
+    <article class="pg-article">
+      <!-- The side panel's headline, as the timeline prints it: the title links
+           to the lead source, the date back to the chart, and the people of
+           the event share one row. -->
+      <header class="pg-dcb">
+        <h1 class="dcb-name dcb-name--quoted">
+          @if (event.sources[0]?.url; as url) {
+            <a [href]="url" target="_blank" rel="noopener" class="dcb-name-link">{{ event.title }}</a>
+          } @else {
+            {{ event.title }}
+          }
+        </h1>
+
+        <div class="dcb-meta">
+          <span class="dcb-meta-lead">
+            <a class="dcb-meta-range" routerLink="/" [queryParams]="event.timeline" title="Покажи на графиката">
+              <svg class="dcb-meta-locate" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="2" x2="5" y1="12" y2="12" /><line x1="19" x2="22" y1="12" y2="12" /><line x1="12" x2="12" y1="2" y2="5" /><line x1="12" x2="12" y1="19" y2="22" /><circle cx="12" cy="12" r="7" /><circle cx="12" cy="12" r="3" /></svg><time [attr.datetime]="event.date">{{ event.date | humanDate }}</time>
+            </a>
+          </span>
+          <span class="dcb-meta-dur">преди {{ event.date | dateDiff: true : false }}</span>
+        </div>
+
+        @if (event.persons.length) {
+          <ul class="dcb-persons person-pills--large">
+            @for (person of people(); track person.pill.name) {
+              <li class="dcb-person">
+                @if (person.slug) {
+                  <a class="pg-pill-link" [routerLink]="[personPath, person.slug]"><app-person-pill [pill]="person.pill" /></a>
+                } @else {
+                  <app-person-pill [pill]="person.pill" />
+                }
+              </li>
+            }
+          </ul>
+        }
+
+        @if (event.description) {
+          <p class="dcb-description">{{ event.description }}</p>
+        }
+        @if (event.comment) {
+          <p class="dcb-comment">{{ event.comment }}</p>
+        }
+      </header>
+
+      <p class="pg-actions">
+        <a class="pg-cta" routerLink="/" [queryParams]="event.timeline"><svg class="pg-cta-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6h8"/><path d="M12 16h6"/><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M8 11h7"/></svg>Виж на времевата линия</a>
+      </p>
+
+      @if (event.sources.length) {
+        <app-source-entries class="pg-source-entries" [sources]="event.sources" />
+      }
+    </article>
+  </main>
+
+} @else {
+  <app-not-found what="събитие" />
+}

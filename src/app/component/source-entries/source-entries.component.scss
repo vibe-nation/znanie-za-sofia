@@ -1,0 +1,371 @@
+@use '../../../assets/scss/detail-card' as dc;
+
+/* The sources of an event, as the timeline's side panel prints them; the
+   event page uses the same component so the two read alike. */
+:host {
+  display: block;
+  @include dc.tokens;
+  font-family: 'Sofia Sans', sans-serif;
+  color: var(--dcb-ink-2);
+}
+
+/* The numbered mirror chips are left out — a cell reading "1 ↗" is noise —
+   and so is the quote's block link, whose arrow would land on a line of its
+   own; the title beneath carries the entry's. */
+.dcb-src-root a[target='_blank']:not(.dcb-src-mirror-link):not(.dcb-excerpt-link)::after {
+  @include dc.external-arrow;
+}
+
+/* ───── Sources ───── */
+/* The lead source sits under its own „Източник“ heading and the rest under
+   „Други източници и контекст“; the heading is the whole distinction. Both
+   lists print their entries in one style, so a quote reads the same wherever
+   it stands and the reader compares them as equals. */
+/* 0.85rem plus the entry's own 0.5rem padding = the 1.35rem the description
+   above has always had. The heading sits closer to its list than the other
+   sections' do because the first entry brings its own padding. */
+.dcb-sources {
+  margin-top: 0.85rem;
+
+  .dcb-section-title {
+    margin-bottom: 0.6rem;
+  }
+}
+
+@include dc.section-title;
+
+/* The sources' headings in the full ink, not the mixin's lighter one. After the
+   include, which would otherwise set the colour back. */
+.dcb-sources .dcb-section-title {
+  color: var(--dcb-ink-2);
+}
+
+/* ───── Source entry ───── */
+/* Entries separate by whitespace alone. Each one starts with its icon, which is
+   anchor enough; a hairline between them would be a second linear device next
+   to the icon column. The 0.4rem gap plus two entries' 0.5rem padding keeps
+   1.4rem of air between them — well over the 0.5rem a quote leaves before its
+   own citation, so the eye groups the right lines. */
+.dcb-source-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+/* One source. What the document says leads the entry when there is a quote,
+   and the document's own line — title, other copies, publisher and date —
+   follows it as the citation, the way an attribution reads under a pull quote.
+   Without a quote the title is all there is and heads the entry. The reader
+   learns one grammar either way: the icon marks where an entry starts, so a
+   citation belongs to the quote printed directly above it, never to the next
+   entry's. Nothing here is boxed: the icon anchors the entry and the grid keeps
+   the quote and the citation on one left edge. */
+.dcb-src {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 0.75rem;
+  row-gap: 0.5rem;
+  /* The padding is the hover surface's inset; the negative side margin pulls
+     the surface out past the text so the text itself does not move — the
+     same trick the tenure rows use. Hover shows the entry's full extent at the
+     moment someone is about to click, and costs no ink otherwise. */
+  padding: 0.5rem 0.6rem;
+  margin: 0 -0.6rem;
+  border-radius: 8px;
+  transition: background-color 0.15s;
+
+  &:hover {
+    background: #f8fafc;
+  }
+
+  /* One hue per kind of document, carried by the icon alone: a state act in the
+     state blue, a video clip in dark red, a PDF in bright red, the press in teal, and an
+     encyclopaedia entry in neutral slate — a reference work, not a voice. The dateline is
+     deliberately left out of it: publisher and date are compared down the list,
+     so the whole line stays in one ink. */
+  --src-accent: #475569;
+  --src-tint: #e2e8f0;
+
+  &[data-kind='official'] {
+    --src-accent: #2d5a9e;
+    --src-tint: #dbe6f3;
+  }
+
+  &[data-kind='video'] {
+    --src-accent: #b91c1c;
+    --src-tint: #fee2e2;
+  }
+
+  &[data-kind='pdf'] {
+    --src-accent: #e8141c;
+    --src-tint: transparent;
+  }
+
+  &[data-kind='document'] {
+    --src-accent: #0f766e;
+    --src-tint: #d3ede8;
+  }
+}
+
+/* The kind of document, as a glyph: a state act, a video, an encyclopaedia
+   entry, a PDF, or any other document. */
+.dcb-src-icon {
+  grid-column: 1;
+  grid-row: 1;
+  align-self: start;
+  /* Aligns the icon's top edge with the tops of the first line's capitals, not
+     with its line box. For a title (0.98rem × 1.35) the caps start about 4.7px
+     below the line top: 2.7px half-leading, then the ascender space above the
+     cap height. A leading quote is set larger and looser, so its caps sit lower
+     and the icon drops with them — the override below. Measured in the browser
+     with canvas metrics — re-measure if a size or leading changes. */
+  margin-top: 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 6px;
+  background: var(--src-tint);
+  color: var(--src-accent);
+}
+
+/* Lucide has no PDF glyph: a red page with a folded corner, the shape readers
+   know from PDF files, fills the tile and names the format in white. */
+.dcb-src-pdf text {
+  fill: #fff;
+  font-size: 7.5px;
+  font-weight: 800;
+}
+
+/* 1.0625rem × 1.5: 4.25px half-leading plus about 2.2px above the caps. */
+.dcb-src--quoted .dcb-src-icon {
+  margin-top: 6px;
+}
+
+/* The citation: the document's own line — title, other copies, publisher and
+   date — stacked on the text edge. Under a quote it is the attribution; on its
+   own it is the whole entry. */
+.dcb-src-cite {
+  grid-column: 2;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+/* Printed in full, however long: a clamped title lost words the reader could
+   not recover on a phone, and swallowed the link arrow with them. */
+.dcb-src-title {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--dcb-ink);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  transition: color 0.15s;
+
+  /* Hover lightens the ink; the arrow after the title already says it is a
+     link, so no underline. */
+  &:is(a):hover {
+    color: var(--dcb-ink-3);
+  }
+}
+
+/* After a quote the title steps down towards the dateline's ink and size: it
+   says which document was quoted, and the quote is what the reader came for.
+   It stays a notch above the dateline and keeps its weight, so the citation
+   still reads as title, then publisher and date, rather than as three lines of
+   one grey. */
+.dcb-src--quoted .dcb-src-title {
+  font-size: 0.87rem;
+  line-height: 1.4;
+  color: var(--dcb-ink-2);
+}
+
+/* The dateline: „Държавен вестник, 20 юни 2023 г.“ — publisher, then date, as a
+   citation reads. Both in the card's body ink, one colour for the whole line:
+   publisher and date are read down the list against each other, and a hue that
+   changed per entry broke that column. It closes the entry: the quote says what
+   the document says, the title says which document, and the publisher and date
+   sign it — the way an attribution sits under a pull quote. */
+.dcb-src-meta {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.4;
+  color: var(--dcb-ink-2);
+}
+
+.dcb-src-media {
+  font-weight: 500;
+}
+
+/* The dateline is two halves: publisher and date on the left, how long ago on
+   the right — the pair the card's own head prints under a name, in the same
+   smaller, lighter type. When the two do not fit one line the distance wraps
+   under the date rather than squeezing it. */
+.dcb-src-dateline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: 0.75rem;
+}
+
+.dcb-src-ago {
+  font-size: 0.78rem;
+  color: var(--dcb-ink-3);
+  white-space: nowrap;
+}
+
+/* Other copies of the same piece — an archive snapshot, the wire story as run
+   by another outlet, a re-upload of the same clip — as a row of chips, one per
+   host, so the reader can pick the one they trust. Muted as a line: it is a
+   footnote to the title above it. */
+.dcb-src-mirrors {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.35rem;
+  color: var(--dcb-ink-3);
+}
+
+.dcb-src-mirrors-label {
+  margin-right: 0.1rem;
+}
+
+/* One chip, one numbered cell per copy, divided by hairlines; the publisher
+   or host shows in a hover tip. Six cells reading "1 … 6" say less than six
+   names would, but a row of names ran to two lines and mostly repeated one
+   host — the name is a hover away when it matters. */
+.dcb-src-mirror {
+  display: inline-flex;
+  align-items: stretch;
+  height: 1.4rem;
+  border: 1px solid var(--dcb-rule-2);
+  border-radius: 4px;
+  background: #ffffff;
+  overflow: hidden;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1;
+
+  > * + * {
+    border-left: 1px solid var(--dcb-rule-2);
+  }
+}
+
+.dcb-src-mirror-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.4rem;
+  padding: 0 0.4rem;
+  color: var(--dcb-ink-3);
+  text-decoration: none;
+  font-variant-numeric: tabular-nums;
+  transition:
+    color 0.15s,
+    background-color 0.15s;
+
+  &:hover {
+    color: var(--dcb-ink);
+    background: #f1f5f9;
+  }
+}
+
+/* ───── Excerpt ───── */
+/* What the source says about the fact: the quote and, where the source is not
+   Bulgarian, its original. It leads the entry, and a rule down its left edge
+   is what makes it read as a quotation from across the card — the quote marks
+   alone were too quiet in a list where most entries are bare titles. The rule
+   is a shade darker than the head's „ mark and heavier than the hairline the
+   old subordinate excerpt had, because here it marks the lead. The citation
+   beneath stays flush on the text edge, the way an attribution hangs under a
+   block quote, so the indent says "quoted", not "secondary". */
+.dcb-excerpt {
+  grid-column: 2;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding-left: 0.85rem;
+  border-left: 3px solid var(--dcb-quote-rule);
+  transition: border-color 0.15s;
+}
+
+/* The quote opens the document too, as one block link: a reader who has just
+   read what it says is already looking at it. Hover lifts the block the way
+   the title lifts — the ink lightens and the rule darkens to meet it — with no
+   underline and no arrow; the title beneath carries the entry's one. */
+.dcb-excerpt-link {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  color: inherit;
+  text-decoration: none;
+
+  .dcb-quote-text {
+    transition: color 0.15s;
+  }
+
+  &:hover .dcb-quote:not(.dcb-quote--orig) .dcb-quote-text,
+  &:focus-visible .dcb-quote:not(.dcb-quote--orig) .dcb-quote-text {
+    color: var(--dcb-ink-3);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--dcb-ink);
+    outline-offset: 4px;
+    border-radius: 2px;
+  }
+}
+
+.dcb-excerpt:has(.dcb-excerpt-link:hover),
+.dcb-excerpt:has(.dcb-excerpt-link:focus-visible) {
+  border-left-color: var(--dcb-ink-3);
+}
+
+.dcb-quote {
+  margin: 0;
+}
+
+/* Real quotation marks, „…“ as Bulgarian sets them, drawn by the <q> element so
+   they are not copied along with the text. */
+.dcb-quote-text {
+  quotes: '\201E' '\201C';
+  font-size: 0.98rem;
+  line-height: 1.5;
+  font-weight: 450;
+  color: var(--dcb-ink);
+}
+
+/* Where in the document the passage is — the bracketed tail the dataset appends
+   to a quote. Printed after the quote in the metadata style, not inside the
+   quotation marks: it is the editor's, not the source's. */
+.dcb-quote-locator {
+  display: block;
+  margin-top: 0.2rem;
+  /* Read as directions to the figure, often several lines long (page, table,
+     column, row), so a step above the other metadata. */
+  font-size: 0.92rem;
+  line-height: 1.45;
+  color: var(--dcb-ink-2);
+}
+
+.dcb-quote--orig .dcb-quote-text {
+  quotes: '\201C' '\201D';
+  font-size: 0.84rem;
+  font-weight: 400;
+  color: var(--dcb-ink-3);
+}
+
+/* The editor's note on the source — who wrote the piece, which section holds
+   the passage — as the last line of the citation. */
+.dcb-src-comment {
+  margin: 0;
+  color: #b45309;
+  font-size: 0.78rem;
+  line-height: 1.5;
+}

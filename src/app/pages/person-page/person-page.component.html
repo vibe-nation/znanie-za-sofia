@@ -1,0 +1,72 @@
+<app-navigation />
+@if (person(); as person) {
+  <main class="pg">
+    <nav class="pg-crumbs" aria-label="Път">
+      <a routerLink="/">Хронология</a>
+      <span aria-hidden="true">›</span>
+      <a [routerLink]="personsPath">Хора</a>
+    </nav>
+
+    <article class="pg-article">
+      <header class="pg-person">
+        @if (person.photo) {
+          @if (person.photoSource) {
+            <a class="pg-portrait-link" [href]="person.photoSource" target="_blank" rel="noopener" title="Източник на снимката">
+              <img class="pg-portrait" [src]="person.photo" [alt]="person.name" width="112" height="112" />
+            </a>
+          } @else {
+            <img class="pg-portrait" [src]="person.photo" [alt]="person.name" width="112" height="112" />
+          }
+        } @else {
+          <span class="pg-portrait pg-portrait--initials" aria-hidden="true">{{ initials() }}</span>
+        }
+        <div>
+          <h1 class="pg-title">
+            <a class="pg-title-link" routerLink="/" [queryParams]="person.timeline" title="Виж на времевата линия">{{ person.name }}</a>
+          </h1>
+          @if (person.fullName) {
+            <p class="pg-subtitle">{{ person.fullName }}</p>
+          }
+          @if (person.offices.length) {
+            <p class="pg-subtitle">{{ person.offices.join(' · ') }}</p>
+          }
+        </div>
+      </header>
+
+      @if (tenures().length) {
+        <section aria-labelledby="tenures-title">
+          <h2 class="pg-h2" id="tenures-title">Длъжности</h2>
+          <ul class="pg-tenures">
+            @for (tenure of tenures(); track $index) {
+              <li class="pg-tenure">
+                <span class="pg-tenure-office">{{ tenure.office }}</span>
+                <span class="pg-tenure-dates">
+                  <time [attr.datetime]="tenure.from">{{ tenure.from | humanDate }}</time> —
+                  @if (tenure.to) {
+                    <time [attr.datetime]="tenure.to">{{ tenure.to | humanDate }}</time>
+                  } @else {
+                    до днес
+                  }
+                </span>
+                <span class="pg-tenure-duration">{{ tenure.duration }}</span>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      @if (person.events.length) {
+        <section aria-labelledby="events-title">
+          <h2 class="pg-h2" id="events-title">Събития</h2>
+          <app-event-rows [events]="events()" />
+        </section>
+      }
+
+      <p class="pg-actions">
+        <a class="pg-cta" routerLink="/" [queryParams]="person.timeline"><svg class="pg-cta-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6h8"/><path d="M12 16h6"/><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M8 11h7"/></svg>Виж на времевата линия</a>
+      </p>
+    </article>
+  </main>
+} @else {
+  <app-not-found what="личност" />
+}

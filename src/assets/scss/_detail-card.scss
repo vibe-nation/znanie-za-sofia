@@ -1,0 +1,239 @@
+/* What the timeline's side panel (detail-card-body) and the source list it
+   shares with the event page (source-entries) have in common: the ink and rule
+   colours, the rule-line section heading, and the arrow after a link that opens
+   a new tab. Mixins, because each component's styles are scoped to it. */
+
+/* The card's inks and rules, set on the component's :host. */
+@mixin tokens {
+  --dcb-ink: #0f172a;
+  --dcb-ink-2: #334155;
+  --dcb-ink-3: #64748b;
+  --dcb-ink-4: #94a3b8;
+  --dcb-rule: #eef2f6;
+  --dcb-rule-2: #e2e8f0;
+  --dcb-quote-rule: #94a3b8;
+}
+
+/* The rule-line section heading — tenures, sources — so all keep one
+   size: <h4 class="dcb-section-title"><span class="dcb-section-title-text">…</span>
+   <span class="dcb-section-title-rule"></span></h4>. */
+@mixin section-title {
+  .dcb-section-title {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 0 0 1.1rem;
+    font-size: 0.9rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: var(--dcb-ink-3);
+  }
+
+  .dcb-section-title-text {
+    flex: none;
+  }
+
+  .dcb-section-title-rule {
+    flex: 1;
+    height: 1px;
+    background: var(--dcb-rule);
+  }
+}
+
+/* Every link in the card opens a new tab, and an arrow after its last word says
+   so — the same arrow-up-right the /sources page puts on its external cards.
+   Decoration on the anchor rather than an icon in each template branch: a
+   masked Lucide path in the link's own colour that scales with its type size.
+   Include it inside the ::after of the links that should carry it. */
+@mixin external-arrow {
+  content: '';
+  display: inline-block;
+  width: 0.85em;
+  height: 0.85em;
+  margin-left: 0.2em;
+  vertical-align: -0.08em;
+  background-color: currentColor;
+  opacity: 0.7;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 7h10v10'/%3E%3Cpath d='M7 17 17 7'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
+/* ───── An event's headline ─────
+   The title, the date row with „преди …“ at its far end, the person pills and
+   the prose under them: the side panel's head, which the event page prints the
+   same way. */
+
+/* The title (.dcb-name, --quoted for an event, .dcb-name-link to its source). */
+@mixin name {
+  .dcb-name {
+    margin: 0;
+    font-size: 1.35rem;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+    color: var(--dcb-ink);
+    word-break: break-word;
+  }
+
+  .dcb-name--quoted {
+    font-weight: 500;
+    letter-spacing: -0.005em;
+    color: #0f1115;
+  }
+
+  .dcb-name-link {
+    color: inherit;
+    text-decoration: none;
+    transition: color 0.15s;
+
+    &:hover {
+      color: var(--dcb-ink-3);
+    }
+  }
+}
+
+/* The date row: .dcb-meta > .dcb-meta-lead > .dcb-meta-range (the date, led
+   on the event page by the crosshair .dcb-meta-locate), then .dcb-meta-dur. */
+@mixin meta {
+  .dcb-meta {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    /* Where the two ends do not fit, as over the lines' legend, where the panel
+       is only that column's width, the duration takes a line of its own rather
+       than squeezing the date onto three. */
+    flex-wrap: wrap;
+    /* Only ever reached by the widest bar — `space-between` holds the two ends
+       apart everywhere else — so this doubles as part of that row's width budget. */
+    gap: 0 0.4rem;
+    margin: 0.85rem 0 0;
+    padding: 0.7rem 0 0;
+    border-top: 1px solid var(--dcb-rule);
+    font-size: 0.94rem;
+    line-height: 1.4;
+  }
+
+  /* A button in the dress of a date: clicking it brings the period back into the
+     chart's view. It keeps the line's own type, and hover lightens the ink the
+     way the card's links do — no underline, nothing that would make the date
+     read as something other than the date. */
+  .dcb-meta-range {
+    appearance: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-weight: 600;
+    text-align: left;
+    color: var(--dcb-ink-2);
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition: color 0.15s;
+
+    &:hover {
+      color: var(--dcb-ink-3);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--dcb-ink);
+      outline-offset: 3px;
+      border-radius: 2px;
+    }
+  }
+
+  /* The crosshair that opens the date row of the event page; the side panel
+     goes without it. Sized in `em` so it tracks the date's
+     own type, and kept inline (not a flex item) so the button's baseline stays
+     the text's — `.dcb-meta` aligns this row on the baseline, and a flex box
+     would hand it the icon's bottom edge instead. It costs the row ~17px of the
+     22px the widest case had spare, which is why it is 0.9em and not larger; see
+     the note on `.dcb-meta-dur` before growing it. */
+  .dcb-meta-locate {
+    /* Tailwind's preflight makes every svg `display: block`; left at that the
+       crosshair takes a line of its own above the date instead of leading it. */
+    display: inline-block;
+    width: 0.9em;
+    height: 0.9em;
+    margin-right: 0.22em;
+    /* Centred on the figure band, not the baseline: the date opens with digits,
+       so the crosshair's arms line up with the middle of "23". Sitting it on
+       the baseline reads a couple of px high. */
+    vertical-align: -0.09em;
+    color: var(--dcb-ink-4);
+    transition: color 0.15s;
+  }
+
+  /* Hover darkens the crosshair as it lightens the date, so the row settles on
+     one ink instead of two. Written out rather than as `.dcb-meta-range:hover &`,
+     which would put the hover outside whatever the mixin is nested in. */
+  .dcb-meta-range:hover .dcb-meta-locate {
+    color: var(--dcb-ink-3);
+  }
+
+  /* The date and its arrows, held together at the row's left end so
+     `space-between` still pushes "преди …" to the right. Aligned on `center`
+     inside, on the row's baseline outside: an inline-flex box reports its first
+     item's baseline, which is the date's own. */
+  .dcb-meta-lead {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-width: 0;
+  }
+
+  /* The range and this duration share the row's type size (inherited) and must
+     stay on one line for every bar in the dataset. The binding case is a genuine
+     outlier — "23 октомври 2013 г. — 30 септември 2021 г." next to "7 години,
+     11 месеца, 7 дни", 13px wider than the next widest — and it needs 526 of the
+     532px the 580px panel gives: the range with its `.dcb-meta-locate` crosshair
+     (339), the duration (181) and this row's 0.4rem gap. That requirement is why
+     the panel is 580 and not 520, and ~6px is all the slack there is — measure before adding anything else
+     to this row, and note that the gap above is part of the same budget.
+     Two traps when re-tuning: the range carries `tabular-nums`, which widens
+     digits, and the flex row shrinks the range rather than overflowing — so
+     measure natural width (scrollWidth with `nowrap`) on the real elements in a
+     browser. Canvas metrics and clientWidth both under-report here. */
+  .dcb-meta-dur {
+    /* Kept at the right end on a line of its own too. */
+    margin-left: auto;
+    color: var(--dcb-ink-3);
+    white-space: nowrap;
+  }
+}
+
+/* The pill row: ul.dcb-persons > li.dcb-person. */
+@mixin persons {
+  .dcb-persons {
+    list-style: none;
+    margin: 0.85rem 0 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+  }
+
+  /* Bare list wrapper — the look lives on the global `.person-pill` the item hosts. */
+  .dcb-person {
+    display: inline-flex;
+  }
+}
+
+/* The description and the editor's comment. */
+@mixin prose {
+  .dcb-description {
+    margin: 1.25rem 0 0;
+    font-size: 0.98rem;
+    line-height: 1.65;
+    color: var(--dcb-ink-2);
+  }
+
+  .dcb-comment {
+    margin: 1rem 0 0;
+    padding: 0 0 0 0.9rem;
+    border-left: 2px solid #f59e0b;
+    color: #78512a;
+    font-size: 0.88rem;
+    line-height: 1.55;
+  }
+}

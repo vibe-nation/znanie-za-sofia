@@ -1,0 +1,481 @@
+<!-- Always drawn: two buttons one under the other, each naming a part of the
+     band, opening it right under itself and putting it away again — the
+     chain of who runs the company, then the table of whom a failure belongs
+     to. An open chain stands between the two buttons, so the table's button
+     is always right over its table. With both shut the band is the buttons
+     alone.
+
+     The buttons are set as headings, as the retrospective's heading, which
+     is its own button, is; an open part does not say its name again, and
+     takes the button's words as its label. -->
+<section class="gov">
+  <button type="button" class="gov-toggle" id="gov-title" aria-controls="gov-body" [attr.aria-expanded]="open()" (click)="openChange.emit(!open())">
+    <svg class="gov-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="6" y="1.5" width="4" height="3.5" rx="0.75"/><rect x="1" y="11" width="4" height="3.5" rx="0.75"/><rect x="11" y="11" width="4" height="3.5" rx="0.75"/><path d="M8 5v3M3 11V8h10v3"/></svg>
+    <span>Кой управлява „Топлофикация София“</span>
+    <ng-container *ngTemplateOutlet="chevron" />
+  </button>
+
+  @if (open()) {
+    <div class="gov-body" id="gov-body" role="region" aria-labelledby="gov-title">
+      <!-- Each card in three parts, which line up across a row of cards: the
+           name, what the link of the chain does (the first sentence, then the
+           rest as a short list, each with its sources after it), and who sits
+           there today. A card whose people the chart holds is one button,
+           laid over it and named by the card's heading. -->
+      <ol class="gov-chain">
+        <li class="gov-step">
+          <div class="gov-head">
+            <span class="gov-step-no" aria-hidden="true">1</span>
+            <h3>Избирателите в София</h3>
+          </div>
+          <div class="gov-text">
+            <p class="gov-does">На местните избори, на всеки четири години, избират кмета и 61 общински съветници.</p>
+          </div>
+        </li>
+        <li class="gov-step">
+          <div class="gov-head">
+            <span class="gov-step-no" aria-hidden="true">2</span>
+            <h3>Столичният общински съвет</h3>
+          </div>
+          <div class="gov-text">
+            <p class="gov-does">Упражнява правата на собственика.<ng-container *ngTemplateOutlet="refs; context: { $implicit: sourcesOf.council.owner }" /></p>
+            <ul class="gov-facts">
+              <li>Избира и освобождава Надзорния съвет след публичен конкурс.<ng-container *ngTemplateOutlet="refs; context: { $implicit: sourcesOf.council.boards }" /></li>
+              <li>Приема устава и годишния отчет на дружеството.<ng-container *ngTemplateOutlet="refs; context: { $implicit: sourcesOf.council.papers }" /></li>
+              <li>Може да смени съвета и преди края на мандата му.<ng-container *ngTemplateOutlet="refs; context: { $implicit: sourcesOf.council.dismissal }" /></li>
+            </ul>
+          </div>
+          <!-- In the row the other cards keep for their people: how the
+               council voted for the supervisory board — the count as a
+               bar, a stretch a group in its colour, and under each side its
+               groups with their votes. Only for and against: who did not
+               vote or abstained is in the card it opens. The whole of it is
+               one button, which
+               opens the card of every councillor's vote under the chain.
+               Until the vote is read it is the button's name alone. -->
+          <div class="gov-vote-open">
+            <button type="button" class="gov-vote-summary" [class.is-open]="voteOpen()" aria-controls="gov-vote" [attr.aria-expanded]="voteOpen()" (click)="toggleVote()">
+              <span class="gov-vote-summary-head">
+                <span class="gov-vote-summary-title">Избор на Надзорния съвет</span>
+                @if (vote(); as shown) {
+                  <span class="gov-vote-summary-date">{{ longDate(shown.vote.date) }}</span>
+                }
+              </span>
+              @if (vote(); as shown) {
+                <span class="gov-vote-bar" aria-hidden="true">
+                  @for (side of shown.sides.slice(0, 2); track side.vote) {
+                    <span class="gov-vote-bar-side" [style.flex-grow]="side.count">
+                      @for (party of side.parties; track party.party) {
+                        <i [style.flex-grow]="party.people.length" [style.background]="party.color"></i>
+                      }
+                    </span>
+                  }
+                </span>
+                <span class="gov-vote-summary-sides">
+                  @for (side of shown.sides.slice(0, 2); track side.vote) {
+                    <span class="gov-vote-summary-side">
+                      <span class="gov-vote-summary-figure">
+                        <strong>{{ side.count }}</strong> {{ side.vote | lowercase }}
+                      </span>
+                      @for (party of side.parties; track party.party) {
+                        <span class="gov-vote-summary-party">
+                          <i [style.background]="party.color" aria-hidden="true"></i>
+                          <span>{{ party.party }}</span>
+                          <b>{{ party.people.length }}</b>
+                        </span>
+                      }
+                    </span>
+                  }
+                </span>
+              }
+              <span class="gov-vote-summary-cue">
+                <span class="gov-body-name">{{ voteOpen() ? 'Скрий съветниците' : 'Виж кой как гласува' }}</span>
+              </span>
+            </button>
+          </div>
+        </li>
+        <li class="gov-step is-pickable" [class.is-picked]="isPicked('supervisory')">
+          <button type="button" class="gov-pick" aria-labelledby="gov-supervisory" [attr.aria-pressed]="isPicked('supervisory')" [title]="pickTitle('supervisory')" (click)="pick('supervisory')"></button>
+          <div class="gov-head">
+            <span class="gov-step-no" aria-hidden="true">3</span>
+            <h3 id="gov-supervisory">Надзорният съвет</h3>
+          </div>
+          <div class="gov-text">
+            <p class="gov-does">Контролира ръководството.</p>
+            <ul class="gov-facts">
+              <li>Избира и освобождава Управителния съвет и одобрява изпълнителния директор.<ng-container *ngTemplateOutlet="refs; context: { $implicit: sourcesOf.supervisory.elects }" /></li>
+              <li>Трябва да се отчита на общинския съвет всяко тримесечие.<ng-container *ngTemplateOutlet="refs; context: { $implicit: sourcesOf.supervisory.reports }" /></li>
+            </ul>
+          </div>
+          <ng-container *ngTemplateOutlet="seats; context: { $implicit: governance().supervisory.seats }" />
+        </li>
+        <li class="gov-step is-pickable" [class.is-picked]="isPicked('management')">
+          <button type="button" class="gov-pick" aria-labelledby="gov-management" [attr.aria-pressed]="isPicked('management')" [title]="pickTitle('management')" (click)="pick('management')"></button>
+          <div class="gov-head">
+            <span class="gov-step-no" aria-hidden="true">4</span>
+            <h3 id="gov-management">Управителният съвет</h3>
+          </div>
+          <div class="gov-text">
+            <p class="gov-does">Ръководи дружеството: ремонтите, инвестициите, поръчките, персонала.</p>
+            <ul class="gov-facts">
+              <li>Избира от членовете си изпълнителния директор.<ng-container *ngTemplateOutlet="refs; context: { $implicit: sourcesOf.management.director }" /></li>
+            </ul>
+          </div>
+          <ng-container *ngTemplateOutlet="seats; context: { $implicit: governance().management.seats }" />
+        </li>
+        <li class="gov-step is-pickable" [class.is-picked]="isPicked('director')">
+          <button type="button" class="gov-pick" aria-labelledby="gov-director" [attr.aria-pressed]="isPicked('director')" [title]="pickTitle('director')" (click)="pick('director')"></button>
+          <div class="gov-head">
+            <span class="gov-step-no" aria-hidden="true">5</span>
+            <h3 id="gov-director">Изпълнителният директор</h3>
+          </div>
+          <div class="gov-text">
+            <p class="gov-does">Управлява и представлява дружеството всеки ден.<ng-container *ngTemplateOutlet="refs; context: { $implicit: sourcesOf.director.runs }" /></p>
+            <ul class="gov-facts">
+              <li>Отговаря пред Управителния и Надзорния съвет.</li>
+            </ul>
+          </div>
+          <ng-container *ngTemplateOutlet="seats; context: { $implicit: governance().director.seats }" />
+        </li>
+      </ol>
+
+      <!-- How the council voted for the supervisory board, opened by „Избор“
+           in the council's card. First the count as a strip, a cell a
+           councillor in the colour of their group, each side as wide as its
+           votes — so how close the vote was shows before a name is read.
+           Then every councillor by side and group, with the portrait the
+           council publishes. -->
+      @if (voteOpen()) {
+        <section #voteCard class="gov-vote" id="gov-vote" aria-labelledby="gov-vote-title">
+          <div class="gov-vote-head">
+            <h3 id="gov-vote-title">Столичният общински съвет избира Надзорен съвет на „Топлофикация София“</h3>
+            <button type="button" class="gov-close" (click)="toggleVote()" aria-label="Затвори" title="Затвори">✕</button>
+          </div>
+          @if (vote(); as shown) {
+            <p class="gov-vote-lede">
+              С {{ shown.vote.decision }} от {{ longDate(shown.vote.date) }} съветът избра днешния Надзорен съвет временно, до провеждане на конкурс.
+              <a [href]="shown.vote.link" target="_blank" rel="noopener" title="Протокол от заседанието">{{ shown.vote.report }}, с. {{ shown.vote.page }}.</a>
+            </p>
+
+            <!-- Who brought the report that named the board. -->
+            @if (shown.proposers.length) {
+              <div class="gov-proposers">
+                <p class="gov-proposers-title">Предложение на</p>
+                <ul class="gov-voters">
+                  @for (voter of shown.proposers; track voter.name) {
+                    @let name = nameLines(voter.name);
+                    <li class="gov-voter">
+                      @if (voter.photo) {
+                        <img class="gov-face" [src]="voter.photo" alt="" loading="lazy" />
+                      } @else {
+                        <span class="gov-face" aria-hidden="true">{{ voter.initials }}</span>
+                      }
+                      <span class="gov-voter-name">
+                        {{ name[0] }}<br />{{ name[1] }}
+                        <span class="gov-voter-from">{{ voter.party }}{{ voter.electedWith ? ', от листата на ' + voter.electedWith : '' }}</span>
+                      </span>
+                    </li>
+                  }
+                </ul>
+              </div>
+            }
+
+            <div class="gov-tally">
+              @for (side of shown.sides; track side.vote) {
+                <div class="gov-tally-side" [style.flex-grow]="side.count">
+                  <p class="gov-tally-figure">
+                    <strong>{{ side.count }}</strong> {{ side.vote | lowercase }}
+                  </p>
+                  <div class="gov-tally-cells" aria-hidden="true">
+                    @for (party of side.parties; track party.party) {
+                      @for (voter of party.people; track voter.name) {
+                        <i [style.background]="party.color" [appTip]="voter.name + ', ' + party.party"></i>
+                      }
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+
+            <div class="gov-vote-sides">
+              @for (side of shown.sides; track side.vote) {
+                <section class="gov-vote-side">
+                  <h4>
+                    {{ side.vote }} <span class="gov-vote-count">{{ side.count }}</span>
+                  </h4>
+                  @for (party of side.parties; track party.party) {
+                    <div class="gov-vote-party">
+                      <p class="gov-vote-party-name">
+                        <i class="gov-vote-swatch" [style.background]="party.color" aria-hidden="true"></i>{{ party.party }}
+                        <span class="gov-vote-count">{{ party.people.length }}</span>
+                      </p>
+                      <ul class="gov-voters">
+                        @for (voter of party.people; track voter.name) {
+                          @let name = nameLines(voter.name);
+                          <li class="gov-voter">
+                            @if (voter.photo) {
+                              <img class="gov-face" [src]="voter.photo" alt="" loading="lazy" />
+                            } @else {
+                              <span class="gov-face" aria-hidden="true">{{ voter.initials }}</span>
+                            }
+                            <span class="gov-voter-name">
+                              {{ name[0] }}<br />{{ name[1] }}
+                              @if (voter.electedWith) {
+                                <span class="gov-voter-from">от листата на {{ voter.electedWith }}</span>
+                              }
+                            </span>
+                          </li>
+                        }
+                      </ul>
+                    </div>
+                  }
+                </section>
+              }
+            </div>
+
+            <p class="gov-vote-source">
+              Групите са към деня на гласуването.
+            </p>
+          } @else if (voteFailed()) {
+            <p class="gov-vote-lede">Гласуването не можа да се зареди. Затворете картата и натиснете „Избор“ отново.</p>
+          } @else {
+            <p class="gov-vote-lede">Зарежда се…</p>
+          }
+        </section>
+      }
+    </div>
+  }
+
+  <!-- Whom a failure belongs to, a row a failure: its button right over it,
+       under the chain when the chain is open. -->
+  <button type="button" class="gov-toggle" id="gov-table-title" aria-controls="gov-table" [attr.aria-expanded]="tableOpen()" (click)="toggleTable()">
+    <svg class="gov-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 2v12M5 14h6M3 4.5h10"/><path d="M3 4.5 1 9.5a2 2 0 0 0 4 0L3 4.5zM13 4.5l-2 5a2 2 0 0 0 4 0l-2-5z"/></svg>
+    <span>Кой носи отговорност</span>
+    <ng-container *ngTemplateOutlet="chevron" />
+  </button>
+  @if (tableOpen()) {
+    <div #tableBody class="gov-body" id="gov-table" role="region" aria-labelledby="gov-table-title">
+      <table class="gov-table">
+        <thead>
+          <tr>
+            <th scope="col">Когато…</th>
+            <th scope="col">Отговаря</th>
+            <th scope="col">Кой може да го смени</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Има аварии и течове, спира топлата вода, ремонтите се бавят</th>
+            <td><ng-container *ngTemplateOutlet="bodyLink; context: { $implicit: 'management', label: 'Управителният съвет' }" /> и <ng-container *ngTemplateOutlet="bodyLink; context: { $implicit: 'director', label: 'изпълнителният директор' }" /></td>
+            <td><ng-container *ngTemplateOutlet="bodyLink; context: { $implicit: 'supervisory', label: 'Надзорният съвет' }" /></td>
+          </tr>
+          <tr>
+            <th scope="row">Дружеството трупа загуби и дългове</th>
+            <td><ng-container *ngTemplateOutlet="bodyLink; context: { $implicit: 'management', label: 'Управителният съвет' }" /> и <ng-container *ngTemplateOutlet="bodyLink; context: { $implicit: 'supervisory', label: 'Надзорният съвет' }" />, който го контролира</td>
+            <td><ng-container *ngTemplateOutlet="councilLink" /></td>
+          </tr>
+          <!-- Безстопанственост is also a crime (чл. 219 НК): an official who
+               does not take enough care of the property entrusted to them, when
+               significant damage follows — hence the second clause. -->
+          <tr>
+            <th scope="row">Безстопанственост: имуществото се пилее или не се пази</th>
+            <td><ng-container *ngTemplateOutlet="bodyLink; context: { $implicit: 'management', label: 'Управителният съвет' }" /> и <ng-container *ngTemplateOutlet="bodyLink; context: { $implicit: 'director', label: 'изпълнителният директор' }" />, и по <a class="gov-council-link" href="https://lex.bg/laws/ldoc/1589654529" target="_blank" rel="noopener" title="Наказателен кодекс, чл. 219: безстопанственост, довела до значителни щети">чл. 219 НК</a></td>
+            <td><ng-container *ngTemplateOutlet="bodyLink; context: { $implicit: 'supervisory', label: 'Надзорният съвет' }" /></td>
+          </tr>
+          <!-- Money taken out of the company is a crime of whoever took it: by
+               one who was entrusted with it, длъжностно присвояване (чл. 201–203
+               НК, the charge of the 2006 affair), and hiding where it came from,
+               пране на пари (чл. 253 НК). The court can also bar them from the
+               office (чл. 37, ал. 1, т. 6 НК). -->
+          <tr>
+            <th scope="row">Източване, кражба и пране на пари</th>
+            <td>Който го е извършил, по <a class="gov-council-link" href="https://lex.bg/laws/ldoc/1589654529" target="_blank" rel="noopener" title="Наказателен кодекс, чл. 201–203: длъжностно присвояване">чл. 201–203</a> и <a class="gov-council-link" href="https://lex.bg/laws/ldoc/1589654529" target="_blank" rel="noopener" title="Наказателен кодекс, чл. 253: пране на пари">чл. 253 НК</a></td>
+            <td><ng-container *ngTemplateOutlet="bodyLink; context: { $implicit: 'supervisory', label: 'Надзорният съвет' }" />; съдът, с присъда</td>
+          </tr>
+          <tr>
+            <th scope="row">Ръководството остава, макар да не се справя</th>
+            <td>Общинският съвет и мнозинството в него</td>
+            <td>Избирателите, на местните избори</td>
+          </tr>
+        </tbody>
+      </table>
+      @if (sinceLastCase(); as since) {
+        <p class="gov-since"><strong>{{ since.span }}</strong> от <a class="gov-council-link" [routerLink]="since.path">последните арести</a> за присвояване в „Топлофикация София“.</p>
+      }
+    </div>
+  }
+
+  <!-- The retrospective: how the management of „Топлофикация София“ came to
+       be what it is, a statement a card, in time order (public/data/
+       highlights.json). The cards stand on a rail of time that runs as the
+       chart under them does, left to right, each under a dot and the year it
+       speaks of; on a narrow screen the rail turns down the left edge.
+
+       Each card is a button: a press
+       lights on the chart the bars and the stretches of the lines the
+       statement speaks of, and dims the rest; a second press lets them go.
+
+       Not one of the buttons on the line: its heading is always there, under
+       the other parts, and is itself the button that opens the statements
+       under it and puts them away. -->
+  @if (highlights().length) {
+    <div #retroBody class="gov-body" id="gov-retro" role="region" aria-labelledby="gov-retro-title">
+      <h2 class="gov-heading" id="gov-retro-title">
+        <button type="button" class="gov-toggle" aria-controls="gov-retro-list" [attr.aria-expanded]="retroOpen()" (click)="toggleRetro()">
+          <svg class="gov-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2 2.8v3h3"/><path d="M2.4 5.8A6 6 0 1 1 2 8"/><path d="M8 4.5V8l2.5 1.5"/></svg>
+          <span>Ретроспекция на управлението на „Топлофикация София“</span>
+          <ng-container *ngTemplateOutlet="chevron" />
+        </button>
+      </h2>
+      @if (retroOpen()) {
+        <ol class="gov-retro" id="gov-retro-list">
+          @for (highlight of highlights(); track highlight.id; let i = $index) {
+            @let lit = litHighlight() === highlight.id;
+            <li class="gov-retro-item" [class.is-picked]="holds(highlight, litHighlight())">
+              <!-- The year on the rail; a statement without one keeps its
+                   place in the order as a number. -->
+              <span class="gov-retro-when">{{ highlight.when ?? i + 1 }}</span>
+              <!-- The button is laid over the card, as on the chain's cards
+                   (`.gov-pick`), so the sources after the last word stay
+                   links of their own, above it. -->
+              <div class="gov-retro-card">
+                <button
+                  type="button"
+                  class="gov-pick"
+                  [attr.aria-label]="textOf(highlight)"
+                  [attr.aria-pressed]="lit"
+                  title="Покажи в графиката"
+                  (click)="highlightPicked.emit(highlight.id)"></button>
+                <!-- A statement in parts: the clauses that are statements of
+                     their own read as links, above the card's button, each
+                     lighting on the chart what it alone speaks of. Spans that
+                     play the button, not buttons: Chrome lays a <button> out
+                     as a box whatever its `display`, and a clause longer than
+                     a line would stand apart from the sentence it is in.
+                     A clause that reports what a source says is a link to
+                     it, as its numbered chip is. -->
+                <p class="gov-retro-text">
+                  @if (highlight.parts) {
+                    @for (part of highlight.parts; track $index) {
+                      @if (part.id) {
+                        <span
+                          role="button"
+                          tabindex="0"
+                          class="gov-body-link gov-retro-part"
+                          title="Покажи в графиката"
+                          [class.is-picked]="litHighlight() === part.id"
+                          [attr.aria-pressed]="litHighlight() === part.id"
+                          (click)="highlightPicked.emit(part.id)"
+                          (keydown.enter)="highlightPicked.emit(part.id)"
+                          (keydown.space)="$event.preventDefault(); highlightPicked.emit(part.id)"><span class="gov-body-name">{{ part.text }}</span></span>
+                      } @else if (sourceOf(highlight, part); as source) {
+                        <a class="gov-council-link gov-retro-part" [href]="source.href" target="_blank" rel="noopener" [appTip]="source.tip ?? source.label">{{ part.text }}</a>
+                      } @else if (part.strong) {<strong>{{ part.text }}</strong>} @else {<ng-container>{{ part.text }}</ng-container>}
+                    }
+                  } @else {
+                    {{ highlight.text }}
+                  }
+                  <ng-container *ngTemplateOutlet="refs; context: { $implicit: refsOf(highlight) }" />
+                </p>
+                <!-- A statement of the council's vote: a way from it to the
+                   vote itself, every councillor's, in its card under the
+                   chain, which this opens with the chain if it is shut. -->
+                @if (highlight.vote) {
+                  <button type="button" class="gov-retro-vote" aria-controls="gov-vote" [attr.aria-expanded]="voteOpen()" (click)="showVote()">Покажи гласуването</button>
+                }
+              </div>
+            </li>
+          }
+        </ol>
+      }
+    </div>
+  }
+</section>
+
+<!-- Before each name, a drawing of what the part holds, so the three bars are
+     told apart before they are read: the chain of who answers to whom, the
+     scales, a clock run back. -->
+
+<!-- The mark of a part that opens: pointing on while it is shut, down
+     while it is open (turned by the CSS on `aria-expanded`). -->
+<ng-template #chevron>
+  <svg class="gov-chevron" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
+    <path d="M4.5 2.5 L8 6 L4.5 9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+</ng-template>
+
+<!-- Who sits at a link of the chain today. The portrait, large enough to
+     know the face by, is a button: a press lights that one person alone on
+     the chart, in place of everyone lit before.
+     The name under or beside it stays the link to the person's page. It
+     comes in two parts so that, where the portraits stand side by side, the
+     given name sits over the rest. -->
+<ng-template #seats let-seats>
+  @if (seats.length) {
+    <div class="gov-people">
+      <ul class="gov-seats">
+        @for (seat of seats; track seat.name) {
+          @let name = nameLines(seat.name);
+          <li class="gov-seat">
+            <button
+              type="button"
+              class="gov-face-pick"
+              title="Покажи в графиката"
+              [attr.aria-label]="seat.name + ': покажи в графиката'"
+              [class.is-lit]="picked().has(seat.name)"
+              (click)="pickPerson(seat.name)">
+              @if (seat.pill.photo) {
+                <img class="gov-face" [src]="seat.pill.photo" alt="" loading="lazy" />
+              } @else {
+                <span class="gov-face" aria-hidden="true">{{ seat.pill.initials }}</span>
+              }
+            </button>
+            <a class="gov-name" [routerLink]="[personPath, seat.slug]">
+              <span class="gov-name-line">{{ name[0] }}</span>&ngsp;<span class="gov-name-line">{{ name[1] }}</span>
+              @if (seat.acting) {
+                <span class="gov-acting">временно</span>
+              }
+            </a>
+          </li>
+        }
+      </ul>
+    </div>
+  }
+</ng-template>
+
+<!-- A body named in the table whose people the chart holds: a press lights
+     them there, as its card does, and the name reads as pressed while they
+     are lit; a second press lets them go. -->
+<ng-template #bodyLink let-body let-label="label">
+  <button
+    type="button"
+    class="gov-body-link"
+    [class.is-picked]="isPicked(body)"
+    [attr.aria-pressed]="isPicked(body)"
+    [title]="pickTitle(body)"
+    (click)="pick(body)">
+    <span class="gov-body-name">{{ label }}</span>
+  </button>
+</ng-template>
+
+<!-- The council named in the table: a link to its own list of who sits on
+     it, in a new tab — a page of another site, so a plain link, not the
+     dashed rule of the bodies whose people light the chart. -->
+<ng-template #councilLink>
+  <a class="gov-council-link" [href]="councillorsUrl" target="_blank" rel="noopener" title="Общинските съветници на сайта на Столичния общински съвет">Общинският съвет</a>
+</ng-template>
+
+<!-- The sources of the sentence just before: each a small round chip with
+     its number, counted through the card — on hover, what the source says
+     that bears the sentence out, over the source's name (`quoteTipHtml`:
+     the chain's cards quote every source, the retrospective's those of
+     highlights.json with a `quote`), or else the name alone; the document on a press, in a
+     new tab, at the page where the source is a PDF. The chip's name for a
+     screen reader is the document's, the passage its description (the tip's
+     `aria-describedby`). The word joiner at the front keeps the first chip on
+     the line of the sentence's last word. -->
+<ng-template #refs let-refs>
+  @if (refs.length) {
+    <span class="gov-refs">&#8288;@for (ref of refs; track ref.no) {<a class="gov-ref" [href]="ref.href" target="_blank" rel="noopener" [appTip]="ref.tip ?? ref.label" [attr.aria-label]="'Източник ' + ref.no + ': ' + ref.label">{{ ref.no }}</a>}</span>
+  }
+</ng-template>

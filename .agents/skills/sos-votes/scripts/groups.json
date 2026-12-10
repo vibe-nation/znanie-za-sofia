@@ -1,0 +1,48 @@
+{
+ "_": "Council groups over the 2023-2027 mandate, read by analyze.py. A ballot gets the group as of the vote's date. Dates are YYYY-MM-DD: the first session at which the change shows.",
+ "by_list": {
+  "gerb": "ГЕРБ–СДС",
+  "bsp": "БСП",
+  "vaz": "Възраждане",
+  "kod": "КОД",
+  "itn": "ИТН",
+  "vmro": "ВМРО"
+ },
+ "joint": {
+  "_": "Roster party 'ppdb' covers ПП–ДБ and Спаси София: one group until the split, two after. Speaker tags show them together until 2025-04-11 and apart from 2025-04-24.",
+  "party": "ppdb",
+  "name_before": "ПП–ДБ–Спаси София",
+  "split": "2025-04-24",
+  "name_after": "ПП–ДБ",
+  "breakaway_name": "Спаси София",
+  "breakaway": [
+   "Андрей Зографски",
+   "Борис Бонев",
+   "Гергин Борисов",
+   "Емилия Ангелова",
+   "Пламена Терзирадева-Велкова",
+   "Росица Николова",
+   "Стефан Спасов",
+   "Христо Копаранов"
+  ]
+ },
+ "moves": [
+  {"name": "Иван Алексиев", "from": "2023-11-13", "group": "Независими", "source": "council.sofia.bg councillor list: independent from the start of the mandate"},
+  {"name": "Венци Стойчев", "from": "2024-02-08", "group": "Независими", "source": "BTA/Novinite: expelled from Възраждане on 08.02.2024"},
+  {"name": "Красимир Гълъбов", "from": "2024-02-08", "group": "Независими", "source": "BTA/Novinite: expelled from Възраждане on 08.02.2024"},
+  {"name": "Севделина Петрова", "from": "2024-02-08", "group": "Независими", "source": "BTA/Novinite: expelled from Възраждане on 08.02.2024"},
+  {"name": "Васил Драганов", "from": "2024-02-08", "group": "Независими", "source": "BTA/Novinite: expelled from Възраждане on 08.02.2024"},
+  {"name": "Благовест Георгиев", "from": "2024-04-11", "group": "Независими", "source": "INFERRED from his votes: no official date found"},
+  {"name": "Ваня Григорова", "from": "2025-06-12", "group": "Независими", "source": "council.sofia.bg councillor list and speaker tags"},
+  {"name": "Димитър Шалъфов", "from": "2025-06-26", "group": "Независими", "source": "council.sofia.bg councillor list and speaker tags"},
+  {"name": "Драгомир Драгомиров", "from": "2025-06-26", "group": "Независими", "source": "council.sofia.bg councillor list and speaker tags"}
+ ],
+ "aliases": {
+  "_": "Roll-call name -> roster name, where the voting system shows another form (first + father's name).",
+  "Драгомир Иванов": "Драгомир Драгомиров"
+ },
+ "substitutes": {
+  "_": "People who vote in place of a councillor and are not in the roster. Shown under their own label; the replaced councillor holds no seat at sessions where the substitute votes.",
+  "Антон Бранков": {"for": "Иван Алексиев", "label": "Временен (за Иван Алексиев)", "source": "votes exactly at the sessions where Алексиев is absent"}
+ }
+}

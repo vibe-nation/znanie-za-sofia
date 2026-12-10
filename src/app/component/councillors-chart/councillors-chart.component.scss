@@ -1,0 +1,97 @@
+:host {
+  display: block;
+  font-family: 'Sofia Sans', sans-serif;
+  color: var(--ink);
+}
+
+.councillors {
+  padding: 0.25rem 0 0.75rem;
+}
+
+.councillors-sub {
+  margin: 0.25rem 0 0;
+  max-width: 60rem;
+  font-size: 0.95rem;
+  line-height: 1.4;
+  color: var(--ink-3);
+}
+
+.councillors-legend {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.375rem;
+  margin: 0.75rem 0 0.25rem;
+  padding: 0;
+}
+
+/* A chip a party: its colour, name and head count. Pressed, it is the one
+   left in colour on the chart. */
+.councillors-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.2rem 0.55rem 0.2rem 0.4rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  font: inherit;
+  font-size: 0.875rem;
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: opacity 120ms ease;
+
+  &:hover {
+    background: var(--surface-hover);
+    border-color: var(--ink-6);
+  }
+
+  &[aria-pressed='true'] {
+    border-color: var(--ink-3);
+    font-weight: 700;
+  }
+
+  &.is-dim {
+    opacity: 0.5;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 1px;
+  }
+}
+
+.councillors-legend-swatch {
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 3px;
+  flex: 0 0 auto;
+}
+
+/* The chart's marks of a move in small: the stripes over a neutral bar —
+   white for the independents, the group's colour (`--stripe`) for a council
+   group — with the badge's letter, set a little apart from the parties. */
+.councillors-legend-item--move {
+  margin-left: 0.25rem;
+}
+
+.councillors-legend-swatch--move {
+  width: 1.1rem;
+  height: 0.9rem;
+  display: inline-grid;
+  place-items: center;
+  font-size: 0.6rem;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--ink-2);
+  background: repeating-linear-gradient(-45deg, var(--stripe, rgba(255, 255, 255, 0.6)) 0 1.5px, transparent 1.5px 4px), var(--ink-6);
+}
+
+.councillors-legend-count {
+  color: var(--ink-4);
+  font-variant-numeric: tabular-nums;
+}
+
+.councillors-canvas {
+  width: 100%;
+}

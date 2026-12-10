@@ -1,0 +1,72 @@
+@if (options(); as opts) {
+  <section class="councillors" aria-label="Общински съветници">
+    <header class="councillors-head">
+      <p class="councillors-sub">
+        Столичен общински съвет от {{ firstYear() }} г. · {{ peopleTotal() }} души. Ред е едно място в съвета; който влиза по
+        време на мандата, продължава реда на предшественика си. Цветът е листата, от която е избран съветникът; значката и
+        райето бележат минаване в друга група в съвета или към независимите.
+      </p>
+    </header>
+
+    <!-- The parties, in their colours: a press lights one party's bars and
+         fades the rest, a second press shows them all again. -->
+    <ul class="councillors-legend" aria-label="Партии и коалиции">
+      @for (row of legend(); track row.party.id) {
+        <li>
+          <button
+            type="button"
+            class="councillors-legend-item"
+            [class.is-dim]="focusParty() !== null && focusParty() !== row.party.id"
+            [attr.aria-pressed]="focusParty() === row.party.id"
+            (click)="toggleParty(row.party.id)">
+            <span class="councillors-legend-swatch" [style.background]="row.party.color" aria-hidden="true"></span>
+            <span class="councillors-legend-name">{{ row.party.name }}</span>
+            <span class="councillors-legend-count">{{ row.people }}</span>
+          </button>
+        </li>
+      }
+      <!-- The groups formed in the council by councillors elected on another
+           list: the part of their bars in the group's colour stripes, with
+           the group's letter. -->
+      @for (row of councilGroups(); track row.group.id) {
+        <li>
+          <button
+            type="button"
+            class="councillors-legend-item councillors-legend-item--move"
+            [class.is-dim]="focusParty() !== null && focusParty() !== GROUP_FOCUS_PREFIX + row.group.id"
+            [attr.aria-pressed]="focusParty() === GROUP_FOCUS_PREFIX + row.group.id"
+            (click)="toggleParty(GROUP_FOCUS_PREFIX + row.group.id)">
+            <span class="councillors-legend-swatch councillors-legend-swatch--move" [style.--stripe]="row.group.color" aria-hidden="true">{{
+              row.group.name.charAt(0)
+            }}</span>
+            <span class="councillors-legend-name">Група „{{ row.group.name }}“</span>
+            <span class="councillors-legend-count">{{ row.people }}</span>
+          </button>
+        </li>
+      }
+      <!-- The councillors who left their group for the independents: the
+           striped part of their bars, with the „Н“ badge. -->
+      @if (independents()) {
+        <li>
+          <button
+            type="button"
+            class="councillors-legend-item councillors-legend-item--move"
+            [class.is-dim]="focusParty() !== null && focusParty() !== INDEPENDENT_FOCUS"
+            [attr.aria-pressed]="focusParty() === INDEPENDENT_FOCUS"
+            (click)="toggleParty(INDEPENDENT_FOCUS)">
+            <span class="councillors-legend-swatch councillors-legend-swatch--move" aria-hidden="true">Н</span>
+            <span class="councillors-legend-name">Независими</span>
+            <span class="councillors-legend-count">{{ independents() }}</span>
+          </button>
+        </li>
+      }
+    </ul>
+
+    <div
+      class="councillors-canvas"
+      echarts
+      [options]="opts"
+      [style.height.px]="height()"
+      (chartClick)="onChartClick($event)"></div>
+  </section>
+}

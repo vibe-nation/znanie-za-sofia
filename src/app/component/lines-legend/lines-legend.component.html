@@ -1,0 +1,54 @@
+<ul class="legend-list" role="list">
+  @for (group of groups(); track group.name) {
+    <li class="legend-group">
+      <!-- The first heading carries the button that turns every line off: an
+           eye struck through, at the row's right end, its name in the tooltip
+           and for screen readers. It stays when no line is left on, only
+           dimmed, so nothing under it moves; a text link or an ✕ in a row of
+           its own either jumped or read as "close this panel". -->
+      @if (group.name || $first) {
+        <div class="group-head">
+          <p class="group-name">{{ group.name }}</p>
+          @if ($first) {
+            <button
+              type="button"
+              class="legend-clear"
+              [disabled]="!shownCount()"
+              aria-label="Скрий всички линии от графиката"
+              data-tip="Скрий всички линии"
+              (click)="cleared.emit()"
+            >
+              <svg lucideIcon="eye-off" [size]="16" aria-hidden="true"></svg>
+            </button>
+          }
+        </div>
+      }
+      <ul class="legend-rows" role="list">
+        @for (row of group.rows; track row.id) {
+          <li>
+            <button
+              type="button"
+              class="legend-row"
+              [class.is-off]="!row.shown"
+              [style.--mark]="row.color"
+              [attr.aria-pressed]="row.shown"
+              [title]="row.shown ? 'Скрий от графиката' : 'Покажи на графиката'"
+              (click)="toggled.emit(row.id)"
+              (mouseenter)="hovered.emit(row.id)"
+              (mouseleave)="hovered.emit(null)"
+              (focus)="hovered.emit(row.id)"
+              (blur)="hovered.emit(null)"
+            >
+              <!-- The line's own mark: its stroke through one of its hollow points. -->
+              <svg class="legend-mark" viewBox="0 0 22 12" width="22" height="12" aria-hidden="true">
+                <line x1="1" y1="6" x2="21" y2="6" />
+                <circle cx="11" cy="6" r="2.8" />
+              </svg>
+              <span class="legend-name">{{ row.label }}</span>
+            </button>
+          </li>
+        }
+      </ul>
+    </li>
+  }
+</ul>

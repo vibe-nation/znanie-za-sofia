@@ -1,0 +1,42 @@
+@reference "../../../tailwind.css";
+
+.footer-nav-link {
+  @apply no-underline text-slate-300 hover:text-white transition-colors font-medium;
+}
+.footer-github-btn {
+  @apply inline-flex items-center justify-center w-14 h-14 rounded-full bg-slate-700 hover:bg-slate-600 transition-colors;
+}
+.footer-social-btn {
+  @apply inline-flex items-center justify-center w-14 h-14 rounded-full bg-slate-700 text-slate-200 hover:text-white transition-colors;
+}
+.footer-social-btn svg {
+  @apply fill-current;
+}
+.footer-facebook-btn {
+  @apply hover:bg-[#1877f2];
+}
+.footer-github-stats {
+  @apply mt-[1.7rem] flex min-h-8 flex-wrap items-center justify-center gap-3 text-sm;
+}
+/* A split button like GitHub's own: the call to action, then the count. */
+.footer-star-group {
+  @apply inline-flex items-stretch overflow-hidden rounded-full border border-amber-400/70;
+}
+.footer-star-cta {
+  @apply inline-flex items-center gap-1.5 px-3.5 py-1 no-underline font-semibold text-amber-300 bg-amber-400/10 hover:bg-amber-400/20 hover:text-amber-200 transition-colors;
+}
+.footer-star-cta svg {
+  @apply fill-current;
+}
+.footer-star-count {
+  @apply inline-flex items-center border-l border-amber-400/70 px-3 no-underline font-semibold tabular-nums text-white hover:bg-amber-400/10 transition-colors;
+}
+.footer-disclaimer {
+  @apply mx-auto max-w-6xl text-base leading-relaxed text-slate-200;
+}
+/* The kinds of source in the disclaimer, each a link to where it is
+   published: no underline, but a light blue a little off the text's grey, so
+   they read as links on the dark footer; white on hover. */
+.footer-disclaimer-link {
+  @apply text-sky-300 no-underline transition-colors hover:text-white;
+}

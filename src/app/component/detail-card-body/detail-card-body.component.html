@@ -1,0 +1,210 @@
+@if (content()) {
+  <div class="dcb">
+    @if (headName(); as head) {
+      <!-- The wrapper is a plain block until there is a portrait to sit beside the name. -->
+      <div class="dcb-head" [class.dcb-head--portrait]="!!content().photo">
+        @if (content().photo) {
+          <img class="dcb-portrait" [src]="content().photo" alt="" loading="lazy" aria-hidden="true" />
+        }
+        <div class="dcb-head-text">
+          <h3 class="dcb-name" [class.dcb-name--quoted]="!!content().date && !content().period">
+            @if (firstSourceUrl(content())) {
+              <a [href]="firstSourceUrl(content())" target="_blank" rel="noopener" class="dcb-name-link">{{ head }}</a>
+            } @else {
+              {{ head }}
+            }
+          </h3>
+          @if (roleUnderName(); as role) {
+            <p class="dcb-role" [class.dcb-role--tip]="!!roleTitle()" [appTip]="roleTitle()">{{ role }}</p>
+          }
+          @if (statusTag(); as status) {
+            <span class="dcb-status">{{ status }}</span>
+          }
+        </div>
+      </div>
+    }
+
+    @if (content().period || content().date) {
+      <!-- The date is the way back to the chart: clicking it re-centres the time
+           window on this period or day. No crosshair leads it: the tip
+           „Покажи на графиката“ and the pointer say it is a control. -->
+      <div class="dcb-meta">
+        @if (content().period) {
+          <button type="button" class="dcb-meta-range" (click)="locate.emit()" [appTip]="'Покажи на графиката'" aria-label="Покажи на графиката">
+            {{ content().from | humanDate }} — {{ content().to | humanDate: true }}
+          </button>
+          <span class="dcb-meta-dur">{{ content().period | dateDiff: true }}</span>
+        } @else if (content().date) {
+          <span class="dcb-meta-lead">
+            <button type="button" class="dcb-meta-range" (click)="locate.emit()" [appTip]="'Покажи на графиката'" aria-label="Покажи на графиката">
+              {{ content().date | humanDate }}
+            </button>
+          </span>
+          <span class="dcb-meta-dur">преди {{ content().date | dateDiff: true : false }}</span>
+        }
+      </div>
+    }
+
+    @if (content().reading; as reading) {
+      <!-- A point of a line under the roles: its figure, and how far it moved since the point before. -->
+      <p class="dcb-reading" [style.--reading-color]="reading.color">
+        <span class="dcb-reading-value">{{ reading.value }}</span>
+        <span class="dcb-reading-unit">{{ reading.unit }}</span>
+        @if (reading.change) {
+          <span class="dcb-reading-change">{{ reading.change }}</span>
+        }
+      </p>
+    }
+
+    @if (personPills().length) {
+      <ul class="dcb-persons person-pills--large">
+        @for (pill of personPills(); track pill.name) {
+          <li class="dcb-person">
+            <!-- A name the header search holds is a way into it: the press picks
+                 them there, as choosing them from the suggestions would. -->
+            @if (pickableNames().has(pill.name)) {
+              <button type="button" class="dcb-person-pick" (click)="pickPerson.emit(pill.name)" [appTip]="'Търси ' + pill.name">
+                <app-person-pill [pill]="pill" />
+              </button>
+            } @else {
+              <app-person-pill [pill]="pill" />
+            }
+          </li>
+        }
+      </ul>
+    }
+
+    @if (content().chart === 'gantt' && relatedTenures().length > 1) {
+      <section class="dcb-tenures">
+        <h4 class="dcb-section-title">
+          <button
+            type="button"
+            class="dcb-tenures-toggle"
+            [attr.aria-expanded]="tenuresOpen()"
+            aria-controls="dcb-tenure-list"
+            (click)="tenuresOpen.set(!tenuresOpen())"
+          >
+            <span class="dcb-section-title-text">Длъжности</span>
+            <span class="dcb-section-count">{{ relatedTenures().length }}</span>
+            <svg lucideIcon="chevron-down" [size]="14" class="dcb-tenures-chevron" [class.is-open]="tenuresOpen()" />
+          </button>
+          <span class="dcb-section-title-rule"></span>
+          <span class="dcb-tenures-total">общо {{ tenuresTotal() }}</span>
+        </h4>
+
+        @if (tenuresOpen()) {
+          <ul class="dcb-tenure-list" id="dcb-tenure-list">
+            @for (row of tenureRows(); track row.seriesId + '-' + row.dataIndex) {
+              <li>
+                <button
+                  type="button"
+                  class="dcb-tenure"
+                  [class.dcb-tenure--current]="row.isCurrent"
+                  [style.--tenure-color]="row.color"
+                  [disabled]="row.isCurrent"
+                  (click)="onTenureClick(row)"
+                >
+                  <span class="dcb-tenure-role">{{ row.role }}</span>
+                  <span class="dcb-tenure-meta">
+                    <span class="dcb-tenure-range">{{ row.from | humanDate }} — {{ row.to | humanDate: true }}</span>
+                    <span class="dcb-tenure-dur">{{ row.duration }}</span>
+                  </span>
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    }
+
+    @if (seatRows().length) {
+      <!-- The council over this bar's stretch: a strip of its seats, a block a
+           group, and the groups under it. The tick on the strip is the seat
+           that makes a majority. -->
+      <section class="dcb-seats">
+        <h4 class="dcb-section-title">
+          <span class="dcb-section-title-text">Групи</span>
+          <span class="dcb-section-count">{{ seatRows().length }}</span>
+          <span class="dcb-section-title-rule"></span>
+          <span class="dcb-seats-majority">мнозинство {{ seatsMajority() }}</span>
+        </h4>
+
+        <div class="dcb-seat-strip" aria-hidden="true">
+          <div class="dcb-seat-bar">
+            @for (row of seatRows(); track row.name) {
+              <span class="dcb-seat" [style.width.%]="row.share * 100" [style.background]="row.color"></span>
+            }
+          </div>
+          <span class="dcb-seat-half"></span>
+        </div>
+
+        <table class="dcb-seat-table">
+          <thead>
+            <tr>
+              <th scope="col">Група</th>
+              <th scope="col">Мандати</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of seatRows(); track row.name) {
+              <tr>
+                <td class="dcb-seat-group"><span class="dcb-seat-dot" [style.background]="row.color" aria-hidden="true"></span>{{ row.name }}</td>
+                <td class="dcb-seat-num">{{ row.count }}</td>
+              </tr>
+            }
+          </tbody>
+          <tfoot>
+            <tr>
+              <td class="dcb-seat-total">общо</td>
+              <td class="dcb-seat-num">{{ seatsTotal() }}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </section>
+    }
+
+    @if (content().description) {
+      <p class="dcb-description">{{ content().description }}</p>
+    }
+
+    @if (content().comment) {
+      <p class="dcb-comment">{{ content().comment }}</p>
+    }
+
+    @if (eventPage(); as page) {
+      <!-- The event's own page: an address to share or bookmark that opens
+           without the chart, and the text a search engine reads. -->
+      <p class="dcb-page"><a class="dcb-page-link" [routerLink]="page">Преглед →</a></p>
+    }
+
+    <app-source-entries [sources]="sources()" />
+
+    @if (metricHtml(); as html) {
+      <!-- What the line measures, from public/data/metrics/<id>.md. -->
+      <section class="dcb-metric">
+        <h4 class="dcb-section-title">
+          <span class="dcb-section-title-text">{{ content().name }}</span>
+          <span class="dcb-section-title-rule"></span>
+        </h4>
+
+        <div class="dcb-metric-text" [innerHTML]="html"></div>
+      </section>
+    }
+
+    <!-- Every line has data; only one with a description has a file to edit. -->
+    @if (content().metric) {
+      <div class="dcb-metric-actions">
+        <a class="dcb-metric-button" [href]="chartsFileUrl" target="_blank" rel="noopener">
+          <svg lucideIcon="database" [size]="14" aria-hidden="true" />
+          Данни
+        </a>
+        @if (metricHtml()) {
+          <a class="dcb-metric-button" [href]="metricEditLink()" target="_blank" rel="noopener">
+            <svg lucideIcon="pencil" [size]="14" aria-hidden="true" />
+            Предложи текст
+          </a>
+        }
+      </div>
+    }
+  </div>
+}

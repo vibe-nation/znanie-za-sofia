@@ -1,0 +1,375 @@
+import * as echarts from 'echarts/core';
+import { buildGanttChart } from './series';
+import { buildGanttCategories } from './utils';
+import type { GanttItem } from './content';
+import type { PersonPhoto } from '../person-photo';
+import type { Source } from '../../models';
+
+/* public/data/councillors.json: everyone who sat on the Sofia municipal
+   council (Столичен общински съвет) — who took the oath, not everyone the
+   ЦИК declared elected — one entry a mandate, with the list it was won on. */
+
+/** A party or coalition, under one colour on the chart. */
+export interface CouncilParty {
+  id: string;
+  name: string;
+  color: string;
+}
+
+/** One four-year council, from its first sitting to the next council's. */
+export interface CouncilTerm {
+  id: string;
+  name: string;
+  /** Election day, ISO. */
+  election: string;
+  /** The first sitting's day, when the councillors took the oath, and the
+      next council's; the end is `null` while the council sits. */
+  value: [string, string | null];
+  comment?: string;
+  sources?: Source[];
+}
+
+/** One person's time on one council. */
+export interface CouncilMandate {
+  /** Given and family name, as the chart labels it. */
+  name: string;
+  /** The three names as the ЦИК prints them. */
+  fullName: string;
+  /** `CouncilParty.id` of the list the seat was won on. */
+  party: string;
+  /** The list's name as the ЦИК prints it. */
+  list: string;
+  /** `CouncilTerm.id`. */
+  term: string;
+  value: [string, string | null];
+  /** `fullName` of the councillor whose seat this one took over mid-term. */
+  replaces?: string;
+  /** Moved to the council's independents (ISO `from` when the council gives
+      a day); the seat still counts for the list it was won on. */
+  independent?: { from?: string };
+  /** Moved to another political group in the council (`CouncilGroup.id`),
+      from that day; the seat still counts for the list it was won on. */
+  group?: { id: string; from: string };
+  comment?: string;
+  sources?: Source[];
+}
+
+/** A political group formed in the council by councillors elected on another
+    list — „Спаси София“, which left the ПП–ДБ group in 2025. */
+export interface CouncilGroup {
+  id: string;
+  name: string;
+  color: string;
+}
+
+export interface CouncillorsData {
+  parties: CouncilParty[];
+  groups?: CouncilGroup[];
+  terms: CouncilTerm[];
+  councillors: CouncilMandate[];
+}
+
+export const COUNCILLORS_SERIES_ID = 'gantt-councillors';
+/* The room a row takes: the bar is 80% of it, which has to clear the 12px a
+   name needs inside a bar and the 14px of the independents' „Н“ badge
+   (`MIN_LANE_HEIGHT_FOR_LABEL` and `BADGE_SIZE` in series.ts). */
+export const COUNCIL_ROW_PX = 18;
+const GRID_TOP_PX = 26;
+const GRID_BOTTOM_PX = 24;
+/* A successor's start may fall a few days before the predecessor's recorded
+   end (the decision vs. the oath); within this they still share the seat. */
+const SEAT_TOLERANCE_MS = 10 * 24 * 3600 * 1000;
+const UNKNOWN_PARTY: CouncilParty = { id: '', name: '', color: '#9ca3af' };
+/** The legend's key for the independents, beside the parties' ids; a
+    council group's key is `GROUP_FOCUS_PREFIX` and its id. */
+export const INDEPENDENT_FOCUS = 'independent';
+export const GROUP_FOCUS_PREFIX = 'group:';
+/** The stripes over the part of a bar after a move: to the independents or
+    to another group in the council. */
+export const MOVES_SERIES_ID = 'council-moves';
+const INDEPENDENT_STRIPE = 'rgba(255,255,255,0.55)';
+
+const ms = (iso: string | null) => (iso === null ? Date.now() : new Date(iso).getTime());
+
+/**
+ * One row a seat: each council fills its seats party by party, the largest
+ * first and in the order of the file (the ЦИК's) within a party; a councillor
+ * who came in mid-term takes the row of the one they replaced, so a row reads
+ * as one seat passed on. Returns the row of every mandate, by index.
+ */
+export function seatRows(data: CouncillorsData): number[] {
+  const rows: number[] = new Array(data.councillors.length).fill(-1);
+  const partyIndex = new Map(data.parties.map((p, i) => [p.id, i]));
+
+  for (const term of data.terms) {
+    const inTerm = data.councillors.map((m, i) => ({ m, i })).filter(({ m }) => m.term === term.id);
+    const start = ms(term.value[0]);
+    const isInitial = ({ m }: { m: CouncilMandate }) => Math.abs(ms(m.value[0]) - start) <= SEAT_TOLERANCE_MS;
+    const initial = inTerm.filter(isInitial);
+    const seats = new Map<string, number>();
+    for (const { m } of initial) seats.set(m.party, (seats.get(m.party) ?? 0) + 1);
+    const rank = (party: string) => [-(seats.get(party) ?? 0), partyIndex.get(party) ?? Infinity];
+    initial.sort((a, b) => {
+      const [sa, pa] = rank(a.m.party);
+      const [sb, pb] = rank(b.m.party);
+      return sa - sb || pa - pb || a.i - b.i;
+    });
+
+    /* Who sits in each row, and until when. */
+    const occupant: { m: CouncilMandate; end: number }[] = [];
+    initial.forEach(({ m, i }, row) => {
+      rows[i] = row;
+      occupant[row] = { m, end: ms(m.value[1]) };
+    });
+
+    const later = inTerm.filter((x) => !isInitial(x)).sort((a, b) => ms(a.m.value[0]) - ms(b.m.value[0]) || a.i - b.i);
+    for (const { m, i } of later) {
+      const from = ms(m.value[0]);
+      const free = (row: number) => occupant[row].end - SEAT_TOLERANCE_MS <= from;
+      let row = m.replaces ? occupant.findIndex((o, r) => o.m.fullName === m.replaces && free(r)) : -1;
+      if (row < 0) row = occupant.findIndex((o, r) => o.m.party === m.party && free(r));
+      if (row < 0) row = occupant.findIndex((_, r) => free(r));
+      if (row < 0) row = occupant.length;
+      rows[i] = row;
+      occupant[row] = { m, end: ms(m.value[1]) };
+    }
+  }
+  return rows;
+}
+
+/** How many people the file holds, counting each name once. */
+export function peopleCount(data: CouncillorsData): number {
+  return new Set(data.councillors.map((m) => m.fullName)).size;
+}
+
+/** The parties with a seat at any time, in the file's order, each with the
+    number of people elected on its lists. */
+export function partyLegend(data: CouncillorsData): { party: CouncilParty; people: number }[] {
+  return data.parties
+    .map((party) => ({ party, people: new Set(data.councillors.filter((m) => m.party === party.id).map((m) => m.fullName)).size }))
+    .filter((x) => x.people > 0);
+}
+
+/** How many people moved to the independents. */
+export function independentCount(data: CouncillorsData): number {
+  return new Set(data.councillors.filter((m) => m.independent).map((m) => m.fullName)).size;
+}
+
+/** The status the tooltip and the card print beside the party, and whose
+    first letter is the bar's badge: „Независим от 08.02.2024 г.“. */
+export function independentStatus(m: CouncilMandate): string | undefined {
+  if (!m.independent) return undefined;
+  const from = m.independent.from;
+  const word = m.fullName.endsWith('а') ? 'независима' : 'независим';
+  return from ? `${word} от ${dayMonthYear(from)}` : word;
+}
+
+/** The council groups with any members, each with its head count. */
+export function groupLegend(data: CouncillorsData): { group: CouncilGroup; people: number }[] {
+  return (data.groups ?? [])
+    .map((group) => ({ group, people: new Set(data.councillors.filter((m) => m.group?.id === group.id).map((m) => m.fullName)).size }))
+    .filter((x) => x.people > 0);
+}
+
+const dayMonthYear = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)} г.`;
+
+/** The status of a mandate that moved — to the independents, else to another
+    council group: „Спаси София от 24.04.2025 г.“, its first letter the badge. */
+export function moveStatus(m: CouncilMandate, groups: readonly CouncilGroup[] = []): string | undefined {
+  const independent = independentStatus(m);
+  if (independent || !m.group) return independent;
+  const group = groups.find((g) => g.id === m.group!.id);
+  return group ? `${group.name} от ${dayMonthYear(m.group.from)}` : undefined;
+}
+
+/** A colour washed towards white, for the bars out of focus. */
+export function fade(hex: string): string {
+  const n = parseInt(hex.replace('#', '').padEnd(6, '0').slice(0, 6), 16);
+  const mix = (c: number) => Math.round(c + (255 - c) * 0.78);
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(mix);
+  return `#${((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1)}`;
+}
+
+/* Diagonal stripes over a bar: white for the time its councillor sat as an
+   independent, the group's colour for the time in another council group.
+   Drawn at device resolution and scaled back, as the main chart's hatch is,
+   and kept thin enough for the name to read through. */
+const stripeCache = new Map<string, any>();
+function stripes(color: string): any {
+  const dpr = typeof window === 'undefined' ? 1 : Math.max(1, Math.round(window.devicePixelRatio || 1));
+  const key = `${color}|${dpr}`;
+  const cached = stripeCache.get(key);
+  if (cached) return cached;
+  const size = 6;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size * dpr;
+  const ctx = canvas.getContext('2d')!;
+  ctx.scale(dpr, dpr);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = color === INDEPENDENT_STRIPE ? 1.6 : 2;
+  ctx.beginPath();
+  ctx.moveTo(0, size);
+  ctx.lineTo(size, 0);
+  ctx.moveTo(-1, 1);
+  ctx.lineTo(1, -1);
+  ctx.moveTo(size - 1, size + 1);
+  ctx.lineTo(size + 1, size - 1);
+  ctx.stroke();
+  const pattern = { image: canvas, repeat: 'repeat', scaleX: 1 / dpr, scaleY: 1 / dpr };
+  stripeCache.set(key, pattern);
+  return pattern;
+}
+
+/** The chart's height for the data: a row a seat, plus the axis. */
+export function councillorsChartHeight(data: CouncillorsData): number {
+  const rows = Math.max(0, ...seatRows(data)) + 1;
+  return GRID_TOP_PX + rows * COUNCIL_ROW_PX + GRID_BOTTOM_PX;
+}
+
+/**
+ * The councillors' chart: a bar a mandate in its party's colour, a row a seat,
+ * and a line at each council's first sitting.
+ */
+export function councillorsChart(data: CouncillorsData, people: readonly PersonPhoto[] = [], focus: string | null = null): any {
+  const rows = seatRows(data);
+  const parties = new Map(data.parties.map((p) => [p.id, p]));
+  const terms = new Map(data.terms.map((t) => [t.id, t]));
+  const rowCount = Math.max(0, ...rows) + 1;
+
+  /* buildGanttChart lays out groups of bars; a group a seat keeps each seat
+     in its own row. The group's name only keys the row — the bars carry the
+     party and the council as their group (see below). */
+  const groups = Array.from({ length: rowCount }, (_, row) => ({ name: `място ${row + 1}`, items: [] as any[], badgeStatuses: [] as string[] }));
+  const byId = new Map<string, CouncilMandate>();
+  const councilGroups = data.groups ?? [];
+  const inFocus = (m: CouncilMandate) =>
+    focus === null ||
+    (focus === INDEPENDENT_FOCUS
+      ? !!m.independent
+      : focus.startsWith(GROUP_FOCUS_PREFIX)
+        ? m.group?.id === focus.slice(GROUP_FOCUS_PREFIX.length)
+        : m.party === focus);
+  /* The stripes' colours, by index: white for the independents, then each
+     council group's own colour. */
+  const stripeColors = [INDEPENDENT_STRIPE, ...councilGroups.map((g) => g.color)];
+  const moves: [number, number, number, number][] = [];
+  data.councillors.forEach((m, i) => {
+    const party = parties.get(m.party) ?? UNKNOWN_PARTY;
+    const status = moveStatus(m, councilGroups);
+    /* A bar that moved carries a badge with its status' first letter —
+       „Н“ for the independents, „С“ for „Спаси София“ (buildGanttChart's
+       `badgeStatuses`) — and, in focus, the part from the day of the move
+       is striped. */
+    if (status) groups[rows[i]].badgeStatuses.push(status);
+    if (inFocus(m) && m.independent?.from) moves.push([rows[i], ms(m.independent.from), ms(m.value[1]), 0]);
+    else if (inFocus(m) && m.group && !m.independent) {
+      const g = councilGroups.findIndex((x) => x.id === m.group!.id);
+      if (g >= 0) moves.push([rows[i], ms(m.group.from), ms(m.value[1]), g + 1]);
+    }
+    groups[rows[i]].items.push({
+      name: m.name,
+      value: m.value,
+      color: inFocus(m) ? party.color : fade(party.color),
+      ...(status ? { status } : {}),
+      description: `Избран${m.fullName.endsWith('а') ? 'а' : ''} от листата на ${m.list}`,
+      comment: m.comment,
+      sources: m.sources,
+    });
+    byId.set(`${groups[rows[i]].name}|${m.name}|${m.value[0]}`, m);
+  });
+
+  const series = buildGanttChart(groups, 0, 10, COUNCILLORS_SERIES_ID, people);
+  /* The row keys out, the party and the council in: the tooltip and the card
+     print `group` over the name. */
+  series.data.forEach((item: GanttItem) => {
+    const m = byId.get(item.content.id);
+    if (!m) return;
+    const party = parties.get(m.party) ?? UNKNOWN_PARTY;
+    const term = terms.get(m.term);
+    item.content.id = `council|${m.fullName}|${m.value[0]}`;
+    item.content.group = [party.name, term ? `СОС ${term.name}` : ''].filter(Boolean).join(' · ');
+    item.content.title = m.fullName;
+  });
+
+  const firstSitting = data.terms.map((t) => t.value[0]).sort()[0];
+  const min = firstSitting ? new Date(new Date(firstSitting).getTime() - 120 * 24 * 3600 * 1000) : undefined;
+  const max = new Date(Date.now() + 365 * 24 * 3600 * 1000);
+
+  return {
+    animation: false,
+    tooltip: {
+      className: 'chart-tooltip',
+      confine: true,
+      transitionDuration: 0,
+      backgroundColor: '#ffffff',
+      borderColor: 'rgba(15,17,21,0.08)',
+      borderWidth: 1,
+      padding: 0,
+      extraCssText: 'box-shadow:0 2px 8px rgba(15,17,21,0.06),0 12px 32px rgba(15,17,21,0.1);border-radius:8px;overflow:hidden;',
+    },
+    grid: { top: GRID_TOP_PX, bottom: GRID_BOTTOM_PX, left: 12, right: 12, outerBoundsMode: 'none' },
+    dataZoom: [{ type: 'inside', xAxisIndex: 0, filterMode: 'weakFilter', zoomOnMouseWheel: 'ctrl', moveOnMouseWheel: false }],
+    xAxis: {
+      type: 'time',
+      min,
+      max,
+      splitLine: { show: true, lineStyle: { color: '#eef0f3' } },
+      axisLine: { lineStyle: { color: '#e5e7eb' } },
+      axisTick: { lineStyle: { color: '#d1d5db' } },
+      axisLabel: { hideOverlap: true, fontFamily: 'Sofia Sans', fontSize: 11.5, color: '#6b7280' },
+    },
+    yAxis: {
+      type: 'category',
+      inverse: true,
+      data: buildGanttCategories(groups).labels,
+      show: false,
+    },
+    series: [
+      {
+        ...series,
+        z: 2,
+        /* A dashed line at each council's first sitting, named over the grid. */
+        markLine: {
+          silent: true,
+          symbol: 'none',
+          animation: false,
+          lineStyle: { color: '#475569', type: 'dashed', width: 1 },
+          label: {
+            /* The y axis runs top-down, so a line starts at the top: the
+               name sits over the grid, level, in the room left for it. */
+            position: 'start',
+            distance: 4,
+            fontFamily: 'Sofia Sans',
+            fontSize: 12,
+            fontWeight: 700,
+            color: '#334155',
+            formatter: (p: any) => p.name,
+          },
+          data: data.terms.map((t) => ({ name: t.name, xAxis: t.value[0] })),
+        },
+      },
+      {
+        type: 'custom',
+        id: MOVES_SERIES_ID,
+        /* Over the bars' fill but under their names and badges (z2 5 and
+           up in series.ts): same z as the bars, a z2 between the two. Out
+           of the pointer's way, so hover and click still reach the bar. */
+        silent: true,
+        z: 2,
+        data: moves,
+        encode: { x: [1, 2], y: 0 },
+        renderItem: (params: any, api: any) => {
+          const lane = api.value(0);
+          const start = api.coord([api.value(1), lane]);
+          const end = api.coord([api.value(2), lane]);
+          const height = api.size([0, 1])[1] * 0.8;
+          const shape = echarts.graphic.clipRectByRect(
+            { x: start[0], y: start[1] - height / 2, width: end[0] - start[0], height },
+            { x: params.coordSys.x, y: params.coordSys.y, width: params.coordSys.width, height: params.coordSys.height }
+          );
+          return shape && { type: 'rect', shape: { ...shape, r: 3 }, z2: 3, style: { fill: stripes(stripeColors[api.value(3)]) } };
+        },
+      },
+    ],
+  };
+}

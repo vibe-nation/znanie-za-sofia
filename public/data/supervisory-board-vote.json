@@ -1,0 +1,393 @@
+{
+  "decision": "Решение № 340 на Столичния общински съвет",
+  "date": "2024-07-11",
+  "report": "Доклад вх.№ СОА24-ВК66-5953/09.07.2024 г.",
+  "subject": "от Карлос Контрера, Севделина Петрова и Красимир Гълъбов за обявяване на публичен избор на членове на съвет на директори и надзорни съвети на „Център за градска мобилност“ ЕАД, „Столичен електротранспорт“ ЕАД, „Столичен автотранспорт“ ЕАД, „Метрополитен“ ЕАД, „Топлофикация София“ ЕАД и „Софинвест“ ЕАД, гласуван в цялост с приетите предложения на Карлос Контрера. С т. 6.3 избира Сашо Чакалски, Георги Балабанов и Миглена Иванова за членове на Надзорния съвет на „Топлофикация София“ ЕАД до избор на нови членове чрез процедура.",
+  "link": "https://council.sofia.bg/documents/d/guest/protokol-15#page=130",
+  "page": "130–131",
+  "colors": {
+    "ГЕРБ–СДС": "#2563eb",
+    "БСП": "#dc2626",
+    "ПП–ДБ–Спаси София": "#6d28d9",
+    "ВМРО": "#111827",
+    "Възраждане": "#3f6212",
+    "КОД": "#0369a1",
+    "ИТН": "#06b6d4",
+    "Независими": "#6b7280"
+  },
+  "proposedBy": ["Карлос Контрера", "Севделина Петрова", "Красимир Гълъбов"],
+  "votes": [
+    {
+      "name": "Ваня Григорова",
+      "vote": "За",
+      "party": "БСП",
+      "photo": "assets/councillors/vanya-grigorova.jpg"
+    },
+    {
+      "name": "Еньо Савов",
+      "vote": "За",
+      "party": "БСП",
+      "photo": "assets/councillors/enyo-savov.jpg"
+    },
+    {
+      "name": "Иван Виделов",
+      "vote": "За",
+      "party": "БСП",
+      "photo": "assets/councillors/ivan-videlov.jpg"
+    },
+    {
+      "name": "Иван Пешев",
+      "vote": "За",
+      "party": "БСП",
+      "photo": "assets/councillors/ivan-peshev.jpg"
+    },
+    {
+      "name": "Иван Таков",
+      "vote": "За",
+      "party": "БСП",
+      "photo": "assets/councillors/ivan-takov.jpg"
+    },
+    {
+      "name": "Николай Велчев",
+      "vote": "За",
+      "party": "БСП",
+      "photo": "assets/councillors/nikolay-velchev.jpg"
+    },
+    {
+      "name": "Станислав Младенов",
+      "vote": "За",
+      "party": "БСП",
+      "photo": "assets/councillors/stanislav-mladenov.jpg"
+    },
+    {
+      "name": "Карлос Контрера",
+      "vote": "За",
+      "party": "ВМРО",
+      "photo": "assets/councillors/karlos-kontrera.jpg"
+    },
+    {
+      "name": "Анна Стойкова",
+      "vote": "За",
+      "party": "ГЕРБ–СДС",
+      "photo": "assets/councillors/anna-stoykova.jpg"
+    },
+    {
+      "name": "Антон Койчев",
+      "vote": "За",
+      "party": "ГЕРБ–СДС",
+      "photo": "assets/councillors/anton-koychev.jpg"
+    },
+    {
+      "name": "Антон Хекимян",
+      "vote": "За",
+      "party": "ГЕРБ–СДС",
+      "photo": "assets/councillors/anton-hekimyan.jpg"
+    },
+    {
+      "name": "Ваня Тагарева",
+      "vote": "За",
+      "party": "ГЕРБ–СДС",
+      "photo": "assets/councillors/vanya-tagareva.jpg"
+    },
+    {
+      "name": "Димитър Вучев",
+      "vote": "За",
+      "party": "ГЕРБ–СДС",
+      "photo": "assets/councillors/dimitar-vuchev.jpg"
+    },
+    {
+      "name": "Диян Стаматов",
+      "vote": "За",
+      "party": "ГЕРБ–СДС",
+      "photo": "assets/councillors/diyan-stamatov.jpg"
+    },
+    {
+      "name": "Драгомир Младенов",
+      "vote": "За",
+      "party": "ГЕРБ–СДС",
+      "photo": "assets/councillors/dragomir-mladenov.jpg"
+    },
+    {
+      "name": "Екатерина Йорданова",
+      "vote": "За",
+      "party": "ГЕРБ–СДС",
+      "photo": "assets/councillors/ekaterina-yordanova.jpg"
+    },
+    {
+      "name": "Лорита Радева",
+      "vote": "За",
+      "party": "ГЕРБ–СДС",
+      "photo": "assets/councillors/lorita-radeva.jpg"
+    },
+    {
+      "name": "Мирослав Боршош",
+      "vote": "За",
+      "party": "ГЕРБ–СДС",
+      "photo": "assets/councillors/miroslav-borshosh.jpg"
+    },
+    {
+      "name": "Прошко Прошков",
+      "vote": "За",
+      "party": "ГЕРБ–СДС",
+      "photo": "assets/councillors/proshko-proshkov.jpg"
+    },
+    {
+      "name": "Румен Александров",
+      "vote": "За",
+      "party": "ГЕРБ–СДС",
+      "photo": "assets/councillors/rumen-aleksandrov.jpg"
+    },
+    {
+      "name": "Стефан Марков",
+      "vote": "За",
+      "party": "ГЕРБ–СДС",
+      "photo": "assets/councillors/stefan-markov.jpg"
+    },
+    {
+      "name": "Татяна Георгиева",
+      "vote": "За",
+      "party": "ГЕРБ–СДС",
+      "photo": "assets/councillors/tatyana-georgieva.jpg"
+    },
+    {
+      "name": "Ася Тодорова",
+      "vote": "За",
+      "party": "ИТН",
+      "photo": "assets/councillors/asya-todorova.jpg"
+    },
+    {
+      "name": "Димитър Данаилов",
+      "vote": "За",
+      "party": "ИТН",
+      "photo": "assets/councillors/dimitar-danailov.jpg"
+    },
+    {
+      "name": "Пламен Данаилов",
+      "vote": "За",
+      "party": "ИТН",
+      "photo": "assets/councillors/plamen-danailov.jpg"
+    },
+    {
+      "name": "Благовест Георгиев",
+      "vote": "За",
+      "party": "Независими",
+      "photo": "assets/councillors/blagovest-georgiev.jpg",
+      "electedWith": "ПП–ДБ–Спаси София"
+    },
+    {
+      "name": "Васил Драганов",
+      "vote": "За",
+      "party": "Независими",
+      "photo": "assets/councillors/vasil-draganov.jpg",
+      "electedWith": "Възраждане"
+    },
+    {
+      "name": "Венци Стойчев",
+      "vote": "За",
+      "party": "Независими",
+      "photo": "assets/councillors/ventsi-stoychev.jpg",
+      "electedWith": "Възраждане"
+    },
+    {
+      "name": "Иван Алексиев",
+      "vote": "За",
+      "party": "Независими",
+      "photo": "assets/councillors/ivan-aleksiev.jpg",
+      "electedWith": "Възраждане"
+    },
+    {
+      "name": "Красимир Гълъбов",
+      "vote": "За",
+      "party": "Независими",
+      "photo": "assets/councillors/krasimir-galabov.jpg",
+      "electedWith": "Възраждане"
+    },
+    {
+      "name": "Севделина Петрова",
+      "vote": "За",
+      "party": "Независими",
+      "photo": "assets/councillors/sevdelina-petrova.jpg",
+      "electedWith": "Възраждане"
+    },
+    {
+      "name": "Диана Тонова",
+      "vote": "Против",
+      "party": "БСП",
+      "photo": "assets/councillors/diana-tonova.jpg"
+    },
+    {
+      "name": "Деян Николов",
+      "vote": "Против",
+      "party": "Възраждане",
+      "photo": "assets/councillors/deyan-nikolov.jpg"
+    },
+    {
+      "name": "Емил Димитров",
+      "vote": "Против",
+      "party": "Възраждане",
+      "photo": "assets/councillors/emil-dimitrov.jpg"
+    },
+    {
+      "name": "Ивайло Костадинов",
+      "vote": "Против",
+      "party": "Възраждане",
+      "photo": "assets/councillors/ivaylo-kostadinov.jpg"
+    },
+    {
+      "name": "Вили Лилков",
+      "vote": "Против",
+      "party": "КОД",
+      "photo": "assets/councillors/vili-lilkov.jpg"
+    },
+    {
+      "name": "Ивайло Йонков",
+      "vote": "Против",
+      "party": "КОД",
+      "photo": "assets/councillors/ivaylo-yonkov.jpg"
+    },
+    {
+      "name": "Иван Сотиров",
+      "vote": "Против",
+      "party": "КОД",
+      "photo": "assets/councillors/ivan-sotirov.jpg"
+    },
+    {
+      "name": "Андрей Зографски",
+      "vote": "Против",
+      "party": "ПП–ДБ–Спаси София",
+      "photo": "assets/councillors/andrey-zografski.jpg"
+    },
+    {
+      "name": "Благовеста Кенарова",
+      "vote": "Против",
+      "party": "ПП–ДБ–Спаси София",
+      "photo": "assets/councillors/blagovesta-kenarova.jpg"
+    },
+    {
+      "name": "Бойко Димитров",
+      "vote": "Против",
+      "party": "ПП–ДБ–Спаси София",
+      "photo": "assets/councillors/boyko-dimitrov.jpg"
+    },
+    {
+      "name": "Бонка Василева",
+      "vote": "Против",
+      "party": "ПП–ДБ–Спаси София",
+      "photo": "assets/councillors/bonka-vasileva.jpg"
+    },
+    {
+      "name": "Борис Бонев",
+      "vote": "Против",
+      "party": "ПП–ДБ–Спаси София",
+      "photo": "assets/councillors/boris-bonev.jpg"
+    },
+    {
+      "name": "Веселин Калановски",
+      "vote": "Против",
+      "party": "ПП–ДБ–Спаси София",
+      "photo": "assets/councillors/veselin-kalanovski.jpg"
+    },
+    {
+      "name": "Гергин Борисов",
+      "vote": "Против",
+      "party": "ПП–ДБ–Спаси София",
+      "photo": "assets/councillors/gergin-borisov.jpg"
+    },
+    {
+      "name": "Грети Стефанова",
+      "vote": "Против",
+      "party": "ПП–ДБ–Спаси София",
+      "photo": "assets/councillors/greti-stefanova.jpg"
+    },
+    {
+      "name": "Димитър Димитров",
+      "vote": "Против",
+      "party": "ПП–ДБ–Спаси София",
+      "photo": "assets/councillors/dimitar-dimitrov.jpg"
+    },
+    {
+      "name": "Димитър Петров",
+      "vote": "Против",
+      "party": "ПП–ДБ–Спаси София",
+      "photo": "assets/councillors/dimitar-petrov.jpg"
+    },
+    {
+      "name": "Димитър Шалъфов",
+      "vote": "Против",
+      "party": "ПП–ДБ–Спаси София",
+      "photo": "assets/councillors/dimitar-shalafov.jpg"
+    },
+    {
+      "name": "Драгомир Драгомиров",
+      "vote": "Против",
+      "party": "ПП–ДБ–Спаси София",
+      "photo": "assets/councillors/dragomir-dragomirov.jpg"
+    },
+    {
+      "name": "Емилия Ангелова",
+      "vote": "Против",
+      "party": "ПП–ДБ–Спаси София",
+      "photo": "assets/councillors/emiliya-angelova.jpg"
+    },
+    {
+      "name": "Марта Георгиева",
+      "vote": "Против",
+      "party": "ПП–ДБ–Спаси София",
+      "photo": "assets/councillors/marta-georgieva.jpg"
+    },
+    {
+      "name": "Пламена Терзирадева-Велкова",
+      "vote": "Против",
+      "party": "ПП–ДБ–Спаси София",
+      "photo": "assets/councillors/plamena-terziradeva-velkova.jpg"
+    },
+    {
+      "name": "Росица Николова",
+      "vote": "Против",
+      "party": "ПП–ДБ–Спаси София",
+      "photo": "assets/councillors/rositsa-nikolova.jpg"
+    },
+    {
+      "name": "Саад Алуани",
+      "vote": "Против",
+      "party": "ПП–ДБ–Спаси София",
+      "photo": "assets/councillors/saad-aluani.jpg"
+    },
+    {
+      "name": "Симеон Ставрев",
+      "vote": "Против",
+      "party": "ПП–ДБ–Спаси София",
+      "photo": "assets/councillors/simeon-stavrev.jpg"
+    },
+    {
+      "name": "Стефан Спасов",
+      "vote": "Против",
+      "party": "ПП–ДБ–Спаси София",
+      "photo": "assets/councillors/stefan-spasov.jpg"
+    },
+    {
+      "name": "Христо Копаранов",
+      "vote": "Против",
+      "party": "ПП–ДБ–Спаси София",
+      "photo": "assets/councillors/hristo-koparanov.jpg"
+    },
+    {
+      "name": "Цветелина Симеонова-Заркин",
+      "vote": "Против",
+      "party": "ПП–ДБ–Спаси София",
+      "photo": "assets/councillors/tsvetelina-simeonova-zarkin.jpg"
+    },
+    {
+      "name": "Цветомир Петров",
+      "vote": "Против",
+      "party": "ПП–ДБ–Спаси София",
+      "photo": "assets/councillors/tsvetomir-petrov.jpg"
+    },
+    {
+      "name": "Войслав Тодоров",
+      "vote": "Не гласува",
+      "party": "БСП",
+      "photo": "assets/councillors/voyslav-todorov.jpg"
+    }
+  ]
+}

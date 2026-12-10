@@ -1,0 +1,241 @@
+import moment from 'moment';
+import 'moment/locale/bg';
+import { buildEventLineEcho, buildGanttChart, buildMarkLine, buildRowSeparators, councilSeatsHtml } from './series';
+import { toPersonRoster } from '../person-photo';
+
+const COORD_SYS = { x: 0, y: 0, width: 1_000_000, height: 1000 };
+
+/* The slice of the custom-series `api` that `renderItem` reads: the value
+   tuple of one data item, a flat time→x mapping and a 20px lane. */
+function fakeApi(item: any) {
+  return {
+    value: (dim: number) => item.value[dim],
+    coord: ([x, lane]: [number, number]) => [x / 1e9, lane * 20],
+    size: () => [0, 20],
+    visual: () => item.itemStyle.color,
+  };
+}
+
+describe('buildGanttChart tooltip', () => {
+  beforeAll(() => moment.locale('bg'));
+  afterAll(() => moment.locale('en'));
+
+  it('escapes every data field it prints, like the event tooltip does', () => {
+    const series = buildGanttChart([], 0, 1, 'gantt-x');
+    const html = series.tooltip.formatter({
+      data: {
+        content: {
+          group: 'Офис <b>bold</b>',
+          name: 'Иван & Ко',
+          description: '<i>описание</i>',
+          comment: 'коментар "в кавички"',
+          photo: 'x.jpg" onerror="alert(1)',
+          from: new Date('2013-06-14').getTime(),
+          to: new Date('2014-06-14').getTime(),
+        },
+        itemStyle: { color: '#123456' },
+      },
+    });
+
+    expect(html).not.toContain('<b>');
+    expect(html).not.toContain('<i>');
+    expect(html).not.toContain('onerror="alert');
+    expect(html).toContain('Офис &lt;b&gt;bold&lt;/b&gt;');
+    expect(html).toContain('Иван &amp; Ко');
+    expect(html).toContain('&lt;i&gt;описание&lt;/i&gt;');
+    expect(html).toContain('коментар &quot;в кавички&quot;');
+    expect(html).toContain('src="x.jpg&quot; onerror=&quot;alert(1)"');
+  });
+});
+
+describe('buildMarkLine tooltip', () => {
+  beforeAll(() => moment.locale('bg'));
+  afterAll(() => moment.locale('en'));
+
+  it('prints the civil day of the event, not the axis value echarts hands it', () => {
+    const series = buildMarkLine([{ name: 'Събитие', date: '2003-11-29' }], false, 0, 0, 'Публикации', 'line-0', undefined, '');
+    const item = series.markLine.data[0];
+    /* ECharts parses a date-only `xAxis` string as *local* midnight; the civil
+       day must come from the item itself, never from that instant. */
+    const html = series.markLine.tooltip.formatter({ data: { ...item, value: new Date(2003, 10, 29).getTime() } });
+    expect(html).toContain('29 ноември 2003 г.');
+  });
+});
+
+describe('buildMarkLine hover', () => {
+  it('thickens the hovered line through its emphasis state, so a hover costs no setOption', () => {
+    const series = buildMarkLine([{ name: 'Събитие', date: '2003-11-29' }], false, 0, 0, 'Публикации', 'line-0', undefined, '');
+    expect(series.markLine.emphasis).toEqual({ lineStyle: { width: 3, opacity: 1 } });
+  });
+});
+
+describe('buildGanttChart portraits', () => {
+  const roster = toPersonRoster([
+    { name: 'Бойко Борисов', fullName: 'Бойко Методиев Борисов', photo: 'assets/persons/boyko-borisov.jpg' },
+    { name: 'Росен Желязков', photo: 'assets/persons/rosen-zhelyazkov.jpg' },
+  ]);
+
+  it('resolves each bar’s photo by exact name only', () => {
+    const series = buildGanttChart(
+      [
+        {
+          name: 'Министър-председател',
+          items: [
+            { name: 'Бойко Борисов', value: ['2009-07-27', '2013-03-13'] },
+            { name: 'Желязков', value: ['2025-01-16', null] },
+          ],
+        },
+      ],
+      0,
+      1,
+      'gantt-x',
+      roster
+    );
+    const photos = series.data.map((d: any) => d.content.photo);
+    expect(photos).toEqual(['assets/persons/boyko-borisov.jpg', undefined]);
+  });
+});
+
+describe('buildGanttChart content.id', () => {
+  it('is unique per bar: the same person twice in one office gets two ids', () => {
+    const series = buildGanttChart(
+      [
+        {
+          name: 'Министър-председател',
+          items: [
+            { name: 'Бойко Борисов', value: ['2009-07-27', '2013-03-13'] },
+            { name: 'Бойко Борисов', value: ['2014-11-07', '2017-01-27'] },
+          ],
+        },
+      ],
+      0,
+      1,
+      'gantt-x'
+    );
+    const ids = series.data.map((d: any) => d.content.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids[0]).not.toBe(ids[1]);
+  });
+});
+
+describe('buildGanttChart mandate hatch', () => {
+  const group = {
+    name: 'Офис',
+    items: [{ name: 'Иван Иванов', value: ['2020-01-01', null] }],
+    mandate: [{ value: ['2020-01-01', '2099-01-01'] }],
+  };
+
+  function renderTerm() {
+    const series = buildGanttChart([group], 0, 1, 'gantt-x');
+    const term = series.data.find((d: any) => d.content.type === 'mandate');
+    return series.renderItem({ coordSys: COORD_SYS }, fakeApi(term)) as any;
+  }
+
+  function withDevicePixelRatio(dpr: number, run: () => void) {
+    const original = Object.getOwnPropertyDescriptor(window, 'devicePixelRatio');
+    Object.defineProperty(window, 'devicePixelRatio', { value: dpr, configurable: true });
+    try {
+      run();
+    } finally {
+      if (original) Object.defineProperty(window, 'devicePixelRatio', original);
+      else delete (window as any).devicePixelRatio;
+    }
+  }
+
+  it('redraws the stripes when the device pixel ratio changes', () => {
+    let atTwo: any;
+    let atOne: any;
+    withDevicePixelRatio(2, () => (atTwo = renderTerm().style.fill));
+    withDevicePixelRatio(1, () => (atOne = renderTerm().style.fill));
+    expect(atTwo.scaleX).toBe(0.5);
+    expect(atOne.scaleX).toBe(1);
+  });
+});
+
+describe('buildGanttChart status badge', () => {
+  const group = {
+    name: 'Надзорен съвет',
+    badgeStatuses: ['временно'],
+    items: [
+      { name: 'Иван Иванов', status: 'временно', value: ['2000-01-01', '2010-01-01'] },
+      { name: 'Иван Иванов', value: ['2010-01-01', '2015-01-01'] },
+      { name: 'Петър Петров', status: 'служебен', value: ['2000-01-01', '2010-01-01'] },
+    ],
+  };
+
+  function badgeOf(item: any) {
+    const series = buildGanttChart([group], 0, 1, 'gantt-x');
+    const drawn = series.renderItem({ coordSys: COORD_SYS }, fakeApi(item)) as any;
+    return drawn.children.find((c: any) => c.name === 'badge');
+  }
+
+  it("puts the status' first letter in a disc at the start of a badged bar, and the status in its content", () => {
+    const [temporary] = buildGanttChart([group], 0, 1, 'gantt-x').data;
+    expect(temporary.content.status).toBe('временно');
+    expect(badgeOf(temporary).children[1].style.text).toBe('В');
+  });
+
+  it('leaves alone a bar with no status, and one whose status the row does not badge', () => {
+    const [, regular, other] = buildGanttChart([group], 0, 1, 'gantt-x').data;
+    expect(regular.content.status).toBeUndefined();
+    expect(badgeOf(regular)).toBeUndefined();
+    expect(other.content.status).toBeUndefined();
+    expect(badgeOf(other)).toBeUndefined();
+  });
+
+  it('shows the status beside the role in the tooltip', () => {
+    const series = buildGanttChart([group], 0, 1, 'gantt-x');
+    const html = series.tooltip.formatter({ data: series.data[0] });
+    expect(html).toContain('>Временно</span>');
+  });
+});
+
+describe('buildRowSeparators', () => {
+  it("marks the top of each row's first lane and the bottom of its last, never between the lanes of one row", () => {
+    const series = buildRowSeparators([true, true, false, false, true, false]);
+    expect(series.data).toEqual([
+      [0, 1, 1, 0],
+      [1, 1, 0, 0],
+      [3, 0, 1, 0],
+      [4, 1, 0, 0],
+      [5, 0, 1, 0],
+    ]);
+  });
+
+  it('draws nothing without rows', () => {
+    expect(buildRowSeparators([]).data).toEqual([]);
+  });
+});
+
+describe('buildEventLineEcho', () => {
+  it('lets the copy under the lines take the hover and show the event tooltip, the rims staying silent', () => {
+    const [halo, copy] = buildEventLineEcho(1, 1, 'line-0-echo');
+    expect(halo.markLine.silent).toBeTrue();
+    expect(copy.markLine.silent).toBeFalse();
+    const html = (copy.markLine.tooltip as any).formatter({
+      data: { name: 'Събитие', xAxis: '2024-08-02', lineStyle: { color: '#123456' }, content: { date: '2024-08-02', personPills: [] } },
+    });
+    expect(html).toContain('Събитие');
+    expect(html).toContain('#123456');
+  });
+});
+
+describe('councilSeatsHtml', () => {
+  it('draws nothing for a bar without seats', () => {
+    expect(councilSeatsHtml(undefined)).toBe('');
+    expect(councilSeatsHtml([])).toBe('');
+  });
+
+  it('lists the groups largest first, with the total and the majority, escaped', () => {
+    const html = councilSeatsHtml([
+      { name: 'БСП', count: 23, color: '#dc2626' },
+      { name: 'ОДО <b>', count: 31, color: '#1e3a8a' },
+      { name: 'БКП', count: 1, color: '#7f1d1d' },
+    ]);
+    expect(html).toContain('Групи · 55 места');
+    expect(html).toContain('мнозинство 28');
+    expect(html).not.toContain('<b>');
+    expect(html.indexOf('ОДО &lt;b&gt;')).toBeLessThan(html.indexOf('БСП'));
+    expect(html).toContain('<span class="council-seat-count">31</span>');
+  });
+});

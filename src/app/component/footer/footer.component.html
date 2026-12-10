@@ -1,0 +1,62 @@
+<footer class="bg-slate-800 px-6 pt-6 pb-[1.4rem] text-center text-base">
+
+  <div class="mb-[2.125rem]">
+    <nav class="mb-6 flex flex-wrap justify-center gap-6" aria-label="Код и данни">
+      <a class="footer-nav-link" [href]="githubUrl" target="_blank" rel="noopener">Отворен код</a>
+      <a class="footer-nav-link" [href]="githubUrl + '/tree/main/public/data'" target="_blank" rel="noopener">Отворени данни</a>
+    </nav>
+    <div class="flex justify-center gap-4">
+      <a [href]="githubUrl" target="_blank" rel="noopener" title="Отвори в GitHub" aria-label="Отвори в GitHub" class="footer-github-btn">
+        <img src="images/github.svg" width="36" alt="GitHub" class="invert opacity-80">
+      </a>
+      <!-- Shares the page being read; a plain link, so it works without scripts. -->
+      <a [href]="facebookShareUrl()" target="_blank" rel="noopener"
+         title="Сподели във Facebook" aria-label="Сподели във Facebook" class="footer-social-btn footer-facebook-btn">
+        <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true">
+          <path d="M24 12.073C24 5.405 18.627 0 12 0S0 5.405 0 12.073C0 18.1 4.388 23.094 10.125 24v-8.437H7.078v-3.49h3.047V9.413c0-3.025 1.792-4.697 4.533-4.697 1.312 0 2.686.236 2.686.236v2.971H15.83c-1.491 0-1.956.93-1.956 1.886v2.264h3.328l-.532 3.49h-2.796V24C19.612 23.094 24 18.1 24 12.073Z" />
+        </svg>
+      </a>
+    </div>
+    <!-- GitHub lets no other site star a repository, so the call to action opens
+         the repository page, where the reader clicks Star. The line keeps its
+         height before the count arrives, so the footer does not jump. -->
+    <div class="footer-github-stats">
+      <span class="footer-star-group">
+        <a class="footer-star-cta" [href]="githubUrl" target="_blank" rel="noopener"
+           title="Open the repository on GitHub and click Star">
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+            <path d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.751.751 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Z" />
+          </svg>
+          Star on GitHub
+        </a>
+        @if (stats(); as s) {
+          <a class="footer-star-count" [href]="githubUrl + '/stargazers'" target="_blank" rel="noopener"
+             [attr.aria-label]="s.stars + (s.stars === 1 ? ' star' : ' stars')">{{ s.stars }}</a>
+        }
+      </span>
+    </div>
+  </div>
+  <!-- Where the figures come from, by kind; each point, card and event names
+       its own source and links to it, so the footer only says what kinds there
+       are. -->
+  <!-- Each kind links to where it is published, the address the data's own
+       sources use; the media have no one such place, so they link to the
+       page of this site that lists the events with their sources. -->
+  <p class="footer-disclaimer">
+    Всички данни са от публично достъпни източници:
+    <a class="footer-disclaimer-link" [href]="sources.reports" target="_blank" rel="noopener">годишните финансови отчети
+    на „Топлофикация София“ от Търговския регистър</a>,
+    <a class="footer-disclaimer-link" [href]="sources.audit" target="_blank" rel="noopener">одитите на Сметната палата</a>,
+    отчетите на <a class="footer-disclaimer-link" [href]="sources.bulgargaz" target="_blank" rel="noopener">„Булгаргаз“</a>
+    и <a class="footer-disclaimer-link" [href]="sources.beh" target="_blank" rel="noopener">БЕХ</a>,
+    <a class="footer-disclaimer-link" [href]="sources.council" target="_blank" rel="noopener">решенията и протоколите на Столичния общински
+    съвет</a>, резултатите от изборите на
+    <a class="footer-disclaimer-link" [href]="sources.cik" target="_blank" rel="noopener">ЦИК</a>
+    и <a class="footer-disclaimer-link" [href]="sources.oik" target="_blank" rel="noopener">ОИК</a>,
+    както и
+    <a class="footer-disclaimer-link" [routerLink]="['/', paths.events]">публикации в медиите</a>.
+    Всеки източник е посочен с името си и с връзка към него.
+    При събирането на данните е възможно да има неточности, затова преди да
+    разчитате на дадена информация, проверете я в посочения към нея източник.
+  </p>
+</footer>

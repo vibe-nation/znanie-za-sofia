@@ -1,0 +1,131 @@
+<div class="dcb-src-root">
+  @if (primarySource(); as row) {
+    <section class="dcb-sources">
+      <h4 class="dcb-section-title">
+        <span class="dcb-section-title-text">Източник</span>
+        <span class="dcb-section-title-rule"></span>
+      </h4>
+
+      <div class="dcb-source-list">
+        <ng-container *ngTemplateOutlet="sourceItem; context: { $implicit: row }" />
+      </div>
+    </section>
+  }
+
+  @if (otherSources().length) {
+    <section class="dcb-sources">
+      <h4 class="dcb-section-title">
+        <span class="dcb-section-title-text">Други източници и контекст</span>
+        <span class="dcb-section-title-rule"></span>
+      </h4>
+
+      <div class="dcb-source-list">
+        @for (row of otherSources(); track $index) {
+          <ng-container *ngTemplateOutlet="sourceItem; context: { $implicit: row }" />
+        }
+      </div>
+    </section>
+  }
+
+  <!-- One source renderer, used both for the lead source above and the list
+       below. What the document says leads the entry when there is a quote, and
+       the document's own line — title, other copies, publisher and date —
+       follows it as the citation, the way an attribution reads under a pull
+       quote. Without a quote the title is all there is and heads the entry.
+       The icon marks where an entry starts either way, so a citation can only
+       belong to the quote printed directly above it, never to the next entry. -->
+  <ng-template #sourceItem let-row>
+    <article class="dcb-src" [class.dcb-src--quoted]="row.excerpt || row.original" [attr.data-kind]="row.kind">
+      <span class="dcb-src-icon" aria-hidden="true">
+        @if (row.kind === 'pdf') {
+          <svg class="dcb-src-pdf" viewBox="0 0 24 24" width="24" height="24">
+            <path d="M6 1h9l6 6v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2z" fill="currentColor" />
+            <path d="M15 1v4a2 2 0 0 0 2 2h4z" fill="#fff" fill-opacity="0.55" />
+            <text x="12.5" y="18.5" text-anchor="middle">PDF</text>
+          </svg>
+        } @else {
+          <svg [lucideIcon]="iconFor(row.kind)" [size]="13" />
+        }
+      </span>
+
+      @if (row.excerpt || row.original) {
+        <!-- The quote opens the document too, as one block link: a reader who
+             has just read what it says is already looking at it. The title
+             beneath keeps the entry's one arrow. -->
+        <div class="dcb-excerpt">
+          @if (row.url) {
+            <a class="dcb-excerpt-link" [href]="row.url" target="_blank" rel="noopener">
+              <ng-container *ngTemplateOutlet="excerptBody; context: { $implicit: row }" />
+            </a>
+          } @else {
+            <ng-container *ngTemplateOutlet="excerptBody; context: { $implicit: row }" />
+          }
+        </div>
+      }
+
+      <div class="dcb-src-cite">
+        @if (row.url) {
+          <a [href]="row.url" target="_blank" rel="noopener" class="dcb-src-title">{{ row.name }}</a>
+        } @else {
+          <span class="dcb-src-title">{{ row.name }}</span>
+        }
+        @if (row.mirrors.length) {
+          <!-- One chip, one numbered cell per copy; the publisher or host shows on hover. -->
+          <p class="dcb-src-meta dcb-src-mirrors">
+            <span class="dcb-src-mirrors-label">също в</span>
+            <span class="dcb-src-mirror">
+              @for (mirror of row.mirrors; track mirror.url; let i = $index) {
+                <a [href]="mirror.url" target="_blank" rel="noopener" class="dcb-src-mirror-link" [appTip]="mirror.label">{{ i + 1 }}</a>
+              }
+            </span>
+          </p>
+        }
+        @if (row.media || row.date) {
+          <!-- Publisher and date on the left, how long ago on the right — the
+               same pair the card's own head prints under a name. -->
+          <p class="dcb-src-meta dcb-src-dateline">
+            <span class="dcb-src-dateline-when">
+              @if (row.media) {
+                <span class="dcb-src-media">{{ row.media }}</span>
+              }
+              @if (row.media && row.date) {
+                <span aria-hidden="true">, </span>
+              }
+              @if (row.date) {
+                <span class="dcb-src-date">{{ row.date | humanDate }}</span>
+              }
+            </span>
+            @if (row.date) {
+              <span class="dcb-src-ago">преди {{ row.date | dateDiff: true : false }}</span>
+            }
+          </p>
+        }
+        @if (row.comment) {
+          <p class="dcb-src-comment">{{ row.comment }}</p>
+        }
+      </div>
+    </article>
+  </ng-template>
+
+  <!-- The quote and, where the source is not Bulgarian, its original, each
+       with its locator. Split out so the entry can print it inside a link or
+       bare, depending on whether the source has a URL. -->
+  <ng-template #excerptBody let-row>
+    @if (row.excerpt; as quote) {
+      <p class="dcb-quote">
+        <q class="dcb-quote-text">{{ quote.text }}</q>
+        @if (quote.locator) {
+          <span class="dcb-quote-locator">{{ quote.locator }}</span>
+        }
+      </p>
+    }
+    @if (row.original; as quote) {
+      <p class="dcb-quote dcb-quote--orig">
+        <q class="dcb-quote-text">{{ quote.text }}</q>
+        @if (quote.locator) {
+          <span class="dcb-quote-locator">{{ quote.locator }}</span>
+        }
+      </p>
+    }
+  </ng-template>
+</div>

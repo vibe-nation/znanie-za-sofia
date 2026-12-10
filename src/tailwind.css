@@ -1,0 +1,14 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Sofia Sans', ui-sans-serif, system-ui, sans-serif;
+  --color-link-blue: #0d6efd;
+  --color-hover-bg: #f0f0f5;
+  --color-highlight-blue: #0b5fff;
+}
+
+/* The chart's tooltip box. The y-axis label tooltip returns no content for
+   rows without a full title; an empty box would still draw its border. */
+.chart-tooltip:empty {
+  display: none !important;
+}

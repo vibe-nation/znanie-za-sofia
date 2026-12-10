@@ -1,0 +1,438 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="freeform">
+<style>
+  .sv { display: grid; gap: var(--cds-gap-xl); }
+  .sv h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; }
+  .sv h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-xs); }
+  .sv .lede { color: var(--color-fg-muted); margin: var(--cds-gap-xs) 0 0; max-width: 72ch; }
+  .sv .muted { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+  .sv .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--cds-gap-md); }
+  .sv .tile { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); }
+  .sv .tile .n { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); font-variant-numeric: tabular-nums; }
+  .sv .card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); min-width: 0; }
+  .sv .row2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--cds-gap-lg); }
+  .sv .chart { position: relative; min-height: 240px; }
+  .sv .tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: var(--cds-pad-xs) var(--cds-pad-sm); font-size: var(--cds-font-size-caption); white-space: nowrap; z-index: 2; }
+  .sv svg text { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); }
+  .sv .tablewrap { overflow: auto; max-height: 560px; }
+  .sv table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: var(--cds-font-size-caption); }
+  .sv th, .sv td { padding: 4px 8px; border-bottom: 1px solid var(--color-border-line); text-align: right; white-space: nowrap; }
+  .sv th { position: sticky; top: 0; background: var(--color-panel); cursor: pointer; user-select: none; }
+  .sv th:first-child, .sv td:first-child, .sv th.l, .sv td.l { text-align: left; }
+  .sv tr.pick { cursor: pointer; }
+  .sv tr.pick:hover td { background: var(--color-bg); }
+  .sv .controls { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm); align-items: center; margin-bottom: var(--cds-gap-md); }
+  .sv .controls .dash-select { max-width: 100%; }
+  .sv .periodbar { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm); align-items: center; }
+  .sv .grid-groups { display: grid; gap: var(--cds-gap-sm); }
+  .sv .grp { display: grid; grid-template-columns: 150px 1fr; gap: var(--cds-gap-sm); align-items: start; }
+  .sv .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .sv .chip { font-size: var(--cds-font-size-caption); padding: 2px 6px; border-radius: 4px; border: 1px solid var(--color-border-line); }
+  .sv .v-for { background: color-mix(in srgb, var(--color-ok) 22%, transparent); border-color: var(--color-ok); }
+  .sv .v-against { background: color-mix(in srgb, var(--color-bad) 22%, transparent); border-color: var(--color-bad); }
+  .sv .v-abstain { background: color-mix(in srgb, var(--color-warn) 25%, transparent); border-color: var(--color-warn); }
+  .sv .v-absent { color: var(--color-fg-muted); border-style: dashed; }
+  .sv .legend { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm); margin: var(--cds-gap-sm) 0; }
+  .sv .subject { margin: var(--cds-gap-sm) 0; }
+  @media (max-width: 520px) { .sv .grp { grid-template-columns: 1fr; } }
+</style>
+
+<div class="sv">
+  <header id="top">
+    <h1>Как гласува Столичният общински съвет, мандат 2023–2027</h1>
+    <p class="lede" data-draw="lede">—</p>
+    <p class="muted">Поименните гласувания са извадени от протоколите на заседанията (council.sofia.bg), от февруари 2024 до ноември 2026 г. Част от протоколите са сканирани и разчетени с OCR, затова отделни гласове може да липсват.</p>
+  </header>
+
+  <div class="periodbar" id="period">
+    <label class="muted" for="period-select">Период</label>
+    <select class="dash-select" id="period-select" aria-label="Период">
+      <option value="all">Целият мандат</option>
+      <option value="2024">2024</option>
+      <option value="2025">2025</option>
+      <option value="2026">2026</option>
+    </select>
+  </div>
+
+  <section class="tiles" id="tiles">
+    <div class="tile"><div class="muted">Заседания с гласувания</div><div class="n" data-draw="t-sessions" data-source="headline" data-field="sessions" data-row="0">—</div></div>
+    <div class="tile"><div class="muted">Поименни гласувания</div><div class="n" data-draw="t-votes" data-source="headline" data-field="votes" data-row="0">—</div></div>
+    <div class="tile"><div class="muted">Спорни гласувания</div><div class="n" data-draw="t-contested" data-source="headline" data-field="contested" data-row="0">—</div></div>
+    <div class="tile"><div class="muted">Неприети предложения</div><div class="n" data-draw="t-failed" data-source="headline" data-field="failed" data-row="0">—</div></div>
+  </section>
+
+  <section class="row2">
+    <div class="card" id="agreement">
+      <h2>Кои групи гласуват заедно</h2>
+      <p class="muted">Дял от спорните гласувания, при които мнозинството в двете групи е гласувало еднакво. ПП–ДБ и Спаси София са една група до април 2025 г.</p>
+      <div class="chart" data-draw="heatmap" data-source="group_agreement"></div>
+    </div>
+    <div class="card" id="cohesion">
+      <h2>Колко единно гласуват групите</h2>
+      <p class="muted">Дял от гласовете на членовете, които съвпадат с мнозинството в групата им при спорните гласувания.</p>
+      <div class="chart" data-draw="cohesion" data-source="group_cohesion"></div>
+    </div>
+  </section>
+
+  <section class="card" id="councillors">
+    <h2>Съветници</h2>
+    <p class="muted">Натиснете заглавие на колона, за да подредите; натиснете ред, за да видите гласовете на съветника по-долу.</p>
+    <div class="tablewrap">
+      <table data-source="people" data-row-key="name">
+        <thead><tr>
+          <th data-field="name" data-sort="name">Съветник</th>
+          <th class="l" data-field="group" data-sort="group">Група (последна)</th>
+          <th data-field="cast" data-sort="cast">Гласувал</th>
+          <th data-field="participation" data-sort="participation">Участие</th>
+          <th data-field="for_pct" data-sort="for_pct">За</th>
+          <th data-field="against_pct" data-sort="against_pct">Против</th>
+          <th data-field="abstain_pct" data-sort="abstain_pct">Въздържал се</th>
+          <th data-field="with_group" data-sort="with_group">С групата си*</th>
+        </tr></thead>
+        <tbody data-draw="people-table"></tbody>
+      </table>
+    </div>
+    <p class="muted">* при спорните гласувания, спрямо групата, в която е бил към датата на гласуването. Участие — дял от поименните гласувания в заседанията, на които съветникът е гласувал поне веднъж.</p>
+  </section>
+
+  <section class="card" id="decision">
+    <h2>Кой как гласува по дадено решение</h2>
+    <div class="controls">
+      <select class="dash-select" data-draw="decision-select" aria-label="Гласуване" data-source="scope"></select>
+      <label class="muted"><input type="checkbox" id="only-contested" checked> само спорните</label>
+    </div>
+    <div data-draw="decision-detail" data-source="decisions ballots seats"></div>
+  </section>
+
+  <section class="card" id="person">
+    <h2>Гласовете на един съветник</h2>
+    <div class="controls">
+      <select class="dash-select" data-draw="person-select" aria-label="Съветник" data-source="members"></select>
+    </div>
+    <p class="muted">Гласуванията в избрания период, при които съветникът е гласувал „против“ или „въздържал се“, или различно от мнозинството в групата си.</p>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th class="l">Дата</th><th class="l">Т.</th><th class="l">Тема</th><th class="l">Глас</th><th class="l">Групата</th><th class="l">Резултат</th></tr></thead>
+        <tbody data-draw="person-table"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <details id="method">
+    <summary>Как са изчислени числата</summary>
+    <p>Всяко гласуване от протоколите на мандат 2023–2027 с поименен списък от поне 20 съветници; първите заседания (ноември 2023 – януари 2024) нямат публикувани протоколи. Когато гласуване е повторено („прегласуване“), се брои само повторното. „Спорно“ е гласуване, при което малцинството (против + въздържали се, или за) е поне 20% от гласувалите, или предложението не е прието.</p>
+    <p>Всеки глас е отнесен към групата, в която е бил съветникът към датата на гласуването. ПП–ДБ и Спаси София са една група до 11.04.2025 г. и отделни от 24.04.2025 г. (по етикетите на изказващите се в протоколите). Гълъбов, Стойчев, Петрова и Драганов са независими от 08.02.2024 г., Григорова — от 12.06.2025 г., Шалъфов и Драгомиров — от 26.06.2025 г., Алексиев — от началото на мандата (council.sofia.bg). Благовест Георгиев е отнесен към независимите от 11.04.2024 г. по начина, по който гласува; официална дата не е открита. „Драгомир Иванов“ в протоколите е Драгомир Иванов Драгомиров. Антон Бранков гласува само когато Иван Алексиев отсъства и е показан като временен заместник.</p>
+  </details>
+</div>
+
+<script>
+const VAL = {'За': 'for', 'Против': 'against', 'Въздържал се': 'abstain'};
+const pct = d3.format('.0%');
+const PERIOD = {all: 'целия мандат', '2024': '2024 г.', '2025': '2025 г.', '2026': '2026 г.'};
+
+dash.calc('scope', {
+  title: 'Гласувания в избрания период',
+  description: 'Гласуванията от избраната година или от целия мандат.',
+  inputs: ['decisions'],
+  fn: (decisions) => {
+    const p = dash.params().period || 'all';
+    return decisions.filter((d) => p === 'all' || d.year === p);
+  },
+});
+
+dash.calc('scope_ballots', {
+  title: 'Поименни гласове в избрания период',
+  description: 'Гласовете на съветниците по гласуванията от избрания период.',
+  inputs: ['scope', 'ballots'],
+  fn: (scope, ballots) => {
+    const ids = new Set(scope.map((d) => d.vote_id));
+    return ballots.filter((b) => ids.has(b.vote_id));
+  },
+});
+
+dash.calc('group_votes', {
+  title: 'Позиция на всяка група по всяко гласуване',
+  description: 'Как е гласувало мнозинството от присъстващите членове на групата към датата на гласуването.',
+  inputs: ['scope_ballots'],
+  fn: (scope_ballots) => {
+    const out = [];
+    for (const [id, bs] of d3.group(scope_ballots, (b) => b.vote_id)) {
+      for (const [g, v] of d3.group(bs, (b) => b.group)) {
+        const counts = d3.rollup(v, (x) => x.length, (x) => x.vote);
+        const top = d3.greatest([...counts], (x) => x[1]);
+        out.push({vote_id: id, group: g, position: top[0], members: v.length, agreeing: top[1]});
+      }
+    }
+    return out;
+  },
+});
+
+dash.calc('people', {
+  title: 'Статистика по съветник',
+  description: 'Брой гласове, участие, дял за/против/въздържал се и съвпадение с групата при спорните гласувания в избрания период.',
+  inputs: ['scope', 'scope_ballots', 'members', 'group_votes'],
+  fn: (scope, scope_ballots, members, group_votes) => {
+    const dec = new Map(scope.map((d) => [d.vote_id, d]));
+    const last = new Map(members.map((m) => [m.name, m.group]));
+    const pos = new Map(group_votes.map((r) => [r.vote_id + '|' + r.group, r.position]));
+    const perSession = d3.rollup(scope, (v) => v.length, (d) => d.session_id);
+    return d3.rollups(scope_ballots, (bs) => {
+      const sessions = new Set(bs.map((b) => dec.get(b.vote_id).session_id));
+      const held = d3.sum([...sessions], (s) => perSession.get(s) || 0);
+      const c = d3.rollup(bs, (v) => v.length, (b) => b.vote);
+      const contested = bs.filter((b) => dec.get(b.vote_id).contested === '1');
+      const withG = contested.filter((b) => pos.get(b.vote_id + '|' + b.group) === b.vote).length;
+      return {
+        group: last.get(bs[0].name) || bs[bs.length - 1].group, cast: bs.length,
+        participation: held ? +(bs.length / held).toFixed(3) : null,
+        for_pct: +((c.get('За') || 0) / bs.length).toFixed(3),
+        against_pct: +((c.get('Против') || 0) / bs.length).toFixed(3),
+        abstain_pct: +((c.get('Въздържал се') || 0) / bs.length).toFixed(3),
+        with_group: contested.length ? +(withG / contested.length).toFixed(3) : null,
+      };
+    }, (b) => b.name).map(([name, s]) => ({name, ...s}));
+  },
+});
+
+dash.calc('group_cohesion', {
+  title: 'Единство на групите',
+  description: 'Дял от гласовете на членовете, съвпадащи с мнозинството в групата, при спорните гласувания (групи с поне двама гласували).',
+  inputs: ['group_votes', 'scope'],
+  fn: (group_votes, scope) => {
+    const contested = new Set(scope.filter((d) => d.contested === '1').map((d) => d.vote_id));
+    return d3.rollups(group_votes.filter((r) => contested.has(r.vote_id) && r.members >= 2 && !r.group.startsWith('Временен')),
+      (v) => +(d3.sum(v, (r) => r.agreeing) / d3.sum(v, (r) => r.members)).toFixed(3), (r) => r.group)
+      .map(([group, cohesion]) => ({group, cohesion})).sort((a, b) => b.cohesion - a.cohesion);
+  },
+});
+
+dash.calc('group_agreement', {
+  title: 'Съгласие между групите',
+  description: 'Дял от спорните гласувания, в които мнозинствата на двете групи са гласували еднакво (поне 10 общи гласувания).',
+  inputs: ['group_votes', 'scope'],
+  fn: (group_votes, scope) => {
+    const contested = new Set(scope.filter((d) => d.contested === '1').map((d) => d.vote_id));
+    const pos = d3.rollup(group_votes.filter((r) => contested.has(r.vote_id)), (v) => v[0].position, (r) => r.vote_id, (r) => r.group);
+    const groups = [...new Set(group_votes.map((r) => r.group))].filter((g) => !g.startsWith('Временен'));
+    const out = [];
+    for (const a of groups) for (const b of groups) {
+      let n = 0, same = 0;
+      for (const m of pos.values()) if (m.has(a) && m.has(b)) { n++; if (m.get(a) === m.get(b)) same++; }
+      if (n >= 10) out.push({a, b, share: +(same / n).toFixed(3), n});
+    }
+    return out;
+  },
+});
+
+dash.calc('headline', {
+  title: 'Обобщение',
+  description: 'Брой заседания с поименни гласувания, гласувания, спорни и неприети в избрания период.',
+  inputs: ['scope'],
+  fn: (scope) => [{
+    sessions: new Set(scope.map((d) => d.session_id)).size,
+    votes: scope.length,
+    contested: scope.filter((d) => d.contested === '1').length,
+    failed: scope.filter((d) => d.passed === '0').length,
+  }],
+});
+
+window.svState = {voteId: null, person: null, sort: {key: 'with_group', dir: 1}};
+
+for (const sel of document.querySelectorAll('#period-select')) {
+  sel.value = dash.params().period || 'all';
+  sel.addEventListener('change', () => dash.setParams({period: sel.value}));
+}
+
+function skeleton(el, st) { el.classList.toggle('dash-skeleton', st === 'loading'); }
+const dmy = (s) => s.split('-').reverse().join('.');
+
+for (const [name, field] of [['t-sessions', 'sessions'], ['t-votes', 'votes'], ['t-contested', 'contested'], ['t-failed', 'failed']]) {
+  dash.draw(name, (el) => {
+    const h = dash.data('headline');
+    skeleton(el, h.status);
+    el.textContent = h.status === 'ok' && h.data[0] ? d3.format(',')(h.data[0][field]).replace(/,/g, ' ') : '—';
+  });
+}
+
+dash.draw('lede', (el) => {
+  const h = dash.data('headline'), c = dash.data('group_cohesion'), a = dash.data('group_agreement');
+  skeleton(el, h.status);
+  if (h.status !== 'ok' || c.status !== 'ok' || a.status !== 'ok' || !h.data[0] || !c.data.length) { el.textContent = '—'; return; }
+  const real = c.data.filter((r) => r.group !== 'Независими' && r.group !== 'ВМРО');
+  const top = real[0], low = real[real.length - 1];
+  const pairs = a.data.filter((r) => r.a < r.b && r.a !== 'Независими' && r.b !== 'Независими' && r.n >= 20);
+  const close = d3.greatest(pairs, (r) => r.share), far = d3.least(pairs, (r) => r.share);
+  el.textContent = `За ${PERIOD[dash.params().period || 'all']}: ${h.data[0].contested} от ${h.data[0].votes} поименни гласувания са спорни. ` +
+    `Най-единно гласува ${top.group} (${pct(top.cohesion)}), най-разделени са ${low.group} (${pct(low.cohesion)}). ` +
+    (close ? `Най-често заедно гласуват ${close.a} и ${close.b} (${pct(close.share)}), най-рядко — ${far.a} и ${far.b} (${pct(far.share)}).` : '');
+});
+
+function tooltip(el) {
+  const tip = document.createElement('div'); tip.className = 'tip'; tip.hidden = true; return tip;
+}
+
+dash.draw('heatmap', (el) => {
+  const a = dash.data('group_agreement');
+  skeleton(el, a.status);
+  if (a.status !== 'ok') { el.replaceChildren(document.createTextNode(a.status === 'error' ? 'Данните не се заредиха.' : '—')); return; }
+  const order = ['ГЕРБ–СДС', 'ПП–ДБ–Спаси София', 'ПП–ДБ', 'Спаси София', 'БСП', 'Възраждане', 'КОД', 'ИТН', 'ВМРО', 'Независими']
+    .filter((g) => a.data.some((r) => r.a === g && r.b !== g));
+  const W = el.clientWidth, labelW = 130, cell = Math.max(16, Math.floor((W - labelW) / Math.max(1, order.length)));
+  const H = labelW + cell * order.length;
+  el.replaceChildren();
+  const svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('role', 'img')
+    .attr('aria-label', 'Матрица на съгласието между групите при спорните гласувания');
+  const color = d3.scaleSequential([0, 1], d3.interpolateRdYlGn);
+  const g = svg.append('g').attr('transform', `translate(${labelW},${labelW})`);
+  const tip = tooltip(el);
+  const map = new Map(a.data.map((r) => [r.a + '|' + r.b, r]));
+  order.forEach((ga, i) => order.forEach((gb, j) => {
+    const r = map.get(ga + '|' + gb); if (!r || ga === gb) return;
+    g.append('rect').attr('x', j * cell).attr('y', i * cell).attr('width', cell - 2).attr('height', cell - 2)
+      .attr('rx', 2).style('fill', color(r.share))
+      .on('pointermove', (ev) => {
+        tip.hidden = false; tip.textContent = `${ga} и ${gb}: ${pct(r.share)} от ${r.n} гласувания`;
+        const [x, y] = d3.pointer(ev, el); tip.style.left = Math.min(x + 10, W - 240) + 'px'; tip.style.top = (y + 10) + 'px';
+      }).on('pointerleave', () => { tip.hidden = true; });
+    if (cell >= 28) g.append('text').attr('x', j * cell + cell / 2 - 1).attr('y', i * cell + cell / 2 + 4)
+      .attr('text-anchor', 'middle').style('fill', '#111').style('pointer-events', 'none').text(Math.round(r.share * 100));
+  }));
+  order.forEach((ga, i) => {
+    svg.append('text').attr('x', labelW - 6).attr('y', labelW + i * cell + cell / 2 + 4).attr('text-anchor', 'end').text(ga);
+    svg.append('text').attr('transform', `translate(${labelW + i * cell + cell / 2 + 4},${labelW - 6}) rotate(-60)`).text(ga);
+  });
+  el.appendChild(tip);
+});
+
+dash.draw('cohesion', (el) => {
+  const c = dash.data('group_cohesion');
+  skeleton(el, c.status);
+  if (c.status !== 'ok') { el.replaceChildren(document.createTextNode(c.status === 'error' ? 'Данните не се заредиха.' : '—')); return; }
+  const W = el.clientWidth, labelW = 140, rowH = 26, H = rowH * c.data.length + 10;
+  el.replaceChildren();
+  const x = d3.scaleLinear([0.5, 1], [0, Math.max(40, W - labelW - 50)]);
+  const svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', 'Единство на групите');
+  c.data.forEach((r, i) => {
+    svg.append('text').attr('x', labelW - 6).attr('y', i * rowH + 17).attr('text-anchor', 'end').text(r.group);
+    svg.append('rect').attr('x', labelW).attr('y', i * rowH + 5).attr('height', rowH - 10).attr('width', Math.max(1, x(Math.max(0.5, r.cohesion))))
+      .attr('rx', 2).style('fill', dash.colors[0]);
+    svg.append('text').attr('x', labelW + x(Math.max(0.5, r.cohesion)) + 6).attr('y', i * rowH + 17).text(pct(r.cohesion));
+  });
+});
+
+dash.draw('people-table', (tb) => {
+  const p = dash.data('people');
+  if (p.status !== 'ok') { tb.replaceChildren(); return; }
+  const {key, dir} = window.svState.sort;
+  const rows = p.data.slice().sort((a, b) => {
+    const x = a[key], y = b[key];
+    if (typeof x === 'string' || typeof y === 'string') return dir * String(x ?? '').localeCompare(String(y ?? ''), 'bg');
+    return dir * ((x ?? -1) - (y ?? -1));
+  });
+  tb.replaceChildren(...rows.map((r) => {
+    const tr = document.createElement('tr'); tr.className = 'pick'; tr.dataset.key = encodeURIComponent(r.name);
+    const cells = [r.name, r.group, r.cast, r.participation == null ? '—' : pct(r.participation), pct(r.for_pct), pct(r.against_pct), pct(r.abstain_pct), r.with_group == null ? '—' : pct(r.with_group)];
+    cells.forEach((v, i) => { const td = document.createElement('td'); if (i === 1) td.className = 'l'; td.textContent = v; tr.appendChild(td); });
+    tr.addEventListener('click', () => {
+      window.svState.person = r.name; dash.draw('person-select'); dash.draw('person-table');
+      document.getElementById('person')?.scrollIntoView({behavior: 'smooth', block: 'start'});
+    });
+    return tr;
+  }));
+});
+
+for (const th of document.querySelectorAll('#councillors th[data-sort]')) {
+  th.addEventListener('click', () => {
+    const s = window.svState.sort, k = th.dataset.sort;
+    window.svState.sort = {key: k, dir: s.key === k ? -s.dir : (k === 'name' || k === 'group' ? 1 : -1)};
+    dash.draw('people-table');
+  });
+}
+
+function decisionLabel(d) {
+  const s = d.kind === 'main' ? (d.subject || '') : `${d.motion || d.outcome} (${d.subject})`;
+  return `${dmy(d.date)} · №${d.session} т.${d.item} · ${d.for}/${d.against}/${d.abstain} · ${s.length > 90 ? s.slice(0, 90) + '…' : s}`;
+}
+
+dash.draw('decision-select', (sel) => {
+  const d = dash.data('scope');
+  if (d.status !== 'ok') { sel.replaceChildren(); return; }
+  const only = document.getElementById('only-contested')?.checked ?? true;
+  const list = d.data.filter((x) => !only || x.contested === '1');
+  if (!window.svState.voteId || !list.some((x) => x.vote_id === window.svState.voteId)) {
+    window.svState.voteId = (d3.least(list, (x) => Math.abs(+x.for - (+x.against + +x.abstain))) || list[0])?.vote_id ?? null;
+  }
+  sel.replaceChildren(...list.map((x) => new Option(decisionLabel(x), x.vote_id)));
+  sel.value = window.svState.voteId ?? '';
+  sel.onchange = () => { window.svState.voteId = sel.value; dash.draw('decision-detail'); };
+});
+
+document.getElementById('only-contested')?.addEventListener('change', () => { dash.draw('decision-select'); dash.draw('decision-detail'); });
+
+function chip(text, cls) { const s = document.createElement('span'); s.className = 'chip ' + cls; s.textContent = text; return s; }
+
+dash.draw('decision-detail', (el) => {
+  const d = dash.data('decisions'), b = dash.data('ballots'), s = dash.data('seats');
+  skeleton(el, [d, b, s].some((x) => x.status === 'loading') ? 'loading' : 'ok');
+  if (![d, b, s].every((x) => x.status === 'ok')) { el.replaceChildren(document.createTextNode([d, b, s].some((x) => x.status === 'error') ? 'Данните не се заредиха.' : '—')); return; }
+  const dec = d.data.find((x) => x.vote_id === window.svState.voteId);
+  if (!dec) { el.replaceChildren(document.createTextNode('Изберете гласуване.')); return; }
+  const votes = new Map(b.data.filter((x) => x.vote_id === dec.vote_id).map((x) => [x.name, x.vote]));
+  const head = document.createElement('div');
+  const p1 = document.createElement('p'); p1.className = 'subject';
+  p1.textContent = dec.kind === 'main' ? dec.subject : `${dec.motion || 'Процедурно гласуване'} — по: ${dec.subject}`;
+  const p2 = document.createElement('p'); p2.className = 'muted';
+  p2.textContent = `Заседание №${dec.session} от ${dmy(dec.date)}, точка ${dec.item}. За ${dec.for}, против ${dec.against}, въздържали се ${dec.abstain}. ${dec.outcome}`;
+  head.append(p1, p2);
+  if (dec.protocol && /^https:\/\//.test(dec.protocol)) {
+    const a = document.createElement('a'); a.href = dec.protocol; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Протокол (PDF)'; a.className = 'muted';
+    head.append(a);
+  }
+  const legend = document.createElement('div'); legend.className = 'legend';
+  legend.append(chip('За', 'v-for'), chip('Против', 'v-against'), chip('Въздържал се', 'v-abstain'), chip('Не е гласувал', 'v-absent'));
+  const grid = document.createElement('div'); grid.className = 'grid-groups';
+  for (const [g, ms] of d3.group(s.data.filter((x) => x.session_id === dec.session_id), (x) => x.group)) {
+    const row = document.createElement('div'); row.className = 'grp';
+    const lab = document.createElement('div'); lab.textContent = g;
+    const chips = document.createElement('div'); chips.className = 'chips';
+    for (const x of ms) { const v = votes.get(x.name); chips.append(chip(x.name, v ? 'v-' + VAL[v] : 'v-absent')); }
+    row.append(lab, chips); grid.append(row);
+  }
+  el.replaceChildren(head, legend, grid);
+});
+
+dash.draw('person-select', (sel) => {
+  const m = dash.data('members');
+  if (m.status !== 'ok') { sel.replaceChildren(); return; }
+  const names = m.data.map((x) => x.name).sort((a, b) => a.localeCompare(b, 'bg'));
+  if (!window.svState.person) window.svState.person = names[0];
+  sel.replaceChildren(...names.map((n) => new Option(n, n)));
+  sel.value = window.svState.person;
+  sel.onchange = () => { window.svState.person = sel.value; dash.draw('person-table'); };
+});
+
+dash.draw('person-table', (tb) => {
+  const d = dash.data('scope'), b = dash.data('scope_ballots'), gv = dash.data('group_votes');
+  if (![d, b, gv].every((x) => x.status === 'ok')) { tb.replaceChildren(); return; }
+  const who = window.svState.person;
+  const pos = new Map(gv.data.map((r) => [r.vote_id + '|' + r.group, r.position]));
+  const dec = new Map(d.data.map((x) => [x.vote_id, x]));
+  const rows = b.data.filter((x) => x.name === who && (x.vote !== 'За' || pos.get(x.vote_id + '|' + x.group) !== x.vote));
+  if (!rows.length) {
+    const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 6; td.className = 'l';
+    td.textContent = 'Няма такива гласувания в избрания период.'; tr.append(td); tb.replaceChildren(tr); return;
+  }
+  tb.replaceChildren(...rows.map((x) => {
+    const r = dec.get(x.vote_id); const tr = document.createElement('tr'); tr.className = 'pick';
+    const vals = [dmy(r.date), `№${r.session} т.${r.item}`, (r.kind === 'main' ? '' : 'Процедурно: ') + (r.subject || '').slice(0, 110), x.vote,
+      `${x.group}: ${pos.get(x.vote_id + '|' + x.group) || '—'}`, `${r.for}/${r.against}/${r.abstain} ${r.passed === '1' ? 'прието' : 'неприето'}`];
+    vals.forEach((v, i) => { const td = document.createElement('td'); td.className = 'l'; td.textContent = v; if (i === 2) td.style.whiteSpace = 'normal'; tr.append(td); });
+    tr.addEventListener('click', () => {
+      const box = document.getElementById('only-contested'); if (box && r.contested !== '1') box.checked = false;
+      window.svState.voteId = r.vote_id; dash.draw('decision-select'); dash.draw('decision-detail');
+      document.getElementById('decision')?.scrollIntoView({behavior: 'smooth', block: 'start'});
+    });
+    return tr;
+  }));
+});
+</script>

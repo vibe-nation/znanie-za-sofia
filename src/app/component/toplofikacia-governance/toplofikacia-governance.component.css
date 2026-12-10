@@ -1,0 +1,1402 @@
+:host {
+  display: block;
+  font-family: 'Sofia Sans', sans-serif;
+  color: var(--ink);
+}
+
+/* The band is a shelf between the header and the chart, a shade under the
+   white of both, so what stands on it — the cards and the table the names
+   open — is white, as the header's controls are.
+
+   A column: each button on a line of its own, set as a heading
+   (`.gov-toggle`) and centred, and each open part right under its own
+   button, across the whole band: the chain's button, the chain, the
+   table's button, the table, then the retrospective. */
+.gov {
+  display: grid;
+  justify-items: center;
+  row-gap: 0.35rem;
+  padding: 0.6rem 1rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+/* ───── The buttons that open and shut ──────────────────────────── */
+
+/* The three names of the band's parts are their own buttons, each over its
+   own part, the retrospective's inside its heading. They are drawn as the
+   header's controls are, so they read as things to press and not as
+   headings: a white bar with a hairline while the part is shut, filled dark
+   — as the header's chosen option is — while it is open. All three as wide
+   as each other and centred, the words from one left edge, so shut they
+   stand as one block and not as three lines of different lengths. The
+   chevron closes the bar on the right, and points down while it is open. */
+.gov-toggle {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: min(100%, 33rem);
+  min-height: 2.1rem;
+  margin: 0;
+  padding: 0.25rem 0.8rem 0.25rem 0.9rem;
+  border: 1px solid var(--border);
+  /* A pill on one line; a bar with round corners when a phone wraps the
+     words onto two. */
+  border-radius: 1.05rem;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+/* The words take the room between the drawing before them and the chevron,
+   which so stays on the bar's right end. */
+.gov-toggle > span {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The drawing of the part before its name: line work as heavy as the
+   chevron's, in the colour of the words. */
+.gov-icon {
+  flex: none;
+  width: 1.05em;
+  height: 1.05em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.gov-toggle:hover {
+  border-color: var(--ink-5);
+}
+
+.gov-toggle[aria-expanded='true'] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.gov-toggle:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* The chevron a step lighter than the words while shut, so the name is
+   read first; under the pointer, and on the dark of an open bar, as strong
+   as they are. */
+.gov-chevron {
+  flex: none;
+  /* With the words: the drawing is 12px for 14px type. */
+  width: 0.85em;
+  height: 0.85em;
+  color: var(--ink-4);
+  transition: transform 0.15s ease;
+}
+
+.gov-toggle:hover .gov-chevron,
+.gov-toggle[aria-expanded='true'] .gov-chevron {
+  color: inherit;
+}
+
+.gov-toggle[aria-expanded='true'] .gov-chevron {
+  transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gov-toggle,
+  .gov-chevron {
+    transition: none;
+  }
+}
+
+.gov-close {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink-3);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.gov-close:hover {
+  border-color: var(--ink-5);
+  color: var(--ink);
+}
+
+.gov-close:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* ───── The band ───────────────────────────────────────────── */
+
+/* An open part: a line of its own under the buttons, inside the band's side
+   padding. Twice as far over the next button as under its own, so the
+   button reads with the part it opens and the end of the part before it
+   shows. */
+.gov-body {
+  justify-self: stretch;
+  min-width: 0;
+  padding: 0.5rem 0 1.5rem;
+}
+
+/* The retrospective's name over its statements; the other parts are named by
+   their buttons alone. The size of the button inside it (`.gov-toggle`), so
+   the line is as tall as the other names' and the three stay as far apart. */
+.gov-heading {
+  display: grid;
+  justify-items: center;
+  margin: 0 0 0.6rem;
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+/* The last thing in a part sits on the part's own padding, so the next
+   title is as far under an open part whatever the part ends in. */
+.gov-body > :last-child {
+  margin-bottom: 0;
+}
+
+h3 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.5rem;
+}
+
+/* The five links of the chain side by side, an arrow in each gap; three a
+   row on a narrower screen, and one under another on a phone, where the
+   arrow turns down. A card takes three rows of the chain's grid — its name,
+   what it does, who sits there — and shares them with the cards beside it
+   (`subgrid`), so the people start on one line across a row however long
+   the text over them runs. */
+.gov-chain {
+  --gap: 1.5rem;
+  --row-gap: 1rem;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--row-gap) var(--gap);
+  margin: 0 0 1.4rem;
+  padding: 0;
+  list-style: none;
+}
+
+.gov-step {
+  position: relative;
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  row-gap: 0.7rem;
+  padding: 1.1rem 1.15rem 1.15rem;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+/* The arrow from a link of the chain to the next, in the gap between the
+   two cards: in the ink of the words and heavy, so the five read as one
+   chain and not as five cards side by side. */
+.gov-step:not(:last-child)::after {
+  content: '→';
+  position: absolute;
+  top: 50%;
+  right: calc(var(--gap) / -2);
+  transform: translate(50%, -50%);
+  color: var(--ink);
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1;
+  pointer-events: none;
+}
+
+/* The place in the chain, then the name. */
+.gov-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+
+.gov-step-no {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.gov-head h3 {
+  min-width: 0;
+}
+
+/* What the link of the chain does: the first sentence at the size of
+   running text, and whatever else there is to know as a short list under
+   it, a sentence a line, a step smaller but in the same ink. */
+.gov-text:last-child {
+  /* A card with nobody under it lets its text run into the row the others
+     keep for their people, so one long text does not push every card's
+     people down. */
+  grid-row: span 2;
+}
+
+.gov-does {
+  margin: 0;
+  color: var(--ink);
+  font-size: 0.97rem;
+  line-height: 1.45;
+}
+
+.gov-facts {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.gov-facts li {
+  position: relative;
+  padding-left: 0.85rem;
+}
+
+.gov-facts li::before {
+  content: '';
+  position: absolute;
+  top: 0.58em;
+  left: 0.05rem;
+  width: 0.3rem;
+  height: 0.3rem;
+  border-radius: 50%;
+  background: var(--ink);
+}
+
+/* Who sits there today, under a rule. The block measures itself
+   (`container-type`), so the portraits can stand side by side where the
+   card is wide enough for three and drop into a column where it is not,
+   whatever the window. A wrapper of its own, because a card that measured
+   itself could not share the chain's rows. */
+.gov-people {
+  container-type: inline-size;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--border-soft);
+}
+
+.gov-seats {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gov-seat {
+  --face: 3rem;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+/* The portrait's button: nothing of its own but the round shape, so the
+   focus ring follows the portrait. */
+.gov-face-pick {
+  flex: none;
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* The portrait, framed on the face as the name pills frame it: these are
+   head-and-shoulders shots, so the crop is pulled up from the centre. With
+   no portrait, the initials on the grey of an empty frame. */
+.gov-face {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--face);
+  height: var(--face);
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center 12%;
+  background: var(--surface-3);
+  box-shadow: 0 0 0 1px rgba(15, 17, 21, 0.1);
+  color: var(--ink-3);
+  font-size: calc(var(--face) * 0.34);
+  font-weight: 700;
+  transition: box-shadow 0.15s ease;
+}
+
+.gov-name {
+  min-width: 0;
+  border-radius: 4px;
+  color: var(--ink);
+  font-size: 0.93rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-decoration: none;
+  /* A surname longer than the portrait is wide breaks rather than run under
+     the next one. */
+  overflow-wrap: anywhere;
+}
+
+.gov-name:hover .gov-name-line {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.gov-face-pick:hover .gov-face {
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+/* Lit on the chart: the ink rim the pressed card takes, a hair off the
+   portrait so it reads as a ring around it and not as its edge. */
+.gov-face-pick.is-lit .gov-face {
+  box-shadow:
+    0 0 0 2px var(--surface),
+    0 0 0 4px var(--ink);
+}
+
+.gov-face-pick:focus-visible,
+.gov-name:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+/* The ring of a lit portrait is already at that distance: the focus ring
+   goes outside it. */
+.gov-face-pick.is-lit:focus-visible {
+  outline-offset: 6px;
+}
+
+.gov-acting {
+  display: block;
+  margin-top: 0.1rem;
+  color: var(--ink-4);
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+
+/* Wide enough for three portraits in a row: they grow, and each name goes
+   under its portrait, the given name over the rest, centred on it. A seat is
+   as wide as the wider of the two and starts at its column's edge, so the
+   first portrait keeps to the line of the text over it. */
+@container (min-width: 14rem) {
+  .gov-seat {
+    --face: 4rem;
+  }
+
+  .gov-seats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.9rem 0.6rem;
+  }
+
+  .gov-seats .gov-seat {
+    flex-direction: column;
+    align-items: center;
+    justify-self: start;
+    min-width: var(--face);
+    max-width: 100%;
+    gap: 0.5rem;
+    text-align: center;
+  }
+
+  .gov-seats .gov-name {
+    font-size: 0.88rem;
+  }
+
+  .gov-seats .gov-name-line {
+    display: block;
+  }
+}
+
+/* The table of whom a failure belongs to: one white panel, rounded as the
+   cards over it and as wide as their row, its text starting on the line of
+   the first card's. The failure leads each row in bold; the two answers
+   follow in the weight of running text. The cells keep no background of
+   their own, so the panel's round corners need no clipping. */
+.gov-table {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  /* Not collapsed, as the page's reset would have it: a table with collapsed
+     borders takes no round corners. */
+  border-collapse: separate;
+  border-spacing: 0;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  font-size: 0.95rem;
+}
+
+.gov-table th,
+.gov-table td {
+  padding: 0.5rem 1.15rem;
+  border-bottom: 1px solid var(--border-soft);
+  text-align: left;
+  vertical-align: top;
+  line-height: 1.4;
+}
+
+.gov-table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.gov-table thead th {
+  padding-top: 0.6rem;
+  padding-bottom: 0.5rem;
+  border-bottom-color: var(--border);
+  color: var(--ink-3);
+  font-size: 0.97rem;
+  font-weight: 700;
+}
+
+/* The failure gets the room of a sentence; the answers share the rest.
+   Measured so that on a desktop screen each row keeps to one line. */
+.gov-table thead th:nth-child(1) {
+  width: 40%;
+}
+
+.gov-table thead th:nth-child(2) {
+  width: 38%;
+}
+
+.gov-table tbody th {
+  font-size: 0.97rem;
+  font-weight: 700;
+}
+
+/* The time since the last arrests, under the table: a line of
+   running text, centred under the panel. */
+.gov-since {
+  margin: 0.75rem 0 0;
+  padding: 0 1.15rem;
+  text-align: center;
+  font-size: 1.1rem;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+
+@media (max-width: 1100px) {
+  .gov-chain {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  /* The last of a row has no neighbour to its right. */
+  .gov-step:nth-child(3)::after {
+    content: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .gov {
+    padding-inline: 0.75rem;
+  }
+
+  /* The header's phone insets (styles.scss, `.site-header-inner`), over the band's 0.75rem. */
+  #gov-retro {
+    margin-inline: -0.75rem;
+  }
+
+  #gov-retro > * {
+    padding-inline: 1.25rem clamp(3.25rem, 12vw, 5rem);
+  }
+
+  .gov-chain {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .gov-step:not(:last-child)::after {
+    content: '↓';
+    top: auto;
+    bottom: calc(var(--row-gap) / -2);
+    right: 50%;
+    transform: translate(50%, 50%);
+  }
+
+  /* Each row a block of the panel: the failure, then its two answers, each
+     under the name its column had. */
+  .gov-table,
+  .gov-table tbody {
+    display: block;
+  }
+
+  .gov-table thead {
+    display: none;
+  }
+
+  .gov-table tr {
+    display: block;
+    padding: 0.6rem 1rem 0.65rem;
+    border-bottom: 1px solid var(--border-soft);
+  }
+
+  .gov-table tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .gov-table th,
+  .gov-table td {
+    display: block;
+    padding: 0;
+    border: 0;
+  }
+
+  .gov-table td {
+    margin-top: 0.35rem;
+  }
+
+  .gov-table td::before {
+    display: block;
+    color: var(--ink-3);
+    font-size: 0.88rem;
+    font-weight: 700;
+  }
+
+  .gov-table td:nth-child(2)::before {
+    content: 'Отговаря';
+  }
+
+  .gov-table td:nth-child(3)::before {
+    content: 'Може да го смени';
+  }
+}
+
+/* The cards whose people the chart holds: a press lights them there. Pressed,
+   the card takes the ink rim the search field takes on focus. */
+.gov-step.is-pickable {
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.gov-step.is-pickable:hover {
+  border-color: var(--search-rim-hover);
+}
+
+.gov-step.is-picked {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+
+/* The card's button: nothing to see of its own, laid over the whole card,
+   so a press anywhere on it counts — anywhere but a portrait, a name or a
+   source, which sit above it and keep their own press. */
+.gov-pick {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  cursor: pointer;
+}
+
+.gov-pick:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.gov-step.is-pickable .gov-people {
+  position: relative;
+  z-index: 1;
+  /* Only the portraits and the names take the press, not the room around
+     them. */
+  pointer-events: none;
+}
+
+.gov-step.is-pickable .gov-face-pick,
+.gov-step.is-pickable .gov-name {
+  pointer-events: auto;
+}
+
+/* A body whose people the chart holds is a button: its name gives itself
+   away as a control by a dashed rule under it, solid on hover. While its
+   people are lit the name keeps its ink and takes a faint grey wash with a
+   solid rule under it: marked, but quiet enough for the row to read on. The
+   room for the wash is there all along, taken back by the margin, so the
+   words around it do not move when it lights. */
+.gov-body-link {
+  /* No wider than the space between two words, or the lit name would run
+     into the word after it. */
+  margin: 0 -0.2rem;
+  padding: 0 0.2rem;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.gov-body-name {
+  border-bottom: 1px dashed var(--ink-5);
+}
+
+/* The retrospective in the header's column, from the logo to the money
+   switch: `page-container` in styles.scss — at most 1400px, centred, with
+   the header's side insets, the right one clearing the GitHub ribbon. The
+   part reaches out over the band's own 1rem padding first, so its column
+   starts where the header's does. The heading over the middle, and the
+   statements on their rail under it, the first dot on the logo's edge. */
+/* No room over the heading of its own: it is the third of the band's names,
+   as far under the one before it as the second is under the first, the
+   band's `row-gap` alone. */
+/* The last part has no button under it to stand apart from, only the band's
+   edge and the chart past it: there the narrower room of before, so the
+   statements stay close to the chart they light. */
+#gov-retro {
+  margin-inline: -1rem;
+  padding-top: 0;
+  padding-bottom: 0.75rem;
+}
+
+#gov-retro > * {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1400px;
+  margin-inline: auto;
+  padding-inline: clamp(1.25rem, 3vw, 2.25rem) clamp(5rem, 7vw, 6rem);
+}
+
+/* Shut, the part is its bar alone, and the band's own padding is all there
+   is under it, as over the first bar. */
+#gov-retro:not(:has(.gov-retro)) {
+  padding-bottom: 0;
+}
+
+/* The heading's bar under the other two, over the middle of the band and
+   not of the header's column, whose right inset is the wider one. */
+#gov-retro .gov-heading {
+  padding-inline: 1rem;
+}
+
+/* The statements on a rail of time. On a wide screen the rail runs left to
+   right, as the chart under it does: a column a statement, however many
+   there are, each with the year on the rail and its card under it. The
+   columns share the two rows (`subgrid`), so the cards are as tall as the
+   tallest and stand on one line. The rail sits further under the heading
+   than over the cards, so a year reads with the card under it and not with
+   the heading: its margin collapses with the heading's own 0.6rem, so it
+   has to be the larger. */
+.gov-retro {
+  --gap: 1rem;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  gap: 0 var(--gap);
+  margin-block: 1.1rem 0;
+  list-style: none;
+}
+
+.gov-retro-item {
+  position: relative;
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  row-gap: 0.55rem;
+}
+
+/* The year, after its dot on the rail, and the rail itself on from it: to
+   the next statement's dot across the gap, and to the card's edge after the
+   last one. */
+.gov-retro-when {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--ink-3);
+  font-size: 0.85rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.gov-retro-when::before {
+  content: '';
+  flex: none;
+  box-sizing: border-box;
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 2px solid var(--ink-5);
+  border-radius: 50%;
+  background: var(--surface);
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.gov-retro-when::after {
+  content: '';
+  flex: 1;
+  height: 2px;
+  margin-right: calc(var(--gap) * -1);
+  border-radius: 1px;
+  background: var(--border);
+}
+
+.gov-retro-item:last-child .gov-retro-when::after {
+  margin-right: 0;
+}
+
+/* A white card on the shelf, as the chain's are. A button of its own, where
+   a statement has one, sits on the card's floor. */
+.gov-retro-card {
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  justify-items: start;
+  row-gap: 0.7rem;
+  padding: 0.8rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+/* In full ink, as the statement is the thing read here: the chosen card is
+   told apart by its rim and its dot, not by its words. */
+.gov-retro-text {
+  margin: 0;
+  color: var(--ink);
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+
+/* A clause of a statement that lights the chart apart from the whole: a
+   body's name in the table is the same kind of thing, a button in running
+   text, and looks it, a dashed rule under it. Above the card's own button
+   (`.gov-pick`), so a press lights the clause, not the card. A clause that
+   reports a source is a link out instead, with the solid rule of the
+   band's other links (`.gov-council-link`), above the card's button too.
+   No padding of its own, inline as it is: the words before and after it
+   would move off. */
+.gov-retro-part {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  padding: 0;
+}
+
+/* The way to the vote: a small pill, as the header's controls are, above
+   the card's own button (`.gov-pick`), so a press opens the vote and does
+   not light the chart. Dark while the vote's card is open. */
+.gov-retro-vote {
+  position: relative;
+  z-index: 1;
+  min-height: 1.75rem;
+  padding: 0.2rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.gov-retro-vote:hover {
+  border-color: var(--ink);
+}
+
+.gov-retro-vote[aria-expanded='true'] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.gov-retro-vote:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* Under the pointer the card's rim and its dot come forward. */
+.gov-retro-item:hover .gov-retro-card {
+  border-color: var(--ink-5);
+}
+
+.gov-retro-item:hover .gov-retro-when::before {
+  border-color: var(--ink);
+}
+
+/* The statement the chart shows: its dot filled, its year in ink, and an
+   ink rim two hairs wide, as the header's chosen option is dark. */
+.gov-retro-item.is-picked .gov-retro-when {
+  color: var(--ink);
+}
+
+.gov-retro-item.is-picked .gov-retro-when::before {
+  border-color: var(--ink);
+  background: var(--ink);
+}
+
+.gov-retro-item.is-picked .gov-retro-card {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gov-retro-when::before,
+  .gov-retro-card,
+  .gov-retro-vote {
+    transition: none;
+  }
+}
+
+/* Too narrow for the statements side by side: one under the other, and the
+   rail down the left edge, from each dot to the next. */
+@media (max-width: 1100px) {
+  .gov-retro {
+    --rail: 1.4rem;
+    grid-auto-flow: row;
+    grid-template-rows: none;
+    gap: 0.9rem 0;
+  }
+
+  .gov-retro-item {
+    grid-row: auto;
+    grid-template-rows: none;
+    row-gap: 0.4rem;
+    padding-left: var(--rail);
+  }
+
+  .gov-retro-when::before {
+    position: absolute;
+    top: 0.14rem;
+    left: 0;
+  }
+
+  .gov-retro-when::after {
+    content: none;
+  }
+
+  .gov-retro-item:not(:last-child)::before {
+    content: '';
+    position: absolute;
+    top: 1.1rem;
+    bottom: -0.9rem;
+    left: calc(0.375rem - 1px);
+    width: 2px;
+    border-radius: 1px;
+    background: var(--border);
+  }
+}
+
+/* A link out of the site, in the table's text: a solid underline, as
+   links in running text have, ink under the pointer. */
+.gov-council-link {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--ink-5);
+  text-underline-offset: 0.2em;
+}
+
+.gov-council-link:hover {
+  text-decoration-color: var(--ink);
+}
+
+.gov-council-link:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+.gov-body-link:hover .gov-body-name {
+  border-bottom-style: solid;
+  border-bottom-color: var(--ink);
+}
+
+.gov-body-link:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+
+.gov-body-link.is-picked {
+  background: rgba(15, 17, 21, 0.07);
+}
+
+.gov-body-link.is-picked .gov-body-name {
+  border-bottom-style: solid;
+  border-bottom-color: var(--ink);
+}
+
+/* The sources after a sentence: small round chips, each with its number, in
+   the grey of an empty portrait frame, ink under the pointer. Small enough
+   to sit in a line of the text without pushing the lines apart. Above the
+   card's own button (`.gov-pick`), so a press opens the source, not the
+   pick. */
+.gov-refs {
+  position: relative;
+  z-index: 1;
+  margin-left: 0.3rem;
+  white-space: nowrap;
+}
+
+.gov-ref {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.15rem;
+  height: 1.15rem;
+  padding: 0 0.25rem;
+  border-radius: 999px;
+  background: var(--surface-3);
+  box-shadow: inset 0 0 0 1px var(--border);
+  color: var(--ink-3);
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1;
+  text-decoration: none;
+  vertical-align: 0.1em;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.gov-ref + .gov-ref {
+  margin-left: 0.2rem;
+}
+
+/* A chip is a small thing to hit with a finger: the link reaches a little
+   over and under it, where it has no neighbours to take the press from. */
+.gov-ref::after {
+  content: '';
+  position: absolute;
+  inset: -0.35rem -0.1rem;
+}
+
+.gov-ref:hover,
+.gov-ref:focus-visible {
+  background: var(--ink);
+  box-shadow: none;
+  color: var(--surface);
+}
+
+.gov-ref:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* ───── The vote behind the supervisory board ─────────────────────────── */
+
+/* The vote in the council's card, in the row the other cards keep for
+   their people and under the same rule. It measures itself, as the people's
+   block does, so the room between its two columns can follow its width. */
+.gov-vote-open {
+  container-type: inline-size;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--border-soft);
+}
+
+/* The count of the vote, one button: it has the look of the card's own
+   content, and gives itself away as a control by the wash it takes under
+   the pointer and by the dashed rule under its last line, as the bodies
+   named in the table do. The room for the wash is there all along, taken
+   back by the margin, so nothing moves when it shows. Open, it keeps the
+   wash. */
+.gov-vote-summary {
+  display: block;
+  width: calc(100% + 1.2rem);
+  margin: -0.6rem;
+  padding: 0.6rem;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.gov-vote-summary:hover {
+  background: rgba(15, 17, 21, 0.04);
+}
+
+.gov-vote-summary.is-open {
+  background: rgba(15, 17, 21, 0.07);
+}
+
+.gov-vote-summary:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.gov-vote-summary-head {
+  display: block;
+  line-height: 1.35;
+}
+
+.gov-vote-summary-title {
+  margin-right: 0.4rem;
+  font-size: 0.93rem;
+  font-weight: 700;
+}
+
+.gov-vote-summary-date {
+  color: var(--ink-4);
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+
+/* The count as a bar: a side as long as its votes, a stretch a group in
+   its colour, the larger group first — the strip of the card below, drawn
+   small. */
+.gov-vote-bar {
+  display: flex;
+  gap: 3px;
+  height: 0.6rem;
+  margin: 0.6rem 0 0.55rem;
+}
+
+.gov-vote-bar-side {
+  display: flex;
+  flex: 1 1 0;
+  gap: 1px;
+}
+
+.gov-vote-bar-side i {
+  flex: 1 1 0;
+  border-radius: 2px;
+}
+
+/* Under the bar, for and against side by side, each with its groups and
+   their votes. The first column is as wide as its longest line, so none of
+   its names breaks; the second takes the rest, and a long name there runs
+   onto a second line. The room between them grows with the card: a number
+   of the first column must not read as part of the name beside it, and a
+   narrow card has less to spare for that than a wide one. */
+.gov-vote-summary-sides {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  /* Nothing to spare in a card of five in a row on a laptop, where the
+     longest name already takes two lines; the full room from about a
+     third wider. */
+  gap: 0.6rem clamp(0.7rem, 20cqw - 2.2rem, 1.8rem);
+}
+
+.gov-vote-summary-side {
+  display: block;
+  min-width: 0;
+}
+
+.gov-vote-summary-figure {
+  display: block;
+  margin-bottom: 0.15rem;
+  color: var(--ink-3);
+  font-size: 0.82rem;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.gov-vote-summary-figure strong {
+  color: var(--ink);
+  font-size: 1.45rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A group and its votes: the colour, the name — which may take two lines —
+   and the number at the right edge of its column. */
+.gov-vote-summary-party {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.35rem;
+  margin-top: 0.22rem;
+  font-size: 0.8rem;
+  line-height: 1.3;
+}
+
+.gov-vote-summary-party i {
+  flex: none;
+  width: 0.55rem;
+  height: 0.55rem;
+  /* On the first line of the name, whatever the lines after it. */
+  margin-top: 0.25rem;
+  border-radius: 2px;
+}
+
+.gov-vote-summary-party span {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.gov-vote-summary-party b {
+  flex: none;
+  color: var(--ink-3);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The last line: what a press does. */
+.gov-vote-summary-cue {
+  display: block;
+  margin-top: 0.7rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.gov-vote-summary:hover .gov-body-name {
+  border-bottom-style: solid;
+  border-bottom-color: var(--ink);
+}
+
+/* The card of the vote: a panel of the band like the table under it, as
+   wide as the chain, between the two. */
+.gov-vote {
+  margin: 0 0 1.4rem;
+  padding: 1.1rem 1.15rem 1.15rem;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  /* Clear of the page's sticky header when the press scrolls it into view. */
+  scroll-margin: 5rem 0 1rem;
+}
+
+.gov-vote-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+/* As wide as the card, so the sentence keeps to one line where the window
+   has the room for it. */
+.gov-vote-lede {
+  margin: 0.25rem 0 0;
+  color: var(--ink-2);
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+
+/* Who brought the report, under the sentence that says what was decided:
+   the same portraits as in the roll call, in a row that keeps to the left. */
+.gov-proposers {
+  margin: 0.9rem 0 0;
+}
+
+.gov-proposers-title {
+  margin: 0 0 0.5rem;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.gov-proposers .gov-voters {
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 13rem));
+}
+
+/* The count as a strip: each side as wide as its votes, a cell a
+   councillor, so 31 against 29 reads as two blocks of almost one length.
+   The figure over each block is the one large thing in the card. */
+.gov-tally {
+  display: flex;
+  gap: 0.75rem;
+  margin: 1.1rem 0 1.4rem;
+}
+
+.gov-tally-side {
+  flex: 1 1 0;
+  /* A side of one vote is still as wide as its own figure and word. */
+  min-width: min-content;
+}
+
+.gov-tally-figure {
+  margin: 0 0 0.35rem;
+  color: var(--ink-3);
+  font-size: 0.9rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.gov-tally-figure strong {
+  color: var(--ink);
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.gov-tally-cells {
+  display: flex;
+  gap: 2px;
+  height: 1.1rem;
+}
+
+.gov-tally-cells i {
+  flex: 1 1 0;
+  /* A side of one vote keeps a cell wide enough to see and to point at. */
+  min-width: 0.5rem;
+  /* And a lone cell does not stretch over the width of the side's word. */
+  max-width: 1.4rem;
+  border-radius: 2px;
+}
+
+/* For and against side by side, the smaller sides across under them. */
+.gov-vote-sides {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.4rem 2rem;
+}
+
+.gov-vote-side:nth-child(n + 3) {
+  grid-column: 1 / -1;
+}
+
+.gov-vote-side h4 {
+  margin: 0 0 0.7rem;
+  padding-bottom: 0.45rem;
+  border-bottom: 1px solid var(--border);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.gov-vote-count {
+  color: var(--ink-4);
+  font-weight: 600;
+}
+
+.gov-vote-party + .gov-vote-party {
+  margin-top: 0.9rem;
+}
+
+.gov-vote-party-name {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.gov-vote-swatch {
+  flex: none;
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 2px;
+}
+
+/* The councillors of a group: each a portrait with the name beside it,
+   given name over family name, in as many columns as the side has room
+   for. Beside and not under the portrait, so sixty-one people stay a card
+   and not a page. */
+.gov-voters {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.4rem, 1fr));
+  gap: 0.6rem 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gov-voter {
+  --face: 3.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.gov-voter-name {
+  min-width: 0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+/* Under an independent's name: the list the seat was won on. */
+.gov-voter-from {
+  display: block;
+  margin-top: 0.1rem;
+  color: var(--ink-2);
+  font-size: 0.76rem;
+  font-weight: 500;
+}
+
+.gov-vote-source {
+  max-width: 62rem;
+  margin: 1.3rem 0 0;
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--border-soft);
+  color: var(--ink-2);
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+
+.gov-vote-lede a {
+  /* The report's number breaks after its hyphens: keep it whole. */
+  white-space: nowrap;
+  color: var(--ink-3);
+  /* The page's reset takes a link's underline away; this one is a link in
+     running text and has to look like one. */
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.gov-vote-lede a:hover {
+  color: var(--ink);
+}
+
+@media (max-width: 640px) {
+  .gov-vote {
+    padding: 0.9rem 0.9rem 1rem;
+  }
+
+  .gov-vote-sides {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .gov-tally {
+    gap: 0.4rem;
+  }
+
+  .gov-tally-cells {
+    gap: 1px;
+  }
+
+  .gov-tally-figure strong {
+    font-size: 1.6rem;
+  }
+}

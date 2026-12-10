@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="bg">
+<head>
+  <meta charset="utf-8" />
+  <title>Знание за София</title>
+  <base href="/" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <!--
+    The tags of the timeline (`/`), which the build leaves to the browser. The
+    event and person pages get their own from src/app/services/seo.service.ts,
+    written into their HTML by the build. Keep the texts the same as
+    SITE_NAME and SITE_DESCRIPTION in src/app/site.ts.
+  -->
+  <meta name="description" content="Столична община в данни: ръководството и финансите на „Топлофикация София“." />
+  <link rel="canonical" href="https://vibe-nation.github.io/znanie-za-sofia/" />
+  <meta name="theme-color" content="#0f1115" />
+
+  <!-- Link previews (Facebook, Viber, X…). They need the image's full address. -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Знание за София" />
+  <meta property="og:locale" content="bg_BG" />
+  <meta property="og:url" content="https://vibe-nation.github.io/znanie-za-sofia/" />
+  <meta property="og:title" content="Знание за София" />
+  <meta property="og:description" content="Столична община в данни: ръководството и финансите на „Топлофикация София“." />
+  <meta property="og:image" content="https://vibe-nation.github.io/znanie-za-sofia/images/og-cover.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Знание за София: Столична община в данни" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <!-- For search engines: what the site is, and that its data is open (public/data). -->
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebSite",
+          "name": "Знание за София",
+          "alternateName": "Вайб София",
+          "url": "https://vibe-nation.github.io/znanie-za-sofia/",
+          "inLanguage": "bg",
+          "description": "Столична община в данни: ръководството и финансите на „Топлофикация София“."
+        },
+        {
+          "@type": "Dataset",
+          "name": "Столична община в данни",
+          "description": "Кметовете на София, ръководството на „Топлофикация София“ с мандатите му, финансовите ѝ отчети по години, общинските съветници и събитията около тях, с източници.",
+          "url": "https://vibe-nation.github.io/znanie-za-sofia/",
+          "inLanguage": "bg",
+          "isAccessibleForFree": true,
+          "temporalCoverage": "1990/..",
+          "spatialCoverage": { "@type": "Place", "name": "София" },
+          "keywords": ["София", "Столична община", "Топлофикация София", "общински съветници", "кмет на София"],
+          "creator": { "@type": "Organization", "name": "vibe-nation", "url": "https://github.com/vibe-nation" },
+          "distribution": [
+            { "@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": "https://vibe-nation.github.io/znanie-za-sofia/data/events.json" },
+            { "@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": "https://vibe-nation.github.io/znanie-za-sofia/data/persons.json" },
+            { "@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": "https://vibe-nation.github.io/znanie-za-sofia/data/roles.json" },
+            { "@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": "https://vibe-nation.github.io/znanie-za-sofia/data/charts.json" },
+            { "@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": "https://vibe-nation.github.io/znanie-za-sofia/data/councillors.json" },
+            { "@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": "https://vibe-nation.github.io/znanie-za-sofia/data/toplofikacia-cases.json" }
+          ]
+        }
+      ]
+    }
+  </script>
+  <link rel="icon" href="favicon.ico" sizes="32x32" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <link rel="manifest" href="site.webmanifest" />
+</head>
+<body>
+<app-root>
+  <!--
+    What a crawler that runs no scripts reads on the timeline, which the build
+    leaves to the browser: the app replaces it as it starts. The links are its
+    way to the event and person pages, which the build does write out.
+  -->
+  <main style="max-width: 40rem; margin: 3rem auto; padding: 0 1rem; font-family: sans-serif">
+    <h1>Знание за София</h1>
+    <p>Столична община в данни: ръководството и финансите на „Топлофикация София“.</p>
+    <p>Кметовете на София от 1990 г. насам, собствеността и ръководството на „Топлофикация София“ по мандати, финансовите ѝ отчети по години, делата по аферата от 2006 г. и всички общински съветници от 2007 г., с източник за всеки факт.</p>
+    <nav>
+      <a href="content/">Съдържание</a> ·
+      <a href="lichnosti/">Хора</a> ·
+      <a href="obshtinski-savetnitsi/">Общински съветници</a> ·
+      <a href="afera-toplofikacia/">Делата по аферата „Топлофикация София“</a> ·
+      <a href="https://github.com/vibe-nation/znanie-za-sofia">Отворен код и данни</a>
+    </nav>
+  </main>
+</app-root>
+</body>
+</html>

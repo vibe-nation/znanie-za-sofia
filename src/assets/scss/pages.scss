@@ -1,0 +1,585 @@
+@use 'detail-card' as dc;
+
+/* The pages of the events and the people (`src/app/pages/`): a reading column
+   under the site header. Global, not per component, because the four pages
+   share nearly every rule. The colours are the chronicle's own
+   (`styles.scss`): ink on white, the one red for a killing. */
+
+.pg {
+  --pg-ink: #0f172a;
+  --pg-ink-2: #475569;
+  --pg-ink-3: #94a3b8;
+  --pg-rule: #e2e8f0;
+  --pg-accent: #0b5fff;
+  --pg-flag: #990000;
+
+  width: 100%;
+  max-width: 58rem;
+  margin-inline: auto;
+  padding: 1.5rem clamp(1.25rem, 4vw, 2rem) 4rem;
+  color: var(--pg-ink);
+  min-height: 70vh;
+}
+
+.pg--narrow {
+  max-width: 36rem;
+}
+
+/* The person grid: four columns wide enough that a name stays on one line. */
+.pg--wide {
+  max-width: 100rem;
+}
+
+.pg a {
+  color: inherit;
+}
+
+.pg-crumbs {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1.75rem;
+  font-size: 0.85rem;
+  color: var(--pg-ink-3);
+
+  a {
+    color: var(--pg-ink-2);
+    text-decoration: none;
+
+    &:hover {
+      color: var(--pg-accent);
+    }
+  }
+}
+
+.pg-title {
+  margin: 0;
+  font-size: clamp(1.6rem, 4vw, 2.3rem);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+}
+
+/* A person's name leads to them on the timeline. */
+.pg-title-link {
+  color: inherit;
+  text-decoration: none;
+
+  &:hover {
+    color: var(--pg-accent);
+  }
+}
+
+.pg-subtitle {
+  margin: 0.5rem 0 0;
+  color: var(--pg-ink-2);
+  font-size: 1.05rem;
+  line-height: 1.45;
+}
+
+.pg-lead {
+  margin: 0.75rem 0 2rem;
+  color: var(--pg-ink-2);
+  font-size: 1.05rem;
+  line-height: 1.55;
+}
+
+.pg-h2 {
+  margin: 2.25rem 0 0.85rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid var(--pg-rule);
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--pg-ink-2);
+}
+
+.pg-count {
+  margin-left: 0.35rem;
+  color: var(--pg-ink-3);
+  font-weight: 600;
+}
+
+/* The names under the councillors' and the cases' charts (`page-rosters.ts`):
+   the chart in text, for readers without it and for search engines. */
+.pg-roster {
+  max-width: 60rem;
+  margin-bottom: 2.5rem;
+}
+
+.pg-roster-term {
+  border-bottom: 1px solid var(--pg-rule);
+  padding: 0.6rem 0;
+
+  > summary {
+    cursor: pointer;
+    font-weight: 700;
+    color: var(--pg-ink);
+  }
+}
+
+.pg-roster-count {
+  margin-left: 0.35rem;
+  color: var(--pg-ink-3);
+  font-weight: 600;
+}
+
+.pg-roster-list {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0.9rem 0 0.25rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--pg-ink);
+}
+
+.pg-roster-swatch {
+  flex: none;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 3px;
+}
+
+.pg-roster-names {
+  margin: 0;
+  color: var(--pg-ink-2);
+  line-height: 1.55;
+}
+
+.pg-roster-accused {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  > li {
+    padding: 0.45rem 0;
+    border-bottom: 1px solid var(--pg-rule);
+  }
+}
+
+.pg-roster-name {
+  margin-right: 0.5rem;
+  font-weight: 700;
+  color: var(--pg-ink);
+}
+
+.pg-title .pg-count {
+  font-size: 0.6em;
+  vertical-align: 0.15em;
+}
+
+/* Room for „123 от 170“, so the search box beside it holds still while typing. */
+.pg-title-row .pg-count {
+  display: inline-block;
+  min-width: 6.5em;
+  font-variant-numeric: tabular-nums;
+}
+
+.pg-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.75rem 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+/* The same pill as the timeline's name searches (`.person-search-field` in
+   styles.scss), in the same colours (`--search-rim` and its kin): white, a
+   rim that reads at rest, the magnifier in ink; the rim darkens on hover and
+   turns ink under a soft ring on focus. A size up, as it is the page's one
+   control. */
+.pg-search {
+  flex: 0 1 24rem;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 2.75rem;
+  padding: 0 0.45rem 0 1rem;
+  border: 1px solid var(--search-rim);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-2);
+  cursor: text;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease;
+
+  &:hover {
+    border-color: var(--search-rim-hover);
+  }
+
+  &:focus-within {
+    border-color: var(--ink);
+    box-shadow: 0 0 0 3px var(--search-ring);
+  }
+
+  @media (max-width: 34rem) {
+    flex-basis: 100%;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+.pg-search-icon {
+  flex: none;
+
+  circle,
+  path {
+    stroke-width: 1.7;
+  }
+}
+
+/* The header's type: the name in semibold ink behind the brand's red caret,
+   the placeholder a step lighter. */
+.pg-search-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  color: var(--ink);
+  caret-color: #ff2a2a;
+
+  &::placeholder {
+    font-weight: 500;
+    color: var(--ink-3);
+  }
+
+  /* Our own clear button stands in for the browser's. */
+  &::-webkit-search-cancel-button,
+  &::-webkit-search-decoration {
+    appearance: none;
+  }
+}
+
+.pg-search-clear {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.85rem;
+  height: 1.85rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(15, 17, 21, 0.07);
+  color: var(--ink-3);
+  cursor: pointer;
+  transition:
+    color 160ms ease,
+    background-color 160ms ease;
+
+  &:hover {
+    background: var(--ink);
+    color: #fff;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 1px;
+  }
+}
+
+.pg-empty {
+  margin: 0 0 1rem;
+  color: var(--pg-ink-2);
+}
+
+.pg-text {
+  font-size: 1.08rem;
+  line-height: 1.7;
+
+  p {
+    margin: 0 0 1rem;
+    white-space: pre-line;
+  }
+}
+
+.pg-pill-link {
+  display: inline-flex;
+  border-radius: 999px;
+  text-decoration: none;
+
+  &:hover .person-pill {
+    border-color: var(--pg-accent);
+    color: var(--pg-accent);
+  }
+}
+
+.pg-actions {
+  margin: 2rem 0 0;
+}
+
+.pg-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.6rem 1.1rem;
+  border-radius: 999px;
+  background: var(--pg-ink);
+  color: #fff !important;
+  font-weight: 600;
+  text-decoration: none;
+
+  &:hover {
+    background: var(--pg-accent);
+  }
+}
+
+.pg-cta-icon {
+  flex: none;
+}
+
+/* ───── Event headline ───── */
+/* The side panel's headline (detail-card.scss), on the event page. */
+
+.pg-dcb {
+  @include dc.tokens;
+  @include dc.name;
+  @include dc.meta;
+  @include dc.persons;
+  @include dc.prose;
+
+  margin-bottom: 1.5rem;
+  font-family: 'Sofia Sans', sans-serif;
+  color: var(--dcb-ink-2);
+
+  .dcb-name-link::after {
+    @include dc.external-arrow;
+  }
+
+  /* An <a> here, not the panel's <button>. */
+  .dcb-meta-range {
+    text-decoration: none;
+  }
+}
+
+/* ───── Sources ───── */
+/* Drawn by <app-source-entries>, the side panel's own source list. */
+
+.pg-source-entries {
+  margin-top: 2rem;
+}
+
+/* ───── Event lists ───── */
+/* Drawn by <app-event-rows>, on the Съдържание list and the person pages: one
+   line an event — date, title. A title too long for the line ends in an
+   ellipsis and shows whole on hover. */
+
+.pg-events {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pg-event {
+  display: grid;
+  grid-template-columns: 9.5rem minmax(0, 1fr);
+  gap: 0 1rem;
+  align-items: baseline;
+  padding: 0.3rem 0;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+/* Day and month only (the Съдържание list, under its year headings): a
+   narrower date column. */
+.pg-events-no-year .pg-event {
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+}
+
+.pg-event-date {
+  color: var(--pg-ink-2);
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.pg-event-title {
+  overflow: hidden;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-decoration: none;
+
+  /* The colour of its line on the chart (`--pg-dot`, set by the template). */
+  &::before {
+    content: '';
+    display: inline-block;
+    width: 0.5rem;
+    height: 0.5rem;
+    margin-right: 0.5rem;
+    border-radius: 50%;
+    background: var(--pg-dot, #d97706);
+    vertical-align: 0.1em;
+  }
+
+  &:hover {
+    color: var(--pg-accent);
+  }
+}
+
+/* A phone has no room for the date beside a long title: the whole title wraps. */
+@media (max-width: 34rem) {
+  .pg-event {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.1rem 0.75rem;
+  }
+
+  .pg-event-title {
+    white-space: normal;
+  }
+}
+
+/* ───── Person ───── */
+
+.pg-person {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  margin-bottom: 1rem;
+}
+
+.pg-portrait {
+  flex: none;
+  width: 7rem;
+  height: 7rem;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center 20%;
+  background: #f1f5f9;
+}
+
+/* The photo links to where it came from. */
+.pg-portrait-link {
+  flex: none;
+  display: block;
+  border-radius: 50%;
+  transition: opacity 0.15s;
+
+  &:hover {
+    opacity: 0.85;
+  }
+}
+
+.pg-portrait--initials {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #e2e8f0;
+  color: var(--pg-ink-2, #475569);
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+.pg-tenures {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pg-tenure {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.1rem 1rem;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.pg-tenure-office {
+  font-weight: 600;
+}
+
+.pg-tenure-dates {
+  grid-column: 1;
+  color: var(--pg-ink-2);
+  font-size: 0.9rem;
+}
+
+.pg-tenure-duration {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  color: var(--pg-ink-3);
+  font-size: 0.85rem;
+  text-align: right;
+}
+
+/* ───── Person list ───── */
+
+.pg-people-grid {
+  --pg-grid-gap: 0.5rem;
+
+  display: grid;
+  /* At most four columns: past that the extra width widens the columns. */
+  grid-template-columns: repeat(auto-fill, minmax(max(15rem, calc((100% - 3 * var(--pg-grid-gap)) / 4)), 1fr));
+  gap: 0.35rem var(--pg-grid-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pg-person-card {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.35rem 0.4rem;
+  border-radius: 0.6rem;
+  text-decoration: none;
+
+  &:hover {
+    background: #f8fafc;
+
+    .pg-person-card-name {
+      color: var(--pg-accent);
+    }
+  }
+}
+
+.pg-person-card-photo {
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center 20%;
+  font-size: 0.9rem;
+}
+
+.pg-person-card-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.pg-person-card-name {
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+/* The office under the name: a step below it in size and weight, but in the
+   page's second ink rather than the faint third, so it reads at a glance. */
+.pg-person-card-role {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--pg-ink-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pg-links {
+  padding-left: 1.2rem;
+  line-height: 1.9;
+
+  a {
+    color: var(--pg-accent);
+  }
+}

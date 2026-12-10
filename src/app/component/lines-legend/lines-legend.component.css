@@ -1,0 +1,225 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  font-family: 'Sofia Sans', sans-serif;
+  color: var(--ink);
+}
+
+/* Beside the chart, in the column it leaves free on its right, from the top
+   of the chart to its foot: the list scrolls inside that height. `width` is
+   bound from the page, which measures the longest name and adds this padding,
+   the row's, the mark and its gap (`LEGEND_CHROME_PX` in chart.ts). */
+:host(:not(.is-narrow)) {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  z-index: 3;
+  padding: 0 1rem 0.5rem 0.25rem;
+}
+
+:host(.is-narrow) {
+  padding: 0.25rem 1rem 0;
+}
+
+.legend-list {
+  list-style: none;
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+:host(.is-narrow) .legend-list {
+  overflow: visible;
+}
+
+.legend-group + .legend-group {
+  margin-top: 0.25rem;
+  padding-top: 0.25rem;
+  border-top: 1px solid var(--border);
+}
+
+/* The first heading and the clear button at its right end. */
+.group-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* A small ghost icon, the size of the heading's type: it belongs to the
+   heading's row and does not compete with it. */
+.legend-clear {
+  appearance: none;
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-left: auto;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-4);
+  cursor: pointer;
+  transition:
+    color 140ms ease,
+    background-color 140ms ease;
+}
+
+.legend-clear:hover:not(:disabled) {
+  color: var(--ink);
+  background: var(--surface-3);
+}
+
+/* Nothing left on: dimmed, not removed, so the heading keeps its place. */
+.legend-clear:disabled {
+  color: var(--ink-6);
+  opacity: 0.6;
+  cursor: default;
+}
+
+.legend-clear:focus-visible {
+  outline: none;
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+
+/* Its name, shown at once on hover or focus, under the button and kept inside
+   the column's right edge. */
+.legend-clear:not(:disabled)[data-tip]:is(:hover, :focus-visible)::after {
+  content: attr(data-tip);
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 20;
+  width: max-content;
+  padding: 0.35rem 0.55rem;
+  border: 1px solid color-mix(in srgb, var(--ink-4) 40%, transparent);
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.12);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.4;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Bold and a size up from the rows: a heading over them, not one more row.
+   Measured in this type (`LEGEND_GROUP_FONT` in lines-legend.ts). It starts
+   where the rows' marks do, at the rows' own padding, not indented to their
+   names: a long heading would leave a gap at its left. */
+.group-name {
+  margin: 0;
+  padding: 0.3rem 0.4rem 0.15rem;
+  font-size: 15.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.legend-rows {
+  list-style: none;
+  margin: 1px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+:host(.is-narrow) .legend-rows {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 1px 0.25rem;
+}
+
+.legend-row {
+  appearance: none;
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  column-gap: 0.5rem;
+  align-items: center;
+  width: 100%;
+  padding: 0.3rem 0.4rem;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+
+:host(.is-narrow) .legend-row {
+  width: auto;
+}
+
+.legend-row:hover {
+  background: var(--surface-3);
+}
+
+.legend-row:focus-visible {
+  outline: none;
+  background: var(--surface-3);
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+
+/* Tailwind's preflight makes every svg a block; that is what the grid wants. */
+.legend-mark {
+  display: block;
+  color: var(--mark);
+  transition: color 160ms ease;
+}
+
+.legend-mark line {
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.legend-mark circle {
+  fill: var(--surface);
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+/* One line each, whole: the column is measured to the longest name. */
+.legend-name {
+  font-size: 14.5px;
+  line-height: 1.3;
+  color: var(--ink-2);
+  white-space: nowrap;
+  transition: color 160ms ease;
+}
+
+/* A row switched off keeps its place but steps back: a broken grey line and
+   mid-grey text, still readable, since these rows are what a reader picks from. */
+.legend-row.is-off .legend-mark {
+  color: var(--ink-5);
+}
+
+.legend-row.is-off .legend-mark line {
+  stroke-dasharray: 2 3.5;
+}
+
+.legend-row.is-off .legend-name {
+  color: var(--ink-4);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .legend-clear,
+  .legend-row,
+  .legend-mark,
+  .legend-name {
+    transition: none;
+  }
+}

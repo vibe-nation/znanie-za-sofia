@@ -1,0 +1,27 @@
+@if (options(); as opts) {
+  <section class="cases" aria-label="Делата по аферата „Топлофикация София“">
+    <header class="cases-head">
+      <p class="cases-sub">
+        Кой от ръководството на „Топлофикация София“ е обвинен по аферата от 2006 г.: кога е на поста, кога е разследван и
+        съден, кога е в ареста и в затвора. Натиснете отсечка за източниците.
+      </p>
+    </header>
+
+    <!-- What each colour is a stretch of. Not buttons: the chart is small
+         enough to read whole. -->
+    <ul class="cases-legend" aria-label="Легенда">
+      @for (phase of phases(); track phase.id) {
+        <li class="cases-legend-item">
+          <span class="cases-legend-swatch" [style.background]="phase.color" aria-hidden="true"></span>
+          {{ phase.name }}
+        </li>
+      }
+      <li class="cases-legend-item cases-legend-item--note">
+        <span class="cases-legend-mark" aria-hidden="true">{{ UNKNOWN_END_TEXT }}</span>
+        краят не е намерен
+      </li>
+    </ul>
+
+    <div class="cases-canvas" echarts [options]="opts" [style.height.px]="height()" (chartClick)="onChartClick($event)"></div>
+  </section>
+}

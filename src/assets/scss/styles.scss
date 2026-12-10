@@ -1,0 +1,2548 @@
+@use 'typography';
+
+:root {
+  /* modern monochrome palette — white × grey × ink */
+  --surface: #ffffff;
+  --surface-2: #fafafa;
+  --surface-3: #f4f5f7;
+  --surface-hover: #f9fafb;
+  --border: #e5e7eb;
+  --border-soft: #eef0f2;
+  --border-hair: #f3f4f6;
+  --ink: #0f1115;
+  --ink-2: #1f2937;
+  --ink-3: #4b5563;
+  --ink-4: #6b7280;
+  --ink-5: #9ca3af;
+  --ink-6: #b9bfc6;
+  /* The name searches — the header's, the institutions panel's and the
+     people page's (pages.scss) — one pill in one set of colours. The rim
+     holds 3:1 against white, so the field reads as a field before it is
+     touched; it darkens on hover and turns ink on focus. */
+  --search-rim: #8a919b;
+  --search-rim-hover: #4b5563;
+  --search-ring: rgba(15, 17, 21, 0.12);
+  /* The institutions a picked office-holder sat in (the side panel). */
+  --role-related: #e8590c;
+  --shadow-sm: 0 1px 2px rgba(15, 17, 21, 0.04);
+  --shadow-md: 0 4px 14px -6px rgba(15, 17, 21, 0.12), 0 1px 2px rgba(15, 17, 21, 0.04);
+}
+
+html,
+body {
+  background-color: var(--surface);
+  color: var(--ink);
+  overflow-x: clip;
+}
+
+* {
+  font-family: 'Sofia Sans';
+}
+
+table tr:last-child {
+  border-bottom-width: 0;
+}
+
+table tr:last-child td {
+  border-bottom-width: 0;
+}
+
+.markdown {
+  p {
+    margin: 0;
+  }
+
+  ol {
+    margin-top: 0.5em;
+    margin-bottom: 0.5em;
+  }
+
+  li {
+    margin-bottom: 0.5em;
+  }
+}
+
+table.hover tr:hover td,
+table.hover tr.active td {
+  background-color: var(--color-hover-bg);
+  cursor: pointer;
+}
+
+.link:hover {
+  color: var(--color-link-blue) !important;
+}
+
+@mixin glow($duration) {
+  background: linear-gradient(to right, #310071 0%, #750dff 50%, #310071 100%);
+  background-size: auto auto;
+  background-clip: border-box;
+  background-size: 200% auto;
+  background-clip: text;
+  text-fill-color: transparent;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: textclip $duration linear infinite;
+}
+
+.glow-1 {
+  @include glow(3.3s);
+}
+
+.glow-2 {
+  @include glow(3s);
+}
+
+.glow-3 {
+  @include glow(3.6s);
+}
+.glow-4 {
+  @include glow(3.9s);
+}
+
+@keyframes textclip {
+  to {
+    background-position: 200% center;
+  }
+}
+
+a {
+  text-decoration: none;
+}
+
+/* ───── GITHUB CORNER ─────────────────────────────────────────────── */
+.github-corner {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 30;
+  line-height: 0;
+  color: #ffffff;
+  clip-path: polygon(100% 0, 100% 100%, 0 0);
+
+  svg {
+    display: block;
+    fill: var(--ink);
+    color: #ffffff;
+    border: 0;
+  }
+
+  &:hover .octo-arm {
+    animation: octocat-wave 560ms ease-in-out;
+  }
+}
+
+@keyframes octocat-wave {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  20%,
+  60% {
+    transform: rotate(-25deg);
+  }
+  40%,
+  80% {
+    transform: rotate(10deg);
+  }
+}
+
+@media (max-width: 500px) {
+  .github-corner svg {
+    width: 56px;
+    height: 56px;
+  }
+
+  .github-corner:hover .octo-arm {
+    animation: none;
+  }
+
+  .github-corner .octo-arm {
+    animation: octocat-wave 560ms ease-in-out;
+  }
+}
+
+/* Shared page column — the measure every full-bleed band aligns its contents
+   to, so the header row and the stage toolbar under it read as one column.
+   The asymmetric right inset clears the fixed GitHub corner ribbon; it is part
+   of the column so that rows below the ribbon still line up with the header
+   rather than running past it. Vertical padding is left to each caller.
+
+   A mixin rather than a placeholder on purpose: `@extend` would hoist callers
+   up to this rule's position in the sheet, where a later same-specificity
+   `padding` shorthand silently wins and zeroes the inline
+   padding. `@include` emits the declarations at the call site instead. */
+@mixin page-container {
+  width: 100%;
+  max-width: 1400px;
+  margin-inline: auto;
+  padding-inline: clamp(1.25rem, 3vw, 2.25rem) clamp(5rem, 7vw, 6rem);
+}
+
+/* ───── SITE HEADER ───────────────────────────────────────────────── */
+.site-header {
+  position: relative;
+  z-index: 20;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.site-header-inner {
+  @include page-container;
+  /* the query container for how the header gives way — see
+     `@container site-header` */
+  container: site-header / inline-size;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  /* 0.6rem around the 40px mark keeps the header as tall as it was with a
+     30px mark and 0.9rem. */
+  padding-block: 0.6rem;
+}
+
+.site-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.site-brand-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink);
+}
+
+.site-brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1;
+}
+
+.site-brand-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  color: var(--ink);
+}
+
+/* The page's own controls in the header — the index page puts the chart's
+   view controls here, at the right edge. */
+.site-header-tools {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+/* On a phone the header is two rows: the brand, then the page's controls
+   across the width.
+
+   The column's right inset is sized for the 72px ribbon; the phone's is 56px,
+   so the header keeps only what clears that — 12vw, never under 3.25rem. */
+@media (max-width: 640px) {
+  .site-header-inner {
+    --phone-ribbon-inset: clamp(3.25rem, 12vw, 5rem);
+    flex-wrap: wrap;
+    gap: 0.6rem 0.75rem;
+    padding-inline: 1.25rem var(--phone-ribbon-inset);
+  }
+
+  .site-header-tools {
+    flex: 1 1 100%;
+  }
+}
+
+.pointer {
+  cursor: pointer;
+}
+
+pre {
+  white-space: pre-wrap;
+}
+
+/* One width for the two reading surfaces — the detail card, which overlays
+   the page, and the docked chronicle column — so they match. 580 rather than
+   520: the card's date range plus its full duration is the widest thing it
+   carries, and at 520 it only stayed on one line with the type shrunk to
+   0.9rem. The extra 60px buys back a readable size — see the sizing note on
+   .dcb-meta-dur. `min()` keeps it off the edge of a narrow window, where the
+   card would otherwise cover the whole viewport. */
+:root {
+  --reading-panel-w: min(92vw, 580px);
+}
+
+/* Its width is the reading panels' one, unless the page sets it on the panel
+   itself to the legend's column. */
+.detail-panel {
+  position: fixed;
+  right: 0;
+  top: 0;
+  width: 0;
+  height: 100vh;
+  z-index: 200;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: white;
+  border-left: 1px solid #e2e8f0;
+  box-shadow: -8px 0 24px rgba(0, 0, 0, 0.06);
+  transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+
+  &.open {
+    width: var(--reading-panel-w);
+  }
+}
+
+.detail-panel-eyebrow {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #64748b;
+  line-height: 1.2;
+}
+
+.detail-panel-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 1.25rem 0 2.5rem;
+}
+
+/* The ✕ floats over this bar's right end, where `.side-panel-bar` would put it. */
+.detail-panel-chronicle {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-left: -0.45rem;
+  padding: 0.15rem 0.45rem;
+  border: 1px solid transparent;
+  border-radius: 0.4rem;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    color 0.15s,
+    background-color 0.15s,
+    border-color 0.15s;
+
+  &:hover {
+    color: #0f172a;
+    background-color: #f1f5f9;
+    border-color: #e2e8f0;
+  }
+}
+
+/* The office eyebrow of a card with no head of its own, sitting directly in the
+   body now that the panel has no header bar. The right padding keeps it clear
+   of the two floating buttons. */
+.detail-panel-body > .detail-panel-eyebrow {
+  display: block;
+  padding: 0.35rem 5.5rem 0 1rem;
+}
+
+/* One look for the small square panel buttons: the ✕ of either side panel. */
+.side-panel-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  padding: 0;
+  border-radius: 0.4rem;
+  color: #94a3b8;
+  cursor: pointer;
+  font-size: 0.95rem;
+  line-height: 1;
+  /* Every panel's ✕ is the same square — the detail panel's, the
+     chronicle's and the institutions filter's — outlined only on hover. */
+  background: transparent;
+  border: 1px solid transparent;
+  transition:
+    color 0.15s,
+    background-color 0.15s,
+    border-color 0.15s;
+  flex-shrink: 0;
+
+  &:hover {
+    color: #0f172a;
+    background-color: #f1f5f9;
+    border-color: #e2e8f0;
+  }
+}
+
+/* The detail panel's ✕: no header row to live in, so it floats pinned to the
+   panel's corner, above the scrolling body. The translucent backdrop keeps it
+   legible when content scrolls beneath. */
+.side-panel-close--floating {
+  position: absolute;
+  /* Where `.side-panel-bar` centres its ✕ — the bar's 2.6rem height and
+     0.55rem right padding — so the detail panel opening over the chronicle
+     leaves the ✕ where it was. */
+  top: calc((2.6rem - 1.9rem) / 2);
+  right: 0.55rem;
+  z-index: 10;
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(4px);
+}
+
+/* One bar for both side panels — the institutions filter and the chronicle:
+   the title, whatever controls the panel has, and the ✕ on a single row, so
+   the list below gets every other pixel of the panel's height. */
+.side-panel-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+  min-height: 2.6rem;
+  padding: 0.3rem 0.55rem 0.3rem 0.95rem;
+  border-bottom: 1px solid var(--border-soft);
+  background: var(--surface);
+}
+
+/* Sentence case, not the detail card's uppercase eyebrow: nothing in the bar
+   is capped, so the title sits at the shortcuts' weight one step larger. It
+   takes the slack, which is what keeps the controls at the far end. */
+.side-panel-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.005em;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Institutions filter — mirrors .detail-panel on the opposite edge, so both
+   can be open at once. Opened by clicking a row label on the roles grid;
+   there is no trigger button. */
+.roles-panel {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 100vh;
+  z-index: 200;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: white;
+  border-right: 1px solid #e2e8f0;
+  box-shadow: 8px 0 24px rgba(0, 0, 0, 0.06);
+  transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+
+  &.open {
+    width: 380px;
+  }
+}
+
+/* The list is the panel's flex remainder and its only scrolling region — no
+   height cap, so a tall window shows every institution without a scrollbar. */
+.roles-panel-list {
+  list-style: none;
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0.3rem 0.45rem 0.9rem;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+
+  li {
+    margin: 0;
+  }
+}
+
+/* Taxonomy heading — the panel echo of the `\x01` header rows on the chart's
+   roles axis: the same blue and weight, in sentence case like the rest of the
+   panel. Keep the colour in step with the `rich.tag` style in
+   services/chart/chart.ts. */
+.roles-panel-section {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface);
+  padding: 0.75rem 0.5rem 0.25rem;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.005em;
+  color: #2563eb;
+  line-height: 1.2;
+}
+
+/* Task 4 wraps each header in its own `.roles-panel-group` `<li>`, so
+   `.roles-panel-section:first-child` would match every header (each is the
+   first child of its own wrapper). Re-scope the reduced top padding to only
+   the first rendered group. */
+.roles-panel-group:first-child .roles-panel-section {
+  padding-top: 0.25rem;
+}
+
+/* The institutions panel's name search: the header's field, full width under
+   the bar and a size up, as it is the panel's lead control. Its hits replace
+   the list below while it has text. */
+.roles-person-search {
+  flex-shrink: 0;
+  padding: 0.65rem 0.75rem 0.7rem;
+  border-bottom: 1px solid var(--border-soft);
+
+  .person-search-field {
+    --glyph: 18px;
+    min-height: 2.5rem;
+    padding-left: 0.95rem;
+  }
+
+  .person-search-input {
+    width: auto;
+    font-size: 15.5px;
+  }
+
+  .person-search-count.is-miss {
+    color: #b91c1c;
+    background: rgba(185, 28, 28, 0.09);
+  }
+}
+
+/* The picked office-holders under the panel's field, wrapping as the panel
+   is narrow; a touch lower than a token's own height. */
+.roles-person-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-top: 0.5rem;
+
+  .person-token {
+    height: 2rem;
+    max-width: 100%;
+  }
+
+  .person-token-avatar {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+}
+
+.roles-panel-list.is-hidden {
+  display: none;
+}
+
+.roles-person-results {
+  list-style: none;
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0.3rem 0.45rem 0.9rem;
+  overflow-y: auto;
+
+  /* The divider keeps its own margin, the room around the rule. */
+  li:not(.person-suggestions-divider) {
+    margin: 0;
+  }
+}
+
+.roles-person-suggestion {
+  align-items: flex-start;
+
+  .person-suggestion-check,
+  .person-suggestion-avatar,
+  .person-suggestion-count {
+    margin-top: 0.1rem;
+  }
+}
+
+.roles-person-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* The offices under an office-holder's name: smaller and lighter than the
+   name, but dark enough to scan the list by. */
+.roles-person-institutions {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--ink-3);
+}
+
+.roles-person-empty {
+  padding: 0.6rem 0.5rem;
+  font-size: 13px;
+  color: var(--ink-4);
+}
+
+.roles-panel-hint {
+  flex-shrink: 0;
+  margin: 0;
+  padding: 0.6rem 0.95rem 0.8rem;
+  border-top: 1px solid var(--border-soft);
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ink-4);
+}
+
+body {
+  transition:
+    margin-right 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+    margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* The chronicle and the person column are fixed overlays that push the page
+   left by their width, so the chart narrows rather than disappearing under
+   them. The push is desktop-only: on a phone the chronicle is a section below
+   the chart, whatever its `open` state remembers. The detail card does not
+   push: it lies over the page, and on a wide chart over the
+   lines' legend only (`detailPanelPx`), so the chart keeps its size. */
+@media (min-width: 769px) {
+  body:has(.chronicle-panel.open),
+  body:has(.person-panel.open) {
+    margin-right: var(--reading-panel-w);
+  }
+}
+
+body:has(.roles-panel.open) {
+  margin-left: 380px;
+}
+
+/* The panel must always push rather than overlay: it sits on the same edge as
+   the row labels that open it, so an overlay would cover the very labels the
+   user is working with. On narrow screens it gives back width instead. */
+@media (max-width: 1100px) {
+  .roles-panel.open {
+    width: min(66vw, 300px);
+  }
+
+  body:has(.roles-panel.open) {
+    margin-left: min(66vw, 300px);
+  }
+}
+
+.enter-animation {
+  animation: slide-fade 1s;
+}
+
+@keyframes slide-fade {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ─── Chronicle register (index page) ─────────────────────────────────
+   Each entry is one line of a register read left to right: when it happened,
+   what was published — the headline; the outlet and the copies wait in the
+   card the row opens — and who it is about. The year sits in a spine on the
+   far left instead of a band of its own; a single hairline holds the
+   attribution column apart from the record. */
+.chronicle {
+  --chron-spine: 3.6rem;
+  --chron-date: 2.9rem;
+  --chron-persons: 9.5rem;
+  --chron-gap: 1.1rem;
+
+  --chron-ink: #0f172a;
+  --chron-ink-2: #475569;
+  --chron-ink-3: #94a3b8;
+  --chron-ink-4: #cbd5e1;
+  --chron-rule: #eef1f5;
+  --chron-rule-2: #e2e8f0;
+  --chron-bg-hover: #fafafb;
+  --chron-accent: #0b5fff;
+  --chron-flag: #d10000;
+  color: var(--chron-ink);
+
+  font-feature-settings:
+    'tnum' 1,
+    'lnum' 1,
+    'ss01' 1;
+}
+
+.chronicle-year-group {
+  display: grid;
+  grid-template-columns: var(--chron-spine) minmax(0, 1fr);
+  column-gap: var(--chron-gap);
+  padding: 0.5rem 0 0.4rem;
+
+  & + & {
+    border-top: 1px solid var(--chron-rule-2);
+  }
+}
+
+/* Sits at the head of its own group rather than on a band of its own, which
+   is what buys back a row's worth of height per year. */
+.chronicle-year {
+  align-self: start;
+  padding-top: 0.3rem;
+}
+
+.chronicle-year-label {
+  display: block;
+  font-size: 21px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  color: var(--chron-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.chronicle-rows {
+  min-width: 0;
+}
+
+.chronicle-row {
+  display: grid;
+  grid-template-columns: var(--chron-date) minmax(0, 1fr) var(--chron-persons);
+  column-gap: var(--chron-gap);
+  align-items: baseline;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid var(--chron-rule);
+  position: relative;
+  transition: background-color 160ms ease;
+
+  &:last-child {
+    border-bottom: none;
+  }
+
+  /* hover accent, parked in the gutter between the year spine and the rows */
+  &::before {
+    content: '';
+    position: absolute;
+    left: calc(var(--chron-gap) / -2 - 1px);
+    top: 0.2rem;
+    bottom: 0.2rem;
+    width: 2px;
+    background: var(--chron-accent);
+    transform: scaleY(0);
+    transform-origin: center;
+    transition: transform 240ms cubic-bezier(0.22, 0.61, 0.36, 1);
+  }
+
+  /* the attribution rule — record on one side, people on the other */
+  &::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: calc(var(--chron-persons) + var(--chron-gap) / 2);
+    width: 1px;
+    background: var(--chron-rule);
+  }
+
+  /* The whole row is a target: the date button's hit area is stretched over
+     it (see .chronicle-cell-date), so a click anywhere off a link selects the
+     event on the chart. */
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--chron-bg-hover);
+
+    &::before {
+      transform: scaleY(1);
+    }
+  }
+
+  /* The event open on the chart: the hover accent stays up, so the reader can
+     find the row again after scrolling. */
+  &.is-selected {
+    background-color: var(--chron-bg-hover);
+
+    &::before {
+      transform: scaleY(1);
+    }
+
+    .chronicle-cell-date {
+      color: var(--chron-accent);
+    }
+  }
+
+  /* An event drawn in the `alert` style carries a small badge in the list. */
+  &.is-flagged .chronicle-title-text::before {
+    content: 'Важно';
+    display: inline-block;
+    margin-right: 0.5rem;
+    padding: 1px 5px 0;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--chron-flag);
+    border: 1px solid currentColor;
+    border-radius: 2px;
+    vertical-align: 1px;
+  }
+}
+
+/* The day, and the row's one button. Set as plain text — no border, no fill —
+   so the register keeps reading as a register; a keyboard reaches the event
+   through it, and a pointer through any point of the row, because its hit
+   area is stretched over the row by the pseudo-element below. */
+.chronicle-cell-date {
+  appearance: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--chron-ink-3);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transition: color 140ms ease;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  &:hover {
+    color: var(--chron-accent);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--chron-accent);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+}
+
+/* The headline alone: the outlet and the copies are in the card the row opens. */
+.chronicle-cell-record {
+  min-width: 0;
+  line-height: 1.45;
+}
+
+/* The headline is part of the row's target, not a link of its own: hovering
+   the row colours it, so the row's action reads off the line the eye is on. */
+.chronicle-title-text {
+  /* Above the date button's stretched hit area, so it gets the hover that
+     shows its event line's card. */
+  position: relative;
+  z-index: 1;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--chron-ink);
+  letter-spacing: -0.005em;
+  text-decoration: none;
+  transition: color 180ms ease;
+
+  .chronicle-row:hover & {
+    color: var(--chron-accent);
+  }
+}
+
+/* A row's way to its card: an eye after the headline, quiet until the row is
+   hovered or selected. Above the date button's stretched hit area, so a click
+   here opens the card rather than only selecting the row. The negative margins
+   keep its 24px target out of the line box, so it does not make the row taller. */
+.chronicle-open-card {
+  appearance: none;
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: -0.25rem 0 -0.25rem 0.35rem;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 50%;
+  color: var(--chron-ink-3);
+  vertical-align: middle;
+  cursor: pointer;
+  transition:
+    color 140ms ease,
+    background-color 140ms ease;
+
+  .chronicle-row:hover &,
+  .chronicle-row.is-selected & {
+    color: var(--chron-accent);
+  }
+
+  &:hover,
+  .chronicle-row:hover &:hover {
+    color: var(--surface);
+    background: var(--chron-accent);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--chron-accent);
+    outline-offset: 1px;
+  }
+}
+
+/* Who it is about, as the same pills the card and the chart tooltip print —
+   portrait, full name, age on the day — so a person looks the same wherever
+   the page names them. */
+.chronicle-cell-persons {
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.35rem;
+}
+
+@media (max-width: 900px) {
+  .chronicle {
+    --chron-persons: 7.5rem;
+    --chron-gap: 0.85rem;
+  }
+}
+
+/* The narrow chronicle: the three columns stop paying for themselves, so the
+   record takes the full width and date and people share a meta line under
+   it, and the year leaves its spine for a band above its rows — at this
+   width a column that holds four digits costs the rows more than the digits
+   are worth. Two readers — viewports under 768px, and the docked chronicle
+   column at any width. */
+@mixin chronicle-stacked {
+  .chronicle {
+    --chron-gap: 0.75rem;
+    /* Room for „29 авг“ at the register's 14px without touching the record. */
+    --chron-date: 3.2rem;
+  }
+
+  .chronicle-year-group {
+    display: block;
+    padding: 0.2rem 0 0.45rem;
+  }
+
+  .chronicle-year {
+    padding: 0.6rem 0 0.35rem;
+  }
+
+  .chronicle-year-label {
+    font-size: 17px;
+  }
+
+  /* The day stands in a gutter on the left, right-aligned against the record
+     so the dates line up down the column, and on the baseline of the
+     headline's first line — by baseline, not by top, because the record's
+     line box is struck at the page's type size while the headline is set
+     smaller; the people sit under the headline on the same left edge. A
+     register read down the gutter, with everything about one entry on one
+     edge. */
+  .chronicle-row {
+    grid-template-columns: var(--chron-date) minmax(0, 1fr);
+    grid-template-areas:
+      'date record'
+      '.    persons';
+    column-gap: 0.7rem;
+    row-gap: 0.25rem;
+    align-items: baseline;
+    padding: 0.3rem 0;
+
+    &::after {
+      display: none;
+    }
+  }
+
+  .chronicle-cell-record {
+    grid-area: record;
+  }
+
+  .chronicle-cell-date {
+    grid-area: date;
+    text-align: right;
+  }
+
+  .chronicle-cell-persons {
+    grid-area: persons;
+    gap: 0.3rem 0.35rem;
+  }
+
+  .chronicle-title-text {
+    font-size: 15px;
+  }
+}
+
+@media (max-width: 768px) {
+  @include chronicle-stacked;
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   APP LAYOUT — modern, clean, monochrome white/grey
+   ════════════════════════════════════════════════════════════════════ */
+
+/* The index page is as tall as its parts: the header, the toolbar and a chart
+   of a fixed share of the viewport (`.dossier-canvas`). The chronicle is a
+   fixed panel, so it needs no height from here. The site footer follows below
+   in normal flow. */
+.index-shell {
+  display: flex;
+  flex-direction: column;
+}
+
+.index-shell > .dossier {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: stretch;
+}
+
+.dossier {
+  color: var(--ink);
+  font-feature-settings:
+    'tnum' 1,
+    'lnum' 1;
+}
+
+.dossier-chronicle {
+  max-width: 1280px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* ───── CHART STAGE ───────────────────────────────────────────────── */
+/* The stage is the shell's flexible column: whatever height the header
+   leaves, it takes, and passes down through the frame to the canvas. It used
+   to be sticky with the chronicle scrolling beneath; now nothing scrolls
+   beneath it — the chronicle has its own column. */
+.dossier-stage {
+  position: relative;
+  z-index: 10;
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.dossier-stage-frame {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border: none;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+/* The chart's title, over the canvas: centred and in ink, at the size of the
+   governance band's headings above it, a step bolder, as it names the whole
+   chart and not one of its parts. */
+.dossier-title {
+  margin: 0;
+  padding: 0.75rem 1.375rem 0.25rem;
+  text-align: center;
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+/* The field a name is typed into in the institutions panel — the
+   same pill as the people page's (`.pg-search` in pages.scss): white, a rim
+   that holds its own against the page (`--search-rim`), the magnifier in
+   ink; the rim darkens on hover and turns ink under a soft ring on focus.
+   As tall as the view controls' pills. */
+.person-search-field {
+  --glyph: 17px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.25rem;
+  padding: 0.15rem 0.35rem 0.15rem 0.85rem;
+  background: var(--surface);
+  border: 1px solid var(--search-rim);
+  border-radius: 999px;
+  color: var(--ink-2);
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease;
+
+  &:hover {
+    border-color: var(--search-rim-hover);
+  }
+
+  &:focus-within {
+    border-color: var(--ink);
+    box-shadow: 0 0 0 3px var(--search-ring);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+/* A miss („няма“ in the count): the rim and the magnifier turn red, so the
+   field says what the list cannot. */
+.person-search-field:has(.person-search-count.is-miss) {
+  border-color: #eba3a3;
+  color: #b91c1c;
+
+  &:focus-within {
+    border-color: #b91c1c;
+    box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.1);
+  }
+}
+
+/* The magnifier, its stroke a touch heavier than the drawing's so it holds
+   its own against the tray. */
+.person-search-icon {
+  flex: none;
+  width: var(--glyph);
+  height: var(--glyph);
+
+  circle,
+  path {
+    stroke-width: 1.7;
+  }
+}
+
+.person-suggestion {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.3rem 0.45rem;
+  border: 0;
+  border-radius: 0.6rem;
+  background: transparent;
+  font-family: inherit;
+  font-size: 14.5px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: left;
+  color: var(--ink-2);
+  cursor: pointer;
+
+  /* Hover and keyboard share one state — the arrow keys move the same
+     highlight the pointer does, so there is never a second, competing cursor. */
+  /* The field's own tray grey, so the highlighted row reads as the one the
+     field will take. */
+  &.is-active {
+    background: #f2f3f5;
+    color: var(--ink);
+  }
+
+  &.is-picked {
+    color: var(--ink);
+    font-weight: 600;
+  }
+}
+
+.person-suggestion-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 0.95rem;
+  height: 0.95rem;
+  border: 1px solid var(--border);
+  border-radius: 0.3rem;
+  color: transparent;
+
+  .person-suggestion.is-picked & {
+    color: #ffffff;
+    background: var(--ink);
+    border-color: var(--ink);
+  }
+}
+
+.person-suggestion-avatar {
+  flex: none;
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--surface-2);
+}
+
+.person-suggestion-avatar--initials {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9.5px;
+  font-weight: 600;
+  color: var(--ink-4);
+}
+
+/* Names, titles and subtitles wrap rather than truncate: the list is where
+   the reader tells two similar headlines apart, and an ellipsis hides exactly
+   the words that differ. */
+.person-suggestion-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 15.5px;
+  overflow-wrap: anywhere;
+}
+
+.person-suggestion-count {
+  flex: none;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-4);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The list's head: „Последни търсения“ over the recent picks, with the word
+   that forgets them at its far end. Quiet, in the count's grey: it names the
+   rows, it is not one. The rest of the list follows past a rule. */
+.person-suggestions-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.45rem 0.55rem 0.3rem;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--ink-4);
+}
+
+/* Grey enough to read as the end of the recents against the white list —
+   a hairline in the rows' own border tint vanished. */
+.person-suggestions-divider {
+  margin: 0.45rem 0.55rem 0.5rem;
+  border-top: 1px solid var(--ink-6);
+}
+
+.person-suggestions-head-clear {
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-4);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--ink);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+}
+
+.person-suggestions-more {
+  padding: 0.45rem 0.55rem;
+  font-size: 13.5px;
+  color: var(--ink-4);
+}
+
+/* A token — a person picked, under the institutions panel's search — is a
+   span holding two buttons: `.person-token-body` opens it on the chart,
+   `.person-token-remove` drops it. The pill inverts as a whole on hover; the
+   ✕ gets its own ring on top so it reads as a second control. */
+.person-token {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex: 0 1 auto;
+  min-width: 0;
+  height: 2.25rem;
+  padding: 0 0.6rem 0 0.2rem;
+  background: var(--surface);
+  border: 1px solid var(--ink);
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--ink);
+  white-space: nowrap;
+  transition:
+    color 180ms ease,
+    background-color 180ms ease;
+
+  &:hover {
+    color: #ffffff;
+    background: var(--ink);
+  }
+}
+
+.person-token-body {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+}
+
+.person-token-avatar {
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--surface-2);
+}
+
+.person-token-avatar--initials {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-4);
+}
+
+.person-token-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.person-token-remove {
+  flex: none;
+  font-size: 10.5px;
+  opacity: 0.6;
+}
+
+/* The ✕ is a real button: reset to the plain glyph's look, with a hit area
+   grown into the pill's padding so it stays easy to catch, and a ring on
+   hover — the pill is already inverted by then, so the ring is a lighter disc. */
+button.person-token-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  margin: 0 -0.35rem 0 -0.1rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  font: inherit;
+  font-size: 10.5px;
+  color: inherit;
+  cursor: pointer;
+  transition:
+    opacity 180ms ease,
+    background-color 180ms ease;
+
+  &:hover {
+    opacity: 1;
+    background: rgba(255, 255, 255, 0.24);
+  }
+
+  &:focus-visible {
+    opacity: 1;
+    outline: 2px solid var(--ink);
+    outline-offset: 1px;
+  }
+}
+
+/* The text fills the field; squeezed, it keeps a few letters' worth and
+   cuts the rest with an ellipsis. */
+.person-search-input {
+  flex: 1 1 auto;
+  width: 3.5rem;
+  min-width: 3rem;
+  padding: 0;
+  text-overflow: ellipsis;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--ink);
+  letter-spacing: -0.005em;
+  /* The brand mark's red bar: the cursor stands in the text as an event's
+     line stands on the chart. */
+  caret-color: #ff2a2a;
+
+  &::placeholder {
+    font-weight: 500;
+    color: var(--ink-3);
+  }
+
+  &:focus {
+    outline: none;
+  }
+}
+
+/* The hits, on a chip of their own so the number reads apart from the name
+   typed before it. */
+.person-search-count {
+  flex: none;
+  display: inline-block;
+  height: 1.35rem;
+  padding: 0 0.5rem;
+  border-radius: 999px;
+  background: rgba(15, 17, 21, 0.07);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.35rem;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.person-search-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 1.4rem;
+  height: 1.4rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  /* A grey disc at rest, as on the people page, so the ✕ reads as a button
+     against the white field. */
+  background: rgba(15, 17, 21, 0.07);
+  font-size: 12px;
+  line-height: 1;
+  color: var(--ink-3);
+  cursor: pointer;
+  transition:
+    color 180ms ease,
+    background-color 180ms ease;
+
+  &:hover {
+    color: #ffffff;
+    background: var(--ink);
+  }
+}
+
+.dossier-canvas-wrap {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  margin: 0.5rem 0 1.5rem;
+}
+
+/* 78% of the viewport, whatever the header and toolbar take — the page
+   scrolls a little rather than the chart shrinking. The floor keeps a short
+   window from squeezing the rows past legibility. ngx-echarts' ResizeObserver
+   follows every change: the window, the chronicle column opening or closing. */
+.dossier-canvas {
+  flex: none;
+  height: 70vh;
+  min-height: 440px;
+  width: 100%;
+  position: relative;
+  z-index: 1;
+}
+
+/* Gutter around the ECharts y-axis slider. Sized to bracket the slider on
+   all four sides (slider lives at right:12, width:16; rail at right:0,
+   width:40 with matching top/bottom) so they move together regardless of
+   viewport height. */
+.dossier-scroll-rail {
+  position: absolute;
+  top: 4px;
+  /* chart.ts:XAXIS_LABELS_PX — the rail ends where the grid does. */
+  bottom: 20px;
+  right: 0;
+  width: 40px;
+  z-index: 2;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  padding-bottom: 6px;
+
+  /* hairline gutter divider on the plot-side edge */
+  &::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: var(--border);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: -2px;
+    border-radius: 4px;
+  }
+}
+
+.dossier-scroll-indicator {
+  pointer-events: none;
+  position: absolute;
+  right: 2px;
+  bottom: -18px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--ink-2, #1f2937);
+  background: var(--surface, #ffffff);
+  padding: 1px 4px;
+  border-radius: 3px;
+  white-space: nowrap;
+}
+
+/* ───── CHRONICLE OVERRIDES (modern monochrome) ───────────────────── */
+.dossier-chronicle {
+  padding: clamp(1rem, 1.5vw, 1.25rem) clamp(1.5rem, 4vw, 3rem) clamp(2.5rem, 4.5vw, 4rem);
+
+  .chronicle {
+    --chron-ink: var(--ink);
+    --chron-ink-2: var(--ink-3);
+    --chron-ink-3: var(--ink-4);
+    --chron-ink-4: var(--ink-6);
+    --chron-rule: var(--border-hair);
+    --chron-rule-2: var(--border);
+    --chron-bg-hover: var(--surface-hover);
+    --chron-accent: var(--ink);
+    /* --chron-flag keeps its red: the page's one accent, spent on the
+       flagged events and on the brand mark, and nowhere else */
+    margin: 0;
+  }
+}
+
+/* ───── CHRONICLE COLUMN ──────────────────────────────────────────
+   A fixed panel on the right edge, the full height of the window, exactly
+   as the detail card is — over the site header rather than under it — and
+   like the card it pushes the page left by its width (the body margin
+   above), so opening it narrows the chart and closing it hands the width
+   back. Closed, it collapses to nothing and leaves the tab order through
+   `visibility`, switched after the width transition on the way out and
+   before it on the way in. Its width is the detail card's, so the two
+   reading surfaces match; the shared value is capped against the viewport. */
+.chronicle-panel {
+  --chronicle-panel-w: var(--reading-panel-w);
+  position: fixed;
+  top: 0;
+  right: 0;
+  height: 100vh;
+  width: 0;
+  z-index: 190;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  visibility: hidden;
+  background: var(--surface);
+  transition:
+    width 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+    visibility 0s linear 0.3s;
+
+  &.open {
+    width: var(--chronicle-panel-w);
+    visibility: visible;
+    border-left: 1px solid var(--border);
+    box-shadow: -8px 0 24px rgba(0, 0, 0, 0.06);
+    transition:
+      width 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+      visibility 0s;
+  }
+
+  @include chronicle-stacked;
+
+  .dossier-chronicle {
+    max-width: none;
+    padding: 0.35rem 1.1rem 1.25rem;
+  }
+}
+
+/* The right edge holds one panel at a time (`showOnly`), and switching slides
+   the new one in over the old. The panel on its way out drops beneath and
+   keeps its width until the slide is done; shrinking it alongside would bare
+   the page's margin halfway through. Desktop only — on a phone the chronicle
+   is a section below the chart and the other two cover the screen anyway. */
+@media (min-width: 769px) {
+  .dossier:has(> .chronicle-panel.open, > .person-panel.open, > .detail-panel.open) > :is(.chronicle-panel, .person-panel, .detail-panel):not(.open) {
+    z-index: 180;
+    transition:
+      width 0s linear 0.3s,
+      visibility 0s linear 0.3s;
+  }
+}
+
+/* ───── PERSON COLUMN ─────────────────────────────────────────────
+   One person's events — their chip in the search opens them — in the
+   chronicle column's form and place: the same fixed panel on the right edge,
+   pushing the page by the same width, so it takes the chronicle's or the
+   card's place without moving the chart. On a phone it is not a section below
+   the chart as the chronicle is but the same overlay, the ✕ its way out. */
+.person-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  height: 100vh;
+  width: 0;
+  z-index: 195;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  visibility: hidden;
+  background: var(--surface);
+  transition:
+    width 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+    visibility 0s linear 0.3s;
+
+  &.open {
+    width: var(--reading-panel-w);
+    visibility: visible;
+    border-left: 1px solid var(--border);
+    box-shadow: -8px 0 24px rgba(0, 0, 0, 0.06);
+    transition:
+      width 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+      visibility 0s;
+  }
+
+  @include chronicle-stacked;
+
+  .dossier-chronicle {
+    max-width: none;
+    padding: 0.35rem 1.1rem 1.25rem;
+  }
+}
+
+/* The head: portrait, name at the chronicle title's size, the ✕. Head and body keep the open width while the column
+   animates, like the chronicle's. */
+.person-panel-header {
+  flex: none;
+  gap: 0.75rem;
+  width: var(--reading-panel-w);
+  padding-top: 0.55rem;
+  padding-bottom: 0.55rem;
+
+  .side-panel-title {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+  }
+}
+
+.person-panel-avatar {
+  flex: none;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center 30%;
+  background: var(--surface-2);
+  box-shadow: 0 0 0 1px rgba(15, 17, 21, 0.12);
+}
+
+.person-panel-avatar--initials {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--ink-4);
+}
+
+.person-panel-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: var(--reading-panel-w);
+  overflow-y: auto;
+}
+
+/* Header and body keep the open width while the column animates, so the text
+   is clipped by the moving edge rather than re-wrapped on every frame. */
+.chronicle-panel-header {
+  flex: none;
+  width: var(--chronicle-panel-w);
+
+  .side-panel-title {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+  }
+}
+
+.chronicle-panel-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: var(--chronicle-panel-w);
+  overflow-y: auto;
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   FILTER BAR — one language for the header's pills and counts
+   ════════════════════════════════════════════════════════════════════ */
+
+/* Shared pill primitive — rounded-full button with soft border and ink hover. */
+%filter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.8rem 0.4rem 0.9rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.15;
+  color: var(--ink-2);
+  letter-spacing: -0.005em;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    color 180ms ease,
+    border-color 180ms ease,
+    background-color 180ms ease,
+    box-shadow 180ms ease;
+
+  &:hover {
+    color: var(--ink);
+    border-color: var(--ink-5);
+    background: var(--surface-hover);
+    box-shadow: 0 1px 2px rgba(15, 17, 21, 0.04);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+}
+
+%filter-pill-active {
+  color: #ffffff;
+  background: var(--ink);
+  border-color: var(--ink);
+  box-shadow: 0 1px 2px rgba(15, 17, 21, 0.12);
+
+  &:hover {
+    color: #ffffff;
+    background: var(--ink-2);
+    border-color: var(--ink-2);
+  }
+}
+
+/* Shared count badge — slim inline pill used inside filter pills and panel items. */
+%filter-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.5rem;
+  height: 1.2rem;
+  padding: 0 0.4rem;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--ink-4);
+  background: var(--surface-3);
+  border: 1px solid var(--border-soft);
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+  transition:
+    color 180ms ease,
+    background-color 180ms ease,
+    border-color 180ms ease;
+}
+
+%filter-count-active {
+  color: rgba(255, 255, 255, 0.92);
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+/* ───── INSTITUTION FILTER CONTROLS ───────────────────────────────── */
+
+/* Prev/next event, first among the view controls in the header: a pill
+   split by a hairline drawn inside each button. */
+.event-nav {
+  display: inline-flex;
+  align-items: stretch;
+  flex: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.event-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  height: 2rem;
+  padding: 0 0.75rem;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--ink-2);
+  cursor: pointer;
+  transition:
+    color 0.15s,
+    background-color 0.15s;
+
+  & + & {
+    box-shadow: inset 1px 0 0 var(--border);
+  }
+
+  &:hover {
+    color: #ffffff;
+    background: var(--ink);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: -2px;
+  }
+}
+
+/* Arrows alone while the header is under ~1280px — a panel open on a laptop.
+   The words are in the arrows' tooltips anyway. */
+@container site-header (max-width: 1280px) {
+  .event-nav-label {
+    display: none;
+  }
+
+  .event-nav-btn {
+    padding: 0 0.6rem;
+  }
+}
+
+/* ───── INSTITUTION ROWS (the side panel's list) ─────────────────── */
+
+.role-dropdown-row {
+  display: flex;
+  align-items: stretch;
+  gap: 1px;
+  position: relative;
+  border-radius: 6px;
+
+  .role-dropdown-item {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+}
+
+.roles-panel-droplist {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.roles-panel-group {
+  display: block;
+
+  /* Pins `display: block` at (0,2,0) specificity so it beats the later,
+     unscoped `.cdk-drag-preview { display: flex; ... }` rule below (written
+     for ROW previews) regardless of source order — otherwise the whole-SECTION
+     preview would render its header beside the institution column instead of
+     above it. */
+  &.cdk-drag-preview {
+    display: block;
+    background: var(--surface);
+    box-shadow: 0 8px 22px rgb(0 0 0 / 20%);
+  }
+}
+
+.roles-panel-section[cdkDragHandle] {
+  cursor: grab;
+
+  &:active {
+    cursor: grabbing;
+  }
+}
+
+.role-drag-grip {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 14px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  color: var(--ink-6);
+  cursor: grab;
+  opacity: 0;
+  transition:
+    opacity 140ms ease,
+    color 140ms ease;
+
+  svg {
+    fill: currentColor;
+  }
+
+  &:active {
+    cursor: grabbing;
+  }
+}
+
+.role-dropdown-row:hover .role-drag-grip,
+.role-dropdown-row:focus-within .role-drag-grip {
+  opacity: 1;
+}
+
+/* Touch devices have no hover, so the opacity-0-until-hover grip would be
+   undiscoverable there (still tappable, just invisible). Section headers
+   don't need this — they are always-visible handles. */
+@media (hover: none) {
+  .role-drag-grip {
+    opacity: 0.55;
+  }
+}
+
+/* The row lifted under the cursor. */
+.cdk-drag-preview {
+  box-sizing: border-box;
+  display: flex;
+  align-items: stretch;
+  gap: 1px;
+  border-radius: 6px;
+  background: var(--surface);
+  box-shadow:
+    0 6px 18px rgb(0 0 0 / 18%),
+    0 1px 3px rgb(0 0 0 / 12%);
+
+  .role-drag-grip {
+    opacity: 1;
+    color: var(--ink-4);
+  }
+}
+
+/* The gap left behind in the list. */
+.cdk-drag-placeholder {
+  opacity: 0.35;
+  background: var(--surface-2);
+  border-radius: 6px;
+}
+
+.cdk-drag-animating,
+.roles-panel-droplist.cdk-drop-list-dragging .role-dropdown-row:not(.cdk-drag-placeholder) {
+  transition: transform 200ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+/* With office-holders picked in the panel, the institutions they sat in turn
+   red-orange — the name and, while the row is on, its checkbox; the other
+   rows stay as they are. */
+.role-dropdown-row.is-related .role-dropdown-item {
+  color: var(--role-related);
+
+  &:hover {
+    color: var(--role-related);
+
+    .role-dropdown-check {
+      border-color: var(--role-related);
+    }
+  }
+
+  .role-dropdown-check {
+    border-color: var(--role-related);
+  }
+
+  &.is-active .role-dropdown-check {
+    background: var(--role-related);
+    border-color: var(--role-related);
+  }
+}
+
+/* The institution whose row label was clicked in the chart: a shaded row,
+   kept so the panel shows where you came from; flashes once on arrival. */
+.role-dropdown-row.is-focused {
+  background: var(--surface-2);
+  animation: roles-row-flash 1.4s ease-out;
+}
+
+@keyframes roles-row-flash {
+  0%,
+  55% {
+    background: var(--surface-3);
+  }
+  100% {
+    background: var(--surface-2);
+  }
+}
+
+.role-dropdown-item {
+  appearance: none;
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.28rem 0.5rem;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 14.5px;
+  line-height: 1.25;
+  color: var(--ink-2);
+  cursor: pointer;
+  text-align: left;
+  letter-spacing: -0.005em;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease;
+
+  &:hover {
+    background: var(--surface-2);
+    color: var(--ink);
+
+    .role-dropdown-check {
+      border-color: var(--ink);
+    }
+  }
+
+  &:focus-visible {
+    outline: none;
+    background: var(--surface-2);
+    box-shadow: inset 0 0 0 1.5px var(--ink);
+  }
+}
+
+.role-dropdown-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid var(--ink-5);
+  border-radius: 4px;
+  background: var(--surface);
+  color: transparent;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease;
+
+  svg {
+    display: block;
+    opacity: 0;
+    transform: scale(0.7);
+    transition:
+      opacity 160ms ease,
+      transform 180ms cubic-bezier(0.5, 1.5, 0.5, 1);
+  }
+}
+
+.role-dropdown-item.is-active {
+  color: var(--ink);
+
+  .role-dropdown-check {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: #ffffff;
+
+    svg {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+}
+
+.role-dropdown-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ───── HEADER CONTROLS ───────────────────────────────────────────── */
+
+/* How many rows the chronicle lists — all of them, or a pick's — on the
+   card's way to it. */
+.chronicle-toggle-count {
+  @extend %filter-count;
+}
+
+/* The header's reset, a pill of the search's height: an icon alone,
+   there only while something can be cleared. Positioned so it stays above
+   the search pill, which overflows its room once the side panels squeeze the
+   header — just when this button is wanted. */
+.clear-all {
+  @extend %filter-pill;
+  appearance: none;
+  position: relative;
+  flex: none;
+  padding: 0 0.7rem;
+  font-size: 15px;
+}
+
+/* How the header gives way: a side panel open on a laptop. Under this the
+   brand keeps its mark and drops its name; the search's room is what is
+   left, and the picks shed their names by it. */
+@container site-header (max-width: 650px) {
+  .site-header-inner .site-brand-name {
+    display: none;
+  }
+}
+
+/* The brand's name comes back on a phone — the search has a row of its own
+   there, so the first row has room for it again. */
+@media (max-width: 640px) {
+  .site-header-inner .site-brand-name {
+    display: inline-flex;
+  }
+}
+
+/* ───── PERSON NAME PILL ──────────────────────────────────────────────
+   A read-only "this is about X" tag: portrait (or initials) plus the full
+   name.
+
+   Global on purpose, and the single source of truth for the design: the
+   `<app-person-pill>` component and the echarts event tooltip
+   (`personPillsHtml()`, injected as raw html and therefore out of reach of
+   component-scoped styles) both render this markup. */
+.person-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  /* the portrait is taller than the label, so it — not the text — sets the
+     pill height; the padding shrinks to a hairline inset around the circle */
+  padding: 0.15rem 0.8rem 0.15rem 0.15rem;
+  border-radius: 999px;
+  background: rgba(100, 116, 139, 0.06);
+  border: 1px solid rgba(100, 116, 139, 0.28);
+  color: #0f1115;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.003em;
+  white-space: nowrap;
+}
+
+/* Portraits are 3:4 with the head high in the frame, so the square crop is
+   pulled up rather than centred — otherwise the circle lands on a collar. */
+.person-pill-avatar {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center 12%;
+  background: #e2e8f0;
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.12);
+}
+
+.person-pill-avatar--initials {
+  color: #475569;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+/* The person's age at the pinned event, shown after their name. */
+.person-pill-age {
+  color: #64748b;
+  font-weight: 500;
+}
+
+/* The register size, for rows that seat several people on one line — the
+   chronicle's. The portrait fills the left cap edge-to-edge, as on the filter
+   chips above the chart, and the name is the short form („В. Горанов“). */
+.person-pill--compact {
+  gap: 0.35rem;
+  padding: 0 0.65rem 0 0;
+  font-size: 0.84rem;
+  line-height: 1.15;
+
+  .person-pill-avatar {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+
+  .person-pill-avatar--initials {
+    font-size: 0.62rem;
+  }
+
+  .person-pill-age {
+    font-size: 0.78rem;
+  }
+}
+
+/* An event's own pills — in the hover tooltip and the detail panel — take a
+   larger portrait, since there the face is what places the event; the
+   chronicle's rows keep the smaller one. Set on the row that holds them. */
+.person-pills--large .person-pill-avatar {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+.person-pills--large .person-pill-avatar--initials {
+  font-size: 0.8rem;
+}
+
+.chronicle-empty {
+  padding: 2.25rem 0 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  align-items: flex-start;
+  border-bottom: 1px solid var(--border-hair);
+}
+
+.chronicle-empty-kicker {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--ink-4);
+}
+
+.chronicle-empty-body {
+  margin: 0;
+  font-size: 0.95rem;
+  color: var(--ink-3);
+  letter-spacing: -0.005em;
+}
+
+/* The hint under the chart: small, but in dark ink, as it is meant to be
+   read; centred, a little under the years of its axis. Drawn up into the room the canvas leaves under them,
+   but less than that room: further up it ran into them. */
+.dossier-hint {
+  margin: -0.75rem 1.375rem 0.75rem;
+  text-align: center;
+  font-size: 0.8rem;
+  line-height: 1.3;
+  color: var(--ink-2);
+}
+
+/* ───── RESPONSIVE ────────────────────────────────────────────────── */
+@media (max-width: 768px) {
+  .index-shell {
+    height: auto;
+    min-height: 0;
+  }
+
+  .index-shell > .dossier {
+    display: block;
+  }
+
+  .dossier-stage {
+    display: block;
+    padding: 0.5rem 0.75rem;
+  }
+
+  .dossier-stage-frame,
+  .dossier-canvas-wrap {
+    display: block;
+  }
+
+  .detail-panel-bar {
+    display: none;
+  }
+
+  /* Always laid out, nothing to close: the toggle is gone and so is the ✕. */
+  .chronicle-panel,
+  .chronicle-panel.open {
+    --chronicle-panel-w: auto;
+    position: static;
+    height: auto;
+    width: auto;
+    z-index: auto;
+    display: block;
+    overflow: visible;
+    visibility: visible;
+    border-left: 0;
+    box-shadow: none;
+    transition: none;
+  }
+
+  .chronicle-panel-body {
+    overflow: visible;
+  }
+
+  .chronicle-panel-close {
+    display: none;
+  }
+
+  .dossier-canvas {
+    height: 50vh;
+    min-height: 360px;
+  }
+}
+
+/* ───── Floating tip ─────
+   The shell every hover card shares: pinned in viewport coordinates, centred
+   over its anchor and standing on it — or hanging under it when there is no
+   room above (`--below`). Placed by `services/tooltip.ts`; the /sources
+   portrait card and the `[appTip]` text bubble both wear it. Appended to
+   <body>, so it competes with the detail panel (z-index 200) and has to sit
+   above it. */
+.app-tip {
+  position: fixed;
+  z-index: 1000;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+  animation: app-tip-in 0.16s ease-out both;
+}
+
+.app-tip--below {
+  transform: translate(-50%, 0);
+}
+
+/* The text bubble, in the chart tooltip's dress: white, hairline, soft shadow.
+   Set at nearly the size of the page's own text, in its ink, with room
+   between the lines: a source's title and its publisher are read, not
+   glanced at. */
+.app-tip--text {
+  max-width: 26rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  box-shadow:
+    0 2px 8px rgba(15, 17, 21, 0.06),
+    0 12px 32px rgba(15, 17, 21, 0.1);
+  font-family: 'Sofia Sans', sans-serif;
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.45;
+  color: #1f2937;
+}
+
+/* A chart tooltip card off the chart — the chronicle's event cards. The card
+   html styles itself inline; this is the box echarts puts around it (chart.ts).
+   Sized by its content, not squeezed by the room left of a viewport edge; the
+   card's own max-width caps it and `placeTip` keeps it on screen. */
+.app-tip--card {
+  width: max-content;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #ffffff;
+  border: 1px solid rgba(15, 17, 21, 0.08);
+  box-shadow:
+    0 2px 8px rgba(15, 17, 21, 0.06),
+    0 12px 32px rgba(15, 17, 21, 0.1);
+  font-family: 'Sofia Sans', sans-serif;
+  font-size: 14px;
+  color: #1e293b;
+}
+
+/* A source chip's tooltip (`services/quote-tip.ts`): the passage of the
+   document that bears a sentence out, over the document's name. The passage
+   is read, not glanced at, so it is set as the page's reading text is —
+   regular weight, a short measure, room between the lines — with the rule of
+   a quotation down its left edge. The document's name is the small print
+   under it. */
+.quote-tip {
+  box-sizing: border-box;
+  max-width: min(24rem, calc(100vw - 1.5rem));
+  padding: 0.85rem 1rem 0.7rem;
+}
+
+.quote-tip-passage {
+  margin: 0;
+  padding-left: 0.75rem;
+  border-left: 3px solid #cbd5e1;
+  font-size: 0.95rem;
+  font-weight: 400;
+  line-height: 1.55;
+  color: #0f172a;
+  text-wrap: pretty;
+}
+
+/* Not the document's words: an abbreviation written out by the editor, and
+   the mark of words left out. Paler than the passage, so it reads through. */
+.quote-tip-added {
+  color: #64748b;
+  font-style: italic;
+}
+
+.quote-tip-gap {
+  color: #94a3b8;
+}
+
+.quote-tip-source {
+  margin: 0.65rem 0 0;
+  padding-top: 0.55rem;
+  border-top: 1px solid #eef1f5;
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1.35;
+  color: #64748b;
+}
+
+@keyframes app-tip-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-tip {
+    animation: none;
+  }
+}
+
+/* The chart's view controls, at the header's right edge: the lines' money
+   switches — the numbers on the points, the magnitude, the currency. They
+   keep together, and on a phone wrap among themselves, to the right. */
+.view-controls,
+/* Shrinks with the view controls on a phone, so its own wrap can work. */
+.money-controls {
+  flex: 0 1 auto;
+  min-width: 0;
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.35rem 0.4rem;
+}
+
+/* Where the header is too narrow for them beside the button, the view
+   controls drop to a row of their own, at its right — only then, now that
+   nothing else in the header asks for the room. */
+.site-header-tools {
+  flex-wrap: wrap;
+  row-gap: 0.6rem;
+}
+
+/* On a phone even their own row is too narrow for them: they shrink to it
+   and wrap among themselves. */
+.site-header-tools .view-controls {
+  flex-shrink: 1;
+  min-width: 0;
+}
+
+/* The council behind a bar of its largest group, in the chart tooltip
+   (`councilSeatsHtml`): the strip and the groups of the detail card's
+   `.dcb-seats`, smaller. Global because the tooltip is raw html, written
+   outside Angular's style scoping. */
+.council-seats {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--surface-3);
+}
+
+.council-seats-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+
+  span:last-child {
+    color: var(--ink-4);
+    white-space: nowrap;
+  }
+}
+
+/* The tick stands outside the bar's clipped corners, so it is a sibling of
+   the bar rather than a child. */
+.council-seat-strip {
+  position: relative;
+  padding: 3px 0;
+}
+
+.council-seat-bar {
+  display: flex;
+  gap: 1px;
+  height: 10px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--border);
+}
+
+.council-seat {
+  display: block;
+  height: 100%;
+  min-width: 1px;
+}
+
+/* Half of the council: a group whose block crosses it decides alone. */
+.council-seat-half {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--ink);
+}
+
+/* A grid, so the counts line up down the list; each row spreads its three
+   cells into it. */
+.council-seat-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  column-gap: 8px;
+  row-gap: 3px;
+  align-items: baseline;
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+.council-seat-row {
+  display: contents;
+}
+
+.council-seat-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  align-self: center;
+}
+
+.council-seat-name {
+  min-width: 0;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.council-seat-count {
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
