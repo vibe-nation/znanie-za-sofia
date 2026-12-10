@@ -78,8 +78,9 @@ export const COUNCILLORS_SERIES_ID = 'gantt-councillors';
    them, and a bar is easier to hit. */
 export const COUNCIL_ROW_PX = 22;
 const GRID_TOP_PX = 26;
-/* The room left and right of the bars, and of the slider under them. */
-const SIDE_PX = 40;
+/* The room left and right of the bars, of the slider under them, and of the
+   search over them (the component pads its row by it). */
+export const SIDE_PX = 40;
 /* The slider under the time axis: its height, and the gap under it. */
 const SLIDER_HEIGHT_PX = 22;
 const SLIDER_BOTTOM_PX = 4;
@@ -179,6 +180,43 @@ export function groupLegend(data: CouncillorsData): { group: CouncilGroup; peopl
   return (data.groups ?? [])
     .map((group) => ({ group, people: new Set(data.councillors.filter((m) => m.group?.id === group.id).map((m) => m.fullName)).size }))
     .filter((x) => x.people > 0);
+}
+
+/** One chip of the legend over the chart. `id` is what `focus` takes: a
+    party's id, a council group's with `GROUP_FOCUS_PREFIX`, or
+    `INDEPENDENT_FOCUS`. The independents have no colour of their own: their
+    chip carries the chart's striped mark instead. */
+export interface LegendChip {
+  id: string;
+  name: string;
+  people: number;
+  color?: string;
+}
+
+/** The whole legend in one list: the parties in the file's order, then the
+    groups formed in the council, then the independents. */
+export function legendChips(data: CouncillorsData): LegendChip[] {
+  const independents = independentCount(data);
+  return [
+    ...partyLegend(data).map(({ party, people }) => ({ id: party.id, name: party.name, color: party.color, people })),
+    ...groupLegend(data).map(({ group, people }) => ({
+      id: GROUP_FOCUS_PREFIX + group.id,
+      name: `Група „${group.name}“`,
+      color: group.color,
+      people,
+    })),
+    ...(independents ? [{ id: INDEPENDENT_FOCUS, name: 'Независими', people: independents }] : []),
+  ];
+}
+
+/** The legend folded to one row shows its first `fit` chips. A chip pressed
+    while the legend was open may lie past them: it is brought to the front,
+    so what the chart is lit by is never out of sight. A chip already in the
+    row stays where it is — it must not move from under the pointer that
+    pressed it, which a second press lets go. */
+export function pinChip(chips: readonly LegendChip[], fit: number, focus: string | null): readonly LegendChip[] {
+  const at = focus === null ? -1 : chips.findIndex((c) => c.id === focus);
+  return at < fit ? chips : [chips[at], ...chips.slice(0, at), ...chips.slice(at + 1)];
 }
 
 const dayMonthYear = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)} г.`;

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, output, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, afterRenderEffect, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import type { ECElementEvent, EChartsType } from 'echarts/core';
 import { NgxEchartsDirective } from 'ngx-echarts';
@@ -13,11 +13,11 @@ import {
   yearsInCouncil,
   GROUP_FOCUS_PREFIX,
   INDEPENDENT_FOCUS,
+  SIDE_PX,
   councillorsChart,
   councillorsChartHeight,
-  groupLegend,
-  independentCount,
-  partyLegend,
+  legendChips,
+  pinChip,
   type ZoomWindow,
 } from '../../services/chart/councillors';
 
@@ -57,19 +57,52 @@ export class CouncillorsChartComponent {
   readonly focusParty = signal<string | null>(null);
   protected readonly INDEPENDENT_FOCUS = INDEPENDENT_FOCUS;
   protected readonly GROUP_FOCUS_PREFIX = GROUP_FOCUS_PREFIX;
+  protected readonly SIDE_PX = SIDE_PX;
 
-  protected readonly legend = computed(() => {
+  /* ---- The legend ---- */
+
+  /** Every chip of the legend: the parties, the council groups, the independents. */
+  private readonly allChips = computed(() => {
     const data = this.data();
-    return data ? partyLegend(data) : [];
+    return data ? legendChips(data) : [];
   });
-  protected readonly councilGroups = computed(() => {
-    const data = this.data();
-    return data ? groupLegend(data) : [];
-  });
-  protected readonly independents = computed(() => {
-    const data = this.data();
-    return data ? independentCount(data) : 0;
-  });
+  /** The legend opens folded to one row: thirty-odd chips are three rows on a
+      wide screen and a dozen on a phone, all of them above the chart. */
+  protected readonly legendOpen = signal(false);
+  /** How many chips the first row holds, as last measured off the page;
+      infinite until then, so nothing is hidden on a guess. */
+  protected readonly fit = signal(Number.POSITIVE_INFINITY);
+  /** The chips in the order drawn: the file's, but folded, a pressed chip the
+      row would hide comes first. */
+  protected readonly chips = computed(() => (this.legendOpen() ? this.allChips() : pinChip(this.allChips(), this.fit(), this.focusParty())));
+  private readonly legendList = viewChild<ElementRef<HTMLElement>>('legendList');
+  private readonly legendMore = viewChild<ElementRef<HTMLElement>>('legendMore');
+
+  constructor() {
+    /* The first row is counted off the page: the list wraps as it always
+       did, folded only by a height that cuts it after one row, so the chips
+       on the first line are the ones in sight. Counted again whenever the
+       list or a chip changes size (the window, the web font arriving, a
+       pressed chip in bold), after a change of order, and when the button
+       comes or goes, which takes room from the first row without resizing
+       anything: a fresh observer reports once on its own. */
+    afterRenderEffect((onCleanup) => {
+      const list = this.legendList()?.nativeElement;
+      this.chips();
+      this.legendMore();
+      if (!list || typeof ResizeObserver === 'undefined') return;
+      const observer = new ResizeObserver(() => {
+        const items = Array.from(list.children) as HTMLElement[];
+        const top = items[0]?.offsetTop;
+        const wrapped = items.findIndex((item) => item.offsetTop !== top);
+        this.fit.set(wrapped < 0 ? Number.POSITIVE_INFINITY : wrapped);
+      });
+      observer.observe(list);
+      for (const item of Array.from(list.children)) observer.observe(item);
+      onCleanup(() => observer.disconnect());
+    });
+  }
+
   protected readonly height = computed(() => {
     const data = this.data();
     return data ? councillorsChartHeight(data) : 0;

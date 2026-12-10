@@ -12,6 +12,8 @@ import {
   councillorsChart,
   independentCount,
   groupLegend,
+  legendChips,
+  pinChip,
   independentStatus,
   moveStatus,
   partyLegend,
@@ -161,6 +163,24 @@ describe('council groups', () => {
     expect(moveStatus(d.councillors[1], d.groups)).toBe('независим от 26.06.2025 г.');
     expect(moveStatus(d.councillors[2], d.groups)).toBeUndefined();
     expect(groupLegend(d)).toEqual([{ group: d.groups![0], people: 2 }]);
+  });
+
+  it('lists the legend as parties, then council groups, then the independents', () => {
+    expect(legendChips(d).map((c) => [c.id, c.name, c.people])).toEqual([
+      ['b', d.parties.find((p) => p.id === 'b')!.name, 3],
+      ['group:g', 'Група „Спаси София“', 2],
+      ['independent', 'Независими', 1],
+    ]);
+    expect(legendChips(d)[2].color).toBeUndefined();
+  });
+
+  it('brings a pressed chip to the front only when the folded row would hide it', () => {
+    const chips = legendChips(d);
+    const ids = (fit: number, focus: string | null) => pinChip(chips, fit, focus).map((c) => c.id);
+    expect(ids(2, null)).toEqual(['b', 'group:g', 'independent']);
+    expect(ids(2, 'group:g')).toEqual(['b', 'group:g', 'independent']);
+    expect(ids(2, 'independent')).toEqual(['independent', 'b', 'group:g']);
+    expect(ids(2, 'gone')).toEqual(['b', 'group:g', 'independent']);
   });
 
   it('badges only the move to the independents, and colours the move to a group', () => {

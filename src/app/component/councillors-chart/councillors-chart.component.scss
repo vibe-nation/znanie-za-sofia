@@ -8,75 +8,167 @@
   padding: 0.25rem 0 0.75rem;
 }
 
-.councillors-legend {
-  list-style: none;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 0.375rem;
-  margin: 0.75rem 0 0.25rem;
-  padding: 0;
+/* The legend and the button that opens and folds it. The button floats at
+   the right end of the first row and the chips flow round it, so the rows
+   under it, when the legend is open, run the whole width: a column kept for
+   the button would cost the open legend a row, and a phone a quarter of
+   every row. */
+.councillors-legend-bar {
+  --chip-height: 1.5rem;
+  display: flow-root;
+  margin: 0.75rem 0 0.125rem;
 }
 
-/* A chip a party: its colour, name and head count. Pressed, it is the one
-   left in colour on the chart. */
-.councillors-legend-item {
+/* Chips set as words in a line, not as flex items: a flex box would stand
+   beside the float, not flow round it. No line height of its own, so a row is
+   as tall as its chips and the gap under them. The first chip's padding is
+   taken back, so its swatch stands on the page's left edge, under the
+   title's. */
+.councillors-legend {
+  list-style: none;
+  margin: 0 0 0 -0.35rem;
+  padding: 0;
+  line-height: 0;
+
+  li {
+    display: inline-block;
+    vertical-align: top;
+    /* A name longer than a phone is wide is cut with „…“, not let out of the row. */
+    max-width: 100%;
+    margin: 0 0.125rem 0.125rem 0;
+  }
+
+  /* One row: the list still wraps, and the height cuts it after the first
+     line, so a chip is in sight whole or not at all. `clip`, not `hidden`:
+     the list must not become a box that focus can scroll, nor a block of its
+     own that the float could not reach into. */
+  &.is-folded {
+    max-height: var(--chip-height);
+    overflow: clip;
+
+    /* Room left for the button: a chip wider than what is left beside it
+       would drop under it, and the one row in sight would be empty. */
+    li {
+      max-width: calc(100% - 7rem);
+    }
+
+    li.is-clipped {
+      visibility: hidden;
+    }
+  }
+}
+
+/* The one filled shape in the row, so it reads as the row's control and not
+   as one more party. */
+.councillors-legend-more {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.2rem 0.55rem 0.2rem 0.4rem;
-  border: 1px solid var(--border);
+  gap: 0.25rem;
+  float: right;
+  box-sizing: border-box;
+  height: var(--chip-height);
+  margin-left: 0.375rem;
+  padding: 0 0.5rem;
+  border: 0;
   border-radius: 999px;
-  background: var(--surface);
+  background: var(--surface-3);
   font: inherit;
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
   color: var(--ink-2);
+  white-space: nowrap;
   cursor: pointer;
-  transition: opacity 120ms ease;
 
   &:hover {
-    background: var(--surface-hover);
-    border-color: var(--ink-6);
-  }
-
-  &[aria-pressed='true'] {
-    border-color: var(--ink-3);
-    font-weight: 700;
-  }
-
-  &.is-dim {
-    opacity: 0.5;
+    background: var(--border);
   }
 
   &:focus-visible {
     outline: 2px solid var(--ink);
     outline-offset: 1px;
   }
+
+  svg {
+    transition: transform 120ms ease;
+  }
+
+  &[aria-expanded='true'] svg {
+    transform: rotate(180deg);
+  }
+}
+
+/* A chip a party: its colour, name and head count, set as a chart's key and
+   not as a button — no border and no fill, which thirty-odd of them in a row
+   would turn into a wall of boxes, and each of which cost its chip a dozen
+   pixels of width. The box shows under the pointer. Pressed, the chip is the
+   one left in colour on the chart: it is filled and ringed, in the same
+   weight, so the press does not widen it and push the row's last chip off. */
+.councillors-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  box-sizing: border-box;
+  max-width: 100%;
+  height: var(--chip-height);
+  padding: 0 0.35rem;
+  border: 0;
+  border-radius: 0.375rem;
+  background: none;
+  font: inherit;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  color: var(--ink-2);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: opacity 120ms ease;
+
+  &:hover {
+    background: var(--surface-3);
+  }
+
+  &[aria-pressed='true'] {
+    background: var(--surface-3);
+    box-shadow: inset 0 0 0 1px var(--ink-4);
+    color: var(--ink);
+  }
+
+  &.is-dim {
+    opacity: 0.5;
+  }
+
+  /* Inside the chip: the folded list cuts whatever stands out of its row. */
+  &:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: -2px;
+  }
 }
 
 .councillors-legend-swatch {
-  width: 0.75rem;
-  height: 0.75rem;
-  border-radius: 3px;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 2px;
   flex: 0 0 auto;
 }
 
-/* The moves, set a little apart from the parties: a council group by its
-   colour, as a party is; the independents by the chart's mark in small, white
-   stripes over a neutral bar with the badge's „Н“. */
-.councillors-legend-item--move {
-  margin-left: 0.25rem;
-}
-
+/* The moves: a council group by its colour, as a party is; the independents
+   by the chart's mark in small, white stripes over a neutral bar with the
+   badge's „Н“. */
 .councillors-legend-swatch--move {
-  width: 1.1rem;
-  height: 0.9rem;
+  width: 0.95rem;
+  height: 0.75rem;
   display: inline-grid;
   place-items: center;
-  font-size: 0.6rem;
+  font-size: 0.55rem;
   font-weight: 800;
   line-height: 1;
   color: var(--ink-2);
   background: repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.6) 0 1.5px, transparent 1.5px 4px), var(--ink-6);
+}
+
+.councillors-legend-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .councillors-legend-count {
@@ -90,7 +182,10 @@
 
 /* The name search over the chart: the field, then the people picked as
    tokens beside it, wrapping under it on a narrow screen. The field, the
-   rows and the tokens are the timeline's own (`styles.scss`). */
+   rows and the tokens are the timeline's own (`styles.scss`). The row's
+   sides are padded by the room the chart leaves at its ends (`SIDE_PX`, set
+   in the template), so the field starts where the bars do and the slider of
+   the years ends where they end. */
 .councillors-search {
   display: flex;
   flex-wrap: wrap;
@@ -162,13 +257,17 @@
   }
 }
 
-/* The years in the council: a label, one track with two handles, the range
-   and how many it takes in. At the row's right end, past the search and the
-   picks. */
+/* The years in the council: a label, the range and how many it takes in, and
+   one track with two handles. Set from the row's right end, so a reading that
+   changes width in the middle of a drag shifts the words and never the track
+   under the pointer; as wide as its longest reading, so that it does not
+   change lines in a narrow row either. */
 .councillors-years {
-  display: inline-flex;
+  display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 0.6rem;
+  min-width: min(100%, 33rem);
   margin-left: auto;
   font-size: 0.875rem;
   color: var(--ink-2);
@@ -179,11 +278,7 @@
   white-space: nowrap;
 }
 
-/* A fixed width, as wide as the longest reading („12 – 20 г. · 353 души“):
-   the group sits at the row's right end, so a reading that changed width
-   would move the track under the pointer in the middle of a drag. */
 .councillors-years-value {
-  width: 10.5rem;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   color: var(--ink-3);
@@ -195,6 +290,7 @@
 .councillors-years-track {
   position: relative;
   width: 14rem;
+  max-width: 100%;
   height: 1.5rem;
 
   &::before {
@@ -264,6 +360,41 @@
   }
 }
 
-.councillors-years-reset.is-hidden {
-  visibility: hidden;
+/* Before the words: hidden most of the time, it would be a hole between them
+   and the track. */
+.councillors-years-reset {
+  order: -1;
+
+  &.is-hidden {
+    visibility: hidden;
+  }
+}
+
+/* On a phone the words go over the track, from one end of the chart to the
+   other. */
+@media (max-width: 640px) {
+  .councillors-years {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 0.1rem 0.6rem;
+    width: 100%;
+  }
+
+  .councillors-years-label {
+    grid-column: 1 / 3;
+  }
+
+  .councillors-years-value {
+    grid-column: 3;
+  }
+
+  .councillors-years-reset {
+    order: 0;
+    grid-column: 1;
+  }
+
+  .councillors-years-track {
+    grid-column: 2 / 4;
+    width: 100%;
+  }
 }

@@ -1,61 +1,58 @@
 @if (options(); as opts) {
   <section class="councillors" aria-label="Общински съветници">
     <!-- The parties, in their colours: a press lights one party's bars and
-         fades the rest, a second press shows them all again. -->
-    <ul class="councillors-legend" aria-label="Партии и коалиции">
-      @for (row of legend(); track row.party.id) {
-        <li>
-          <button
-            type="button"
-            class="councillors-legend-item"
-            [class.is-dim]="focusParty() !== null && focusParty() !== row.party.id"
-            [attr.aria-pressed]="focusParty() === row.party.id"
-            (click)="toggleParty(row.party.id)">
-            <span class="councillors-legend-swatch" [style.background]="row.party.color" aria-hidden="true"></span>
-            <span class="councillors-legend-name">{{ row.party.name }}</span>
-            <span class="councillors-legend-count">{{ row.people }}</span>
-          </button>
-        </li>
+         fades the rest, a second press shows them all again. Folded, the
+         legend is one row, the chips that fit in it; the button at the row's
+         end opens the rest and stays where it is, open or shut, so a second
+         press undoes the first with no move of the pointer. It comes before
+         the list because it floats: the chips flow round it. -->
+    <div class="councillors-legend-bar">
+      @if (fit() < chips().length) {
+        <button
+          type="button"
+          #legendMore
+          class="councillors-legend-more"
+          aria-controls="councillors-legend"
+          [attr.aria-expanded]="legendOpen()"
+          [attr.aria-label]="(legendOpen() ? 'По-малко' : 'Още ' + (chips().length - fit())) + ' партии и коалиции'"
+          (click)="legendOpen.set(!legendOpen())">
+          {{ legendOpen() ? 'По-малко' : 'Още ' + (chips().length - fit()) }}
+          <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true">
+            <path d="M2.5 4.5 L6 8 L9.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
       }
-      <!-- The groups formed in the council by councillors elected on another
-           list: the part of their bars from the move, in the group's colour. -->
-      @for (row of councilGroups(); track row.group.id) {
-        <li>
-          <button
-            type="button"
-            class="councillors-legend-item councillors-legend-item--move"
-            [class.is-dim]="focusParty() !== null && focusParty() !== GROUP_FOCUS_PREFIX + row.group.id"
-            [attr.aria-pressed]="focusParty() === GROUP_FOCUS_PREFIX + row.group.id"
-            (click)="toggleParty(GROUP_FOCUS_PREFIX + row.group.id)">
-            <span class="councillors-legend-swatch" [style.background]="row.group.color" aria-hidden="true"></span>
-            <span class="councillors-legend-name">Група „{{ row.group.name }}“</span>
-            <span class="councillors-legend-count">{{ row.people }}</span>
-          </button>
-        </li>
-      }
-      <!-- The councillors who left their group for the independents: the
-           striped part of their bars, with the „Н“ badge. -->
-      @if (independents()) {
-        <li>
-          <button
-            type="button"
-            class="councillors-legend-item councillors-legend-item--move"
-            [class.is-dim]="focusParty() !== null && focusParty() !== INDEPENDENT_FOCUS"
-            [attr.aria-pressed]="focusParty() === INDEPENDENT_FOCUS"
-            (click)="toggleParty(INDEPENDENT_FOCUS)">
-            <span class="councillors-legend-swatch councillors-legend-swatch--move" aria-hidden="true">Н</span>
-            <span class="councillors-legend-name">Независими</span>
-            <span class="councillors-legend-count">{{ independents() }}</span>
-          </button>
-        </li>
-      }
-    </ul>
+      <ul #legendList id="councillors-legend" class="councillors-legend" [class.is-folded]="!legendOpen()" aria-label="Партии и коалиции">
+        @for (chip of chips(); track chip.id; let i = $index) {
+          <!-- Past the first row while folded: out of sight, and so out of
+               the tab order and the accessibility tree as well. -->
+          <li [class.is-clipped]="!legendOpen() && i >= fit()">
+            <button
+              type="button"
+              class="councillors-legend-item"
+              [class.is-dim]="focusParty() !== null && focusParty() !== chip.id"
+              [attr.aria-pressed]="focusParty() === chip.id"
+              (click)="toggleParty(chip.id)">
+              @if (chip.color) {
+                <span class="councillors-legend-swatch" [style.background]="chip.color" aria-hidden="true"></span>
+              } @else {
+                <!-- The councillors who left their group for the independents:
+                     the striped part of their bars, with the „Н“ badge. -->
+                <span class="councillors-legend-swatch councillors-legend-swatch--move" aria-hidden="true">Н</span>
+              }
+              <span class="councillors-legend-name">{{ chip.name }}</span>
+              <span class="councillors-legend-count">{{ chip.people }}</span>
+            </button>
+          </li>
+        }
+      </ul>
+    </div>
 
     <!-- A name search over everyone who sat on the council, as on the
          timeline's institutions panel: a hit pressed lights that person's
          bars and fades the rest, and the page scrolls to their row; the
          picks stay as tokens beside the field until their ✕. -->
-    <div class="councillors-search">
+    <div class="councillors-search" [style.padding-inline.px]="SIDE_PX">
       <div class="councillors-search-box">
         <div class="person-search-field">
           <svg class="person-search-icon" viewBox="0 0 16 16" width="19" height="19" aria-hidden="true">
@@ -139,9 +136,26 @@
 
       <!-- How long a person sat on the council, all mandates together: two
            handles on one track, from and to, in whole years. Bars outside the
-           range fade, over whatever else is lit. -->
+           range fade, over whatever else is lit. The track comes last, so its
+           end is the chart's. -->
       <div class="councillors-years" role="group" aria-label="Години в съвета">
         <span class="councillors-years-label">Години в съвета</span>
+        <span class="councillors-years-value" aria-live="polite">
+          {{ yearsFrom() === yearsTo() ? yearsFrom() : yearsFrom() + ' – ' + yearsTo() }} г. · {{ yearsCount() }}
+          {{ yearsCount() === 1 ? 'човек' : 'души' }}
+        </span>
+        <!-- Always in the row, hidden while there is nothing to undo: on
+             a phone it stands beside the track, and a ✕ that came and went
+             would resize the track in the middle of a drag. -->
+        <button
+          type="button"
+          class="person-search-clear councillors-years-reset"
+          [class.is-hidden]="!yearsRange()"
+          [disabled]="!yearsRange()"
+          (click)="resetYears()"
+          aria-label="Покажи всички години">
+          ✕
+        </button>
         <div
           class="councillors-years-track"
           [style.--from]="(yearsFrom() / yearsMax()) * 100 + '%'"
@@ -163,22 +177,6 @@
             [attr.aria-label]="'Край на обхвата: ' + yearsB() + ' години в съвета'"
             (input)="setYearsB($event)" />
         </div>
-        <span class="councillors-years-value" aria-live="polite">
-          {{ yearsFrom() === yearsTo() ? yearsFrom() : yearsFrom() + ' – ' + yearsTo() }} г. · {{ yearsCount() }}
-          {{ yearsCount() === 1 ? 'човек' : 'души' }}
-        </span>
-        <!-- Always in the row, hidden while there is nothing to undo: the
-             group sits at the row's right end, and a ✕ that came and went
-             would move the track under the pointer. -->
-        <button
-          type="button"
-          class="person-search-clear councillors-years-reset"
-          [class.is-hidden]="!yearsRange()"
-          [disabled]="!yearsRange()"
-          (click)="resetYears()"
-          aria-label="Покажи всички години">
-          ✕
-        </button>
       </div>
 
       <!-- The people picked: the body scrolls to their row, the ✕ lets them go. -->
