@@ -5,6 +5,8 @@ import {
   GROUP_FOCUS_PREFIX,
   FULL_WINDOW,
   MOVES_SERIES_ID,
+  defaultWindow,
+  councillorFacts,
   councillorHits,
   councillorRowTop,
   councillorsChart,
@@ -15,6 +17,7 @@ import {
   partyLegend,
   peopleCount,
   seatRows,
+  yearsInCouncil,
 } from './councillors';
 
 const mandate = (fullName: string, party: string, term: string, value: [string, string | null], replaces?: string): CouncilMandate => ({
@@ -160,9 +163,10 @@ describe('council groups', () => {
     expect(groupLegend(d)).toEqual([{ group: d.groups![0], people: 2 }]);
   });
 
-  it('badges the group’s members with its letter and stripes them in its colour', () => {
+  it('badges only the move to the independents, and colours the move to a group', () => {
     const chart = councillorsChart(d);
-    expect(chart.series[0].data.map((b: any) => b.value[9])).toEqual(['С', 'Н', '']);
+    expect(chart.series[0].data.map((b: any) => b.value[9])).toEqual(['', 'Н', '']);
+    expect(chart.series[0].data[0].content.status).toBe('Спаси София от 24.04.2025 г.');
     const moves = chart.series.find((s: any) => s.id === MOVES_SERIES_ID).data;
     expect(moves.map((m: any[]) => m[3])).toEqual([1, 0]);
   });
@@ -211,5 +215,65 @@ describe('the name search', () => {
     expect(councillorRowTop(d, ['Никой'])).toBeNull();
     expect(councillorRowTop(d, ['Иван Петров Колев', 'Петър Иванов Петров'])).toBe(Math.min(top!, councillorRowTop(d, ['Петър Иванов Петров'])!));
     expect(rows.length).toBe(4);
+  });
+});
+
+describe('years in the council', () => {
+  const d = data([
+    mandate('Дълги Двата Мандата', 'a', 't1', ['2015-11-12', '2019-11-12']),
+    mandate('Дълги Двата Мандата', 'a', 't1', ['2019-11-12', '2023-11-13']),
+    mandate('Кратък Почти Година', 'b', 't1', ['2019-11-12', '2020-10-20']),
+    mandate('Без Четири Седмици', 'b', 't1', ['2019-11-19', '2023-10-16']),
+  ]);
+
+  it('sums every mandate of a person and rounds to whole years', () => {
+    const years = yearsInCouncil(d);
+    expect(years.get('Дълги Двата Мандата')).toBe(8);
+    expect(years.get('Кратък Почти Година')).toBe(1);
+    expect(years.get('Без Четири Седмици')).toBe(4);
+  });
+
+  it('fades the bars of everyone outside the range, both ends included', () => {
+    const colors = councillorsChart(d, [], null, FULL_WINDOW, [], { min: 4, max: 8 }).series[0].data.map((b: any) => b.itemStyle.color);
+    const lit = colors.filter((c: string) => c === '#111111' || c === '#222222').length;
+    expect(lit).toBe(3);
+  });
+
+  it('narrows a pick too: a picked person outside the range fades', () => {
+    const colors = councillorsChart(d, [], null, FULL_WINDOW, ['Кратък Почти Година'], { min: 4, max: 8 }).series[0].data.map((b: any) => b.itemStyle.color);
+    expect(colors.some((c: string) => c === '#111111' || c === '#222222')).toBeFalse();
+  });
+});
+
+describe('the opening window', () => {
+  it('shows the last twenty years of a longer axis', () => {
+    const w = defaultWindow(new Date('1995-11-18'), new Date('2025-11-18'));
+    expect(w.end).toBe(100);
+    expect(w.start).toBeCloseTo(33.3, 0);
+  });
+
+  it('shows all of an axis shorter than twenty years', () => {
+    expect(defaultWindow(new Date('2019-11-12'), new Date('2025-11-18'))).toEqual(FULL_WINDOW);
+  });
+});
+
+describe('the card’s figures', () => {
+  const d = data([
+    mandate('Петър Иванов Петров', 'a', 't1', ['2019-11-12', '2023-11-13']),
+    mandate('Петър Иванов Петров', 'b', 't2', ['2023-11-13', null]),
+    mandate('Иван Петров Колев', 'a', 't1', ['2019-11-12', '2020-10-20']),
+  ]);
+
+  it('gives the years and the councils, back-to-back ones joined', () => {
+    expect(councillorFacts(d, 'Петър Иванов Петров', 7)).toEqual([
+      { label: 'Години в съвета', value: '7 години' },
+      { label: 'Мандати', value: '2 · 2019 – 2027' },
+    ]);
+    expect(councillorFacts(d, 'Иван Петров Колев', 1)[0].value).toBe('1 година');
+  });
+
+  it('puts them on every bar of the chart', () => {
+    const bars = councillorsChart(d).series[0].data;
+    expect(bars.every((b: any) => b.content.facts?.length === 2)).toBeTrue();
   });
 });

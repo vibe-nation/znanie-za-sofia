@@ -1,15 +1,5 @@
 @if (options(); as opts) {
   <section class="councillors" aria-label="Общински съветници">
-    <header class="councillors-head">
-      <p class="councillors-sub">
-        Столичен общински съвет от {{ firstYear() }} г. · {{ peopleTotal() }} души. Ред е едно място в съвета; който влиза по
-        време на мандата, продължава реда на предшественика си. Цветът е листата, от която е избран съветникът; значката и
-        райето бележат минаване в друга група в съвета или към независимите. Преди 2007 г. съветниците са по списъците на
-        съвета, които не казват кой кога е напуснал, затова лентите стигат през целия мандат; за 1995 г. влезлите по-късно
-        не са в графиката, а за 1999 и 2003 г. цветът е групата в съвета, не листата.
-      </p>
-    </header>
-
     <!-- The parties, in their colours: a press lights one party's bars and
          fades the rest, a second press shows them all again. -->
     <ul class="councillors-legend" aria-label="Партии и коалиции">
@@ -28,8 +18,7 @@
         </li>
       }
       <!-- The groups formed in the council by councillors elected on another
-           list: the part of their bars in the group's colour stripes, with
-           the group's letter. -->
+           list: the part of their bars from the move, in the group's colour. -->
       @for (row of councilGroups(); track row.group.id) {
         <li>
           <button
@@ -38,9 +27,7 @@
             [class.is-dim]="focusParty() !== null && focusParty() !== GROUP_FOCUS_PREFIX + row.group.id"
             [attr.aria-pressed]="focusParty() === GROUP_FOCUS_PREFIX + row.group.id"
             (click)="toggleParty(GROUP_FOCUS_PREFIX + row.group.id)">
-            <span class="councillors-legend-swatch councillors-legend-swatch--move" [style.--stripe]="row.group.color" aria-hidden="true">{{
-              row.group.name.charAt(0)
-            }}</span>
+            <span class="councillors-legend-swatch" [style.background]="row.group.color" aria-hidden="true"></span>
             <span class="councillors-legend-name">Група „{{ row.group.name }}“</span>
             <span class="councillors-legend-count">{{ row.people }}</span>
           </button>
@@ -148,6 +135,50 @@
             }
           </ul>
         }
+      </div>
+
+      <!-- How long a person sat on the council, all mandates together: two
+           handles on one track, from and to, in whole years. Bars outside the
+           range fade, over whatever else is lit. -->
+      <div class="councillors-years" role="group" aria-label="Години в съвета">
+        <span class="councillors-years-label">Години в съвета</span>
+        <div
+          class="councillors-years-track"
+          [style.--from]="(yearsFrom() / yearsMax()) * 100 + '%'"
+          [style.--to]="(yearsTo() / yearsMax()) * 100 + '%'">
+          <input
+            type="range"
+            min="0"
+            [max]="yearsMax()"
+            step="1"
+            [value]="yearsA()"
+            [attr.aria-label]="'Край на обхвата: ' + yearsA() + ' години в съвета'"
+            (input)="setYearsA($event)" />
+          <input
+            type="range"
+            min="0"
+            [max]="yearsMax()"
+            step="1"
+            [value]="yearsB()"
+            [attr.aria-label]="'Край на обхвата: ' + yearsB() + ' години в съвета'"
+            (input)="setYearsB($event)" />
+        </div>
+        <span class="councillors-years-value" aria-live="polite">
+          {{ yearsFrom() === yearsTo() ? yearsFrom() : yearsFrom() + ' – ' + yearsTo() }} г. · {{ yearsCount() }}
+          {{ yearsCount() === 1 ? 'човек' : 'души' }}
+        </span>
+        <!-- Always in the row, hidden while there is nothing to undo: the
+             group sits at the row's right end, and a ✕ that came and went
+             would move the track under the pointer. -->
+        <button
+          type="button"
+          class="person-search-clear councillors-years-reset"
+          [class.is-hidden]="!yearsRange()"
+          [disabled]="!yearsRange()"
+          (click)="resetYears()"
+          aria-label="Покажи всички години">
+          ✕
+        </button>
       </div>
 
       <!-- The people picked: the body scrolls to their row, the ✕ lets them go. -->

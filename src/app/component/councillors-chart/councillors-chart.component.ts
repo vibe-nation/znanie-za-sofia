@@ -8,9 +8,9 @@ import { type PersonPhoto, exactNameKey, indexPeople, initialsOf } from '../../s
 import type { GanttContent } from '../../services/chart/content';
 import {
   CouncillorsData,
-  FULL_WINDOW,
   councillorHits,
   councillorRowTop,
+  yearsInCouncil,
   GROUP_FOCUS_PREFIX,
   INDEPENDENT_FOCUS,
   councillorsChart,
@@ -18,7 +18,6 @@ import {
   groupLegend,
   independentCount,
   partyLegend,
-  peopleCount,
   type ZoomWindow,
 } from '../../services/chart/councillors';
 
@@ -71,17 +70,6 @@ export class CouncillorsChartComponent {
     const data = this.data();
     return data ? independentCount(data) : 0;
   });
-  protected readonly peopleTotal = computed(() => {
-    const data = this.data();
-    return data ? peopleCount(data) : 0;
-  });
-  protected readonly firstYear = computed(
-    () =>
-      this.data()
-        ?.terms.map((t) => t.value[0])
-        .sort()[0]
-        ?.slice(0, 4) ?? ''
-  );
   protected readonly height = computed(() => {
     const data = this.data();
     return data ? councillorsChartHeight(data) : 0;
@@ -92,8 +80,9 @@ export class CouncillorsChartComponent {
      signal on purpose: the options read it, but a drag of the slider must not
      rebuild them — ECharts moves the window itself. It is read off the chart
      only when the options are about to be rebuilt, which, set anew, would
-     otherwise put the whole stretch back in view. */
-  private window: ZoomWindow = FULL_WINDOW;
+     otherwise put the chart back on its opening window. `null` until the
+     reader moves it: the chart opens on its last twenty years. */
+  private window: ZoomWindow | null = null;
 
   /* ---- The name search over the chart ---- */
 
@@ -135,6 +124,49 @@ export class CouncillorsChartComponent {
     });
   });
 
+  /* ---- The years in the council ---- */
+
+  /** Each person's whole years on the council. */
+  private readonly yearsOf = computed(() => {
+    const data = this.data();
+    return data ? yearsInCouncil(data) : new Map<string, number>();
+  });
+  /** The slider's far end: the longest time anyone sat. */
+  protected readonly yearsMax = computed(() => Math.max(1, ...this.yearsOf().values()));
+  /** Where the slider's two handles stand. They are not held in order: either
+      can pass the other, and the range is whatever lies between them, so a
+      handle caught where the two meet moves both ways. The second is `null`
+      at the far end, so it keeps up when the data grows. */
+  protected readonly yearsA = signal(0);
+  private readonly yearsBSet = signal<number | null>(null);
+  protected readonly yearsB = computed(() => Math.min(this.yearsBSet() ?? this.yearsMax(), this.yearsMax()));
+  protected readonly yearsFrom = computed(() => Math.min(this.yearsA(), this.yearsB()));
+  protected readonly yearsTo = computed(() => Math.max(this.yearsA(), this.yearsB()));
+  /** The range the chart filters by; `null` while the slider spans everything. */
+  protected readonly yearsRange = computed(() =>
+    this.yearsFrom() > 0 || this.yearsTo() < this.yearsMax() ? { min: this.yearsFrom(), max: this.yearsTo() } : null
+  );
+  /** How many people the range takes in. */
+  protected readonly yearsCount = computed(() => {
+    const range = this.yearsRange();
+    const all = [...this.yearsOf().values()];
+    return range ? all.filter((y) => y >= range.min && y <= range.max).length : all.length;
+  });
+
+  protected setYearsA(event: Event): void {
+    this.yearsA.set(Number((event.target as HTMLInputElement).value));
+  }
+
+  protected setYearsB(event: Event): void {
+    const value = Number((event.target as HTMLInputElement).value);
+    this.yearsBSet.set(value >= this.yearsMax() ? null : value);
+  }
+
+  protected resetYears(): void {
+    this.yearsA.set(0);
+    this.yearsBSet.set(null);
+  }
+
   private readonly canvas = viewChild<ElementRef<HTMLElement>>('canvas');
   private readonly input = viewChild<ElementRef<HTMLInputElement>>('searchInput');
 
@@ -146,7 +178,7 @@ export class CouncillorsChartComponent {
     this.keepWindow();
     const open = this.open();
     const lit = open && !this.pickedNames().includes(open) ? [...this.pickedNames(), open] : this.pickedNames();
-    return councillorsChart(data, this.people(), this.focusParty(), this.window, lit);
+    return councillorsChart(data, this.people(), this.focusParty(), this.window, lit, this.yearsRange());
   });
 
   protected setQuery(event: Event): void {

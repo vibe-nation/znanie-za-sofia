@@ -73,9 +73,13 @@ export interface CouncillorsData {
 export const COUNCILLORS_SERIES_ID = 'gantt-councillors';
 /* The room a row takes: the bar is 80% of it, which has to clear the 12px a
    name needs inside a bar and the 14px of the independents' „Н“ badge
-   (`MIN_LANE_HEIGHT_FOR_LABEL` and `BADGE_SIZE` in series.ts). */
-export const COUNCIL_ROW_PX = 18;
+   (`MIN_LANE_HEIGHT_FOR_LABEL` and `BADGE_SIZE` in series.ts). 22 rather than
+   the 18 that would just clear them: the names read easier with air around
+   them, and a bar is easier to hit. */
+export const COUNCIL_ROW_PX = 22;
 const GRID_TOP_PX = 26;
+/* The room left and right of the bars, and of the slider under them. */
+const SIDE_PX = 40;
 /* The slider under the time axis: its height, and the gap under it. */
 const SLIDER_HEIGHT_PX = 22;
 const SLIDER_BOTTOM_PX = 4;
@@ -196,10 +200,47 @@ export function fade(hex: string): string {
   return `#${((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1)}`;
 }
 
+/* The bar's name as series.ts sets it (13px Sofia Sans, 6px past the 4px
+   accent), but in its dark ink and clipped to a move's solid part: a group's
+   colour is light enough for the white name to fade where it runs over it, so
+   that stretch of the name is painted again, dark, letter for letter over the
+   white. Shown only where series.ts shows the name at all. */
+const LABEL_FONT = '13px "Sofia Sans"';
+const labelWidths = new Map<string, number>();
+function darkLabel(bar: { label: string; from: number }, api: any, lane: number, box: any, part: any): any {
+  const barStart = api.coord([bar.from, lane])[0];
+  const visibleStart = Math.max(barStart, box.x);
+  const visibleEnd = Math.min(part.x + part.width, box.x + box.width);
+  const laneHeight = api.size([0, 1])[1] * 0.8;
+  let width = labelWidths.get(bar.label);
+  if (width === undefined) {
+    width = echarts.format.getTextRect(bar.label, LABEL_FONT).width;
+    labelWidths.set(bar.label, width);
+  }
+  const accent = 4;
+  if (visibleEnd - visibleStart <= width + accent + 16 || visibleEnd - barStart < 60 || laneHeight < 12) return null;
+  const x = visibleStart + accent + 6;
+  if (x + width <= part.x) return null;
+  return {
+    type: 'text',
+    z2: 6,
+    clipPath: { type: 'rect', shape: { x: part.x, y: part.y, width: part.width, height: part.height } },
+    style: {
+      text: bar.label,
+      x,
+      y: api.coord([bar.from, lane])[1],
+      fill: '#1e293b',
+      fontFamily: 'Sofia Sans',
+      fontSize: 13,
+      textAlign: 'left',
+      textVerticalAlign: 'middle',
+    },
+  };
+}
+
 /* Diagonal stripes over a bar: white for the time its councillor sat as an
-   independent, the group's colour for the time in another council group.
-   Drawn at device resolution and scaled back, as the main chart's hatch is,
-   and kept thin enough for the name to read through. */
+   independent. Drawn at device resolution and scaled back, as the main
+   chart's hatch is, and kept thin enough for the name to read through. */
 const stripeCache = new Map<string, any>();
 function stripes(color: string): any {
   const dpr = typeof window === 'undefined' ? 1 : Math.max(1, Math.round(window.devicePixelRatio || 1));
@@ -267,23 +308,42 @@ export function councillorHits(data: CouncillorsData, query: string): Councillor
     .map(([fullName, mandates]) => {
       const latest = mandates.reduce((a, b) => (b.value[0] > a.value[0] ? b : a));
       const terms = termOrder.filter((t) => mandates.some((m) => m.term === t.id));
-      /* A council that starts the day the one before it ended continues it. */
-      const spans: [string, string][] = [];
-      for (const t of terms) {
-        const [from, to] = t.name.split(/\s*–\s*/);
-        const last = spans[spans.length - 1];
-        if (last && last[1] === from) last[1] = to;
-        else spans.push([from, to]);
-      }
       return {
         fullName,
         name: latest.name,
-        years: spans.map(([from, to]) => `${from} – ${to}`).join(', '),
+        years: termSpans(terms),
         terms: terms.length,
         color: (parties.get(latest.party) ?? UNKNOWN_PARTY).color,
       };
     })
     .sort((a, b) => a.name.localeCompare(b.name, 'bg') || a.fullName.localeCompare(b.fullName, 'bg'));
+}
+
+/** The years of these councils, back-to-back ones joined: „2003 – 2023“,
+    „1995 – 1999, 2011 – 2015“. A council that starts the year the one
+    before it ended continues it. */
+function termSpans(terms: readonly CouncilTerm[]): string {
+  const spans: [string, string][] = [];
+  for (const t of terms) {
+    const [from, to] = t.name.split(/\s*–\s*/);
+    const last = spans[spans.length - 1];
+    if (last && last[1] === from) last[1] = to;
+    else spans.push([from, to]);
+  }
+  return spans.map(([from, to]) => `${from} – ${to}`).join(', ');
+}
+
+/** What the card says of a councillor's whole time on the council, under the
+    dates of the one mandate pressed: the years, rounded as the years slider
+    counts them, and the councils, how many and which. */
+export function councillorFacts(data: CouncillorsData, fullName: string, years: number): { label: string; value: string }[] {
+  const terms = [...data.terms]
+    .sort((a, b) => a.value[0].localeCompare(b.value[0]))
+    .filter((t) => data.councillors.some((m) => m.fullName === fullName && m.term === t.id));
+  return [
+    { label: 'Години в съвета', value: years === 1 ? '1 година' : `${years} години` },
+    { label: 'Мандати', value: `${terms.length} · ${termSpans(terms)}` },
+  ];
 }
 
 /** How far down the chart, in px from its top, the highest row of any of
@@ -294,6 +354,26 @@ export function councillorRowTop(data: CouncillorsData, fullNames: readonly stri
   return rows.length ? GRID_TOP_PX + Math.min(...rows) * COUNCIL_ROW_PX : null;
 }
 
+const YEAR_MS = 365.25 * 24 * 3600 * 1000;
+
+/**
+ * How long each person sat on the council, in whole years: every mandate's
+ * length summed, the one still running up to today, then rounded. Rounded
+ * rather than cut, so a full term counts as four even where it is a few weeks
+ * short (1995–1999 ends in mid-October). Keyed by `fullName`.
+ */
+export function yearsInCouncil(data: CouncillorsData): Map<string, number> {
+  const total = new Map<string, number>();
+  for (const m of data.councillors) total.set(m.fullName, (total.get(m.fullName) ?? 0) + (ms(m.value[1]) - ms(m.value[0])) / YEAR_MS);
+  return new Map([...total].map(([name, years]) => [name, Math.round(years)]));
+}
+
+/** A range of whole years in the council, both ends included. */
+export interface YearsRange {
+  min: number;
+  max: number;
+}
+
 /** The part of the time axis in view, in per cent of it, as ECharts' dataZoom gives it. */
 export interface ZoomWindow {
   start: number;
@@ -301,6 +381,17 @@ export interface ZoomWindow {
 }
 
 export const FULL_WINDOW: ZoomWindow = { start: 0, end: 100 };
+
+/** How many years the chart opens on, the latest. */
+export const DEFAULT_YEARS = 20;
+
+/** The window of the last `DEFAULT_YEARS` of the axis, the whole of it if shorter. */
+export function defaultWindow(min: Date | undefined, max: Date): ZoomWindow {
+  if (!min) return FULL_WINDOW;
+  const span = max.getTime() - min.getTime();
+  const start = ((max.getTime() - DEFAULT_YEARS * YEAR_MS - min.getTime()) / span) * 100;
+  return { start: Math.max(0, start), end: 100 };
+}
 
 /**
  * The councillors' chart: a bar a mandate in its party's colour, a row a seat,
@@ -310,8 +401,9 @@ export function councillorsChart(
   data: CouncillorsData,
   people: readonly PersonPhoto[] = [],
   focus: string | null = null,
-  window: ZoomWindow = FULL_WINDOW,
-  picked: readonly string[] = []
+  window: ZoomWindow | null = null,
+  picked: readonly string[] = [],
+  years: YearsRange | null = null
 ): any {
   const rows = seatRows(data);
   const parties = new Map(data.parties.map((p) => [p.id, p]));
@@ -328,7 +420,15 @@ export function councillorsChart(
      rest, as a party pressed in the legend does; the page keeps the two
      apart, so only one of them is ever set. */
   const pickedNames = new Set(picked);
-  const inFocus = (m: CouncilMandate) =>
+  /* The years in the council narrow whatever else is lit: a filter over the
+     party, the picks and the pressed bar alike. */
+  const yearsOf = years ? yearsInCouncil(data) : null;
+  const inYears = (m: CouncilMandate) => {
+    const y = yearsOf?.get(m.fullName);
+    return !years || (y !== undefined && y >= years.min && y <= years.max);
+  };
+  const inFocus = (m: CouncilMandate) => inYears(m) && lit(m);
+  const lit = (m: CouncilMandate) =>
     pickedNames.size
       ? pickedNames.has(m.fullName)
       : focus === null ||
@@ -337,22 +437,32 @@ export function councillorsChart(
           : focus.startsWith(GROUP_FOCUS_PREFIX)
             ? m.group?.id === focus.slice(GROUP_FOCUS_PREFIX.length)
             : m.party === focus);
-  /* The stripes' colours, by index: white for the independents, then each
-     council group's own colour. */
-  const stripeColors = [INDEPENDENT_STRIPE, ...councilGroups.map((g) => g.color)];
+  /* What covers a bar from the day of a move, by index: white stripes for
+     the independents, then each council group's own colour, solid. */
+  const groupColors = councilGroups.map((g) => g.color);
   const moves: [number, number, number, number][] = [];
+  /* Beside each move, by index: the name its bar prints, where that bar
+     starts, and whether it still runs (its right end square, as the bar's). */
+  const moveBars: { label: string; from: number; ongoing: boolean }[] = [];
   data.councillors.forEach((m, i) => {
     const party = parties.get(m.party) ?? UNKNOWN_PARTY;
     const status = moveStatus(m, councilGroups);
-    /* A bar that moved carries a badge with its status' first letter —
-       „Н“ for the independents, „С“ for „Спаси София“ (buildGanttChart's
-       `badgeStatuses`) — and, in focus, the part from the day of the move
-       is striped. */
-    if (status) groups[rows[i]].badgeStatuses.push(status);
-    if (inFocus(m) && m.independent?.from) moves.push([rows[i], ms(m.independent.from), ms(m.value[1]), 0]);
-    else if (inFocus(m) && m.group && !m.independent) {
+    /* A move to the independents puts „Н“ in a disc at the bar's start
+       (buildGanttChart's `badgeStatuses`) and, in focus, stripes the part from
+       its day in white. A move to another council group has no badge: the
+       part from its day is that group's colour, solid, which says enough;
+       the tooltip and the card still name the group and the day. */
+    if (status && m.independent) groups[rows[i]].badgeStatuses.push(status);
+    const bar = { label: m.name, from: ms(m.value[0]), ongoing: m.value[1] === null };
+    if (inFocus(m) && m.independent?.from) {
+      moves.push([rows[i], ms(m.independent.from), ms(m.value[1]), 0]);
+      moveBars.push(bar);
+    } else if (inFocus(m) && m.group && !m.independent) {
       const g = councilGroups.findIndex((x) => x.id === m.group!.id);
-      if (g >= 0) moves.push([rows[i], ms(m.group.from), ms(m.value[1]), g + 1]);
+      if (g >= 0) {
+        moves.push([rows[i], ms(m.group.from), ms(m.value[1]), g + 1]);
+        moveBars.push(bar);
+      }
     }
     groups[rows[i]].items.push({
       name: m.name,
@@ -367,6 +477,7 @@ export function councillorsChart(
   });
 
   const series = buildGanttChart(groups, 0, 10, COUNCILLORS_SERIES_ID, people);
+  const careerYears = yearsInCouncil(data);
   /* The row keys out, the party and the council in: the tooltip and the card
      print `group` over the name. */
   series.data.forEach((item: GanttItem) => {
@@ -377,6 +488,11 @@ export function councillorsChart(
     item.content.id = `council|${m.fullName}|${m.value[0]}`;
     item.content.group = [party.name, term ? `СОС ${term.name}` : ''].filter(Boolean).join(' · ');
     item.content.title = m.fullName;
+    /* The status rides on every moved bar, badged or not: the series keeps
+       only a badged one's, and a move to a group has no badge. */
+    const moved = moveStatus(m, councilGroups);
+    if (moved) item.content.status = moved;
+    item.content.facts = councillorFacts(data, m.fullName, careerYears.get(m.fullName) ?? 0);
   });
 
   /* The axis runs from the first council's first sitting to today, or to the
@@ -387,6 +503,9 @@ export function councillorsChart(
   const firstSitting = data.terms.map((t) => t.value[0]).sort()[0];
   const min = firstSitting ? new Date(new Date(firstSitting).getTime() - 24 * 3600 * 1000) : undefined;
   const max = new Date(Math.max(Date.now(), ...data.terms.map((t) => ms(t.value[1]))));
+  /* The chart opens on the last twenty years, the five latest councils;
+     the slider and the wheel reach back to 1995. */
+  const zoom = window ?? defaultWindow(min, max);
 
   return {
     animation: false,
@@ -400,19 +519,29 @@ export function councillorsChart(
       padding: 0,
       extraCssText: 'box-shadow:0 2px 8px rgba(15,17,21,0.06),0 12px 32px rgba(15,17,21,0.1);border-radius:8px;overflow:hidden;',
     },
-    grid: { top: GRID_TOP_PX, bottom: GRID_BOTTOM_PX, left: 0, right: 0, outerBoundsMode: 'none' },
+    /* A little room at both ends, so the first and the last bars do not
+       touch the page's edge. */
+    grid: { top: GRID_TOP_PX, bottom: GRID_BOTTOM_PX, left: SIDE_PX, right: SIDE_PX, outerBoundsMode: 'none' },
     dataZoom: [
-      { type: 'inside', xAxisIndex: 0, filterMode: 'weakFilter', zoomOnMouseWheel: 'ctrl', moveOnMouseWheel: false, ...window },
+      /* The wheel over the chart zooms the years; a drag moves them. */
+      {
+        type: 'inside',
+        xAxisIndex: 0,
+        filterMode: 'weakFilter',
+        zoomOnMouseWheel: true,
+        moveOnMouseWheel: false,
+        ...zoom,
+      },
       /* A scroll bar under the years, for those who do not know Ctrl and the
          wheel: its ends narrow the window, its middle moves it. Dark on grey,
          as the roles slider of the timeline (`chart.ts`). */
       {
         type: 'slider',
         xAxisIndex: 0,
-        ...window,
+        ...zoom,
         filterMode: 'weakFilter',
-        left: 0,
-        right: 0,
+        left: SIDE_PX,
+        right: SIDE_PX,
         bottom: SLIDER_BOTTOM_PX,
         height: SLIDER_HEIGHT_PX,
         showDataShadow: false,
@@ -446,12 +575,14 @@ export function councillorsChart(
       {
         ...series,
         z: 2,
-        /* A dashed line at each council's first sitting, named over the grid. */
+        /* Each council's name over the grid, at its first sitting. No line
+           down the chart: the bars of one council already end where the
+           next one's begin. */
         markLine: {
           silent: true,
           symbol: 'none',
           animation: false,
-          lineStyle: { color: '#475569', type: 'dashed', width: 1 },
+          lineStyle: { color: 'transparent', width: 1 },
           label: {
             /* The y axis runs top-down, so a line starts at the top: the
                name sits over the grid, level, in the room left for it. */
@@ -482,14 +613,27 @@ export function councillorsChart(
         encode: { x: [1, 2], y: 0 },
         renderItem: (params: any, api: any) => {
           const lane = api.value(0);
+          const kind = api.value(3);
+          const bar = moveBars[params.dataIndex];
           const start = api.coord([api.value(1), lane]);
           const end = api.coord([api.value(2), lane]);
           const height = api.size([0, 1])[1] * 0.8;
-          const shape = echarts.graphic.clipRectByRect(
-            { x: start[0], y: start[1] - height / 2, width: end[0] - start[0], height },
-            { x: params.coordSys.x, y: params.coordSys.y, width: params.coordSys.width, height: params.coordSys.height }
-          );
-          return shape && { type: 'rect', shape: { ...shape, r: 3 }, z2: 3, style: { fill: stripes(stripeColors[api.value(3)]) } };
+          const box = { x: params.coordSys.x, y: params.coordSys.y, width: params.coordSys.width, height: params.coordSys.height };
+          const shape = echarts.graphic.clipRectByRect({ x: start[0], y: start[1] - height / 2, width: end[0] - start[0], height }, box);
+          if (!shape) return null;
+          /* Square at its start, which lies inside the bar; at its end the bar's
+             own corner, rounded where the mandate ended and square where it
+             still runs (`pastR` in series.ts), so no corner of the bar beneath
+             shows past it. */
+          const endR = bar?.ongoing ? 0 : 3;
+          const rect = {
+            type: 'rect',
+            shape: { ...shape, r: [0, endR, endR, 0] },
+            z2: 3,
+            style: { fill: kind === 0 ? stripes(INDEPENDENT_STRIPE) : groupColors[kind - 1] },
+          };
+          const text = kind === 0 || !bar ? null : darkLabel(bar, api, lane, box, shape);
+          return text ? { type: 'group', children: [rect, text] } : rect;
         },
       },
     ],

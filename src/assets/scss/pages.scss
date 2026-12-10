@@ -36,6 +36,19 @@
   max-width: none;
 }
 
+/* The card of a pressed bar on the pages with a chart (the councillors', the
+   cases'): it pushes the page left by its width, as the timeline's chronicle
+   does and as prehod's card does, so the chart narrows beside it rather than
+   lying under it, and the lit bars stay in view. The timeline's own card is
+   not in a `.pg` page and keeps lying over the page. Desktop only: on a phone
+   the card takes nearly the whole width, and a page pushed out from under it
+   would have none left. The body's margin eases in `styles.scss`. */
+@media (min-width: 769px) {
+  body:has(.pg ~ .detail-panel.open) {
+    margin-right: var(--reading-panel-w);
+  }
+}
+
 .pg a {
   color: inherit;
 }
