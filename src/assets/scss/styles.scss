@@ -232,6 +232,33 @@ a {
   color: var(--ink);
 }
 
+/* The links to the site's other pages, after the brand. */
+.site-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.site-nav-link {
+  padding: 0.4rem 0.7rem;
+  border-radius: 6px;
+  font-size: 0.95rem;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--ink-3);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--ink);
+    background: var(--surface-3);
+  }
+
+  &.is-active {
+    color: var(--ink);
+    font-weight: 600;
+  }
+}
+
 /* The page's own controls in the header — the index page puts the chart's
    view controls here, at the right edge. */
 .site-header-tools {
@@ -242,8 +269,9 @@ a {
   gap: 0.5rem;
 }
 
-/* On a phone the header is two rows: the brand, then the page's controls
-   across the width.
+/* On a phone the header is rows: the brand, the links to the other pages
+   (their text in line with the brand's mark), then the page's controls across
+   the width.
 
    The column's right inset is sized for the 72px ribbon; the phone's is 56px,
    so the header keeps only what clears that — 12vw, never under 3.25rem. */
@@ -253,6 +281,11 @@ a {
     flex-wrap: wrap;
     gap: 0.6rem 0.75rem;
     padding-inline: 1.25rem var(--phone-ribbon-inset);
+  }
+
+  .site-nav {
+    flex-basis: 100%;
+    margin-inline-start: -0.7rem;
   }
 
   .site-header-tools {

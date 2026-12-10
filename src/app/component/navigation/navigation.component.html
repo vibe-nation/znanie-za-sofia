@@ -18,6 +18,12 @@
       </span>
     </a>
 
+    <!-- The site's other pages, beside the brand. The link of the page one is
+         on is marked, for the eye and for screen readers alike. -->
+    <nav class="site-nav" aria-label="Раздели">
+      <a class="site-nav-link" [routerLink]="['/', paths.councillors]" routerLinkActive="is-active" ariaCurrentWhenActive="page">Общински съветници</a>
+    </nav>
+
     <!-- Filled by the page that renders the header — the index page puts its
          person search here. -->
     <div class="site-header-tools">
