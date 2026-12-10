@@ -4,7 +4,9 @@
       <p class="councillors-sub">
         Столичен общински съвет от {{ firstYear() }} г. · {{ peopleTotal() }} души. Ред е едно място в съвета; който влиза по
         време на мандата, продължава реда на предшественика си. Цветът е листата, от която е избран съветникът; значката и
-        райето бележат минаване в друга група в съвета или към независимите.
+        райето бележат минаване в друга група в съвета или към независимите. Преди 2007 г. съветниците са по списъците на
+        съвета, които не казват кой кога е напуснал, затова лентите стигат през целия мандат; за 1995 г. влезлите по-късно
+        не са в графиката, а за 1999 и 2003 г. цветът е групата в съвета, не листата.
       </p>
     </header>
 
@@ -62,11 +64,115 @@
       }
     </ul>
 
+    <!-- A name search over everyone who sat on the council, as on the
+         timeline's institutions panel: a hit pressed lights that person's
+         bars and fades the rest, and the page scrolls to their row; the
+         picks stay as tokens beside the field until their ✕. -->
+    <div class="councillors-search">
+      <div class="councillors-search-box">
+        <div class="person-search-field">
+          <svg class="person-search-icon" viewBox="0 0 16 16" width="19" height="19" aria-hidden="true">
+            <circle cx="7" cy="7" r="4.25" fill="none" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M10.2 10.2 L13.5 13.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          <input
+            #searchInput
+            type="text"
+            class="person-search-input"
+            placeholder="Търси общински съветник…"
+            autocomplete="off"
+            role="combobox"
+            aria-autocomplete="list"
+            aria-controls="councillors-search-list"
+            aria-label="Търсене по име сред общинските съветници"
+            [attr.aria-expanded]="listShown()"
+            [attr.aria-activedescendant]="active() >= 0 ? 'councillors-option-' + active() : null"
+            [value]="query()"
+            (input)="setQuery($event)"
+            (focus)="listOpen.set(true)"
+            (blur)="listOpen.set(false)"
+            (keydown)="onSearchKeydown($event)" />
+          @if (query()) {
+            <span class="person-search-count" [class.is-miss]="!suggestions().length" aria-live="polite">
+              {{ suggestions().length ? suggestions().length + overflow() : 'няма' }}
+            </span>
+            <button type="button" class="person-search-clear" (click)="clearQuery()" aria-label="Изчисти търсенето">✕</button>
+          }
+        </div>
+
+        @if (listShown()) {
+          <!-- A press anywhere in the list keeps focus in the field, so the
+               blur that shuts the list does not come before the press lands. -->
+          <ul
+            class="councillors-suggestions"
+            id="councillors-search-list"
+            role="listbox"
+            aria-label="Общински съветници"
+            aria-multiselectable="true"
+            (mousedown)="$event.preventDefault()">
+            @for (s of suggestions(); track s.fullName; let i = $index) {
+              <li role="presentation">
+                <button
+                  type="button"
+                  class="person-suggestion councillors-suggestion"
+                  [id]="'councillors-option-' + i"
+                  role="option"
+                  tabindex="-1"
+                  [attr.aria-selected]="s.selected"
+                  [class.is-active]="active() === i"
+                  [class.is-picked]="s.selected"
+                  (click)="togglePick(s.fullName)"
+                  (mouseenter)="active.set(i)">
+                  <span class="person-suggestion-check" aria-hidden="true">
+                    <svg viewBox="0 0 12 12" width="10" height="10">
+                      <path d="M2.5 6 L5 8.5 L9.5 3.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                  </span>
+                  @if (s.photo) {
+                    <img class="person-suggestion-avatar" [src]="s.photo" alt="" loading="lazy" aria-hidden="true" />
+                  } @else {
+                    <span class="person-suggestion-avatar person-suggestion-avatar--initials" aria-hidden="true">{{ s.initials }}</span>
+                  }
+                  <span class="councillors-suggestion-text">
+                    <span class="person-suggestion-name">{{ s.fullName }}</span>
+                    <span class="councillors-suggestion-terms">
+                      <span class="councillors-legend-swatch" [style.background]="s.color" aria-hidden="true"></span>
+                      {{ s.years }} · {{ s.terms === 1 ? '1 мандат' : s.terms + ' мандата' }}
+                    </span>
+                  </span>
+                </button>
+              </li>
+            }
+            @if (overflow()) {
+              <li class="person-suggestions-more" role="presentation">…и още {{ overflow() }}</li>
+            }
+          </ul>
+        }
+      </div>
+
+      <!-- The people picked: the body scrolls to their row, the ✕ lets them go. -->
+      @for (p of pickedPeople(); track p.fullName) {
+        <span class="person-token">
+          <button type="button" class="person-token-body" [attr.aria-label]="'Покажи ' + p.name + ' в графиката'" (click)="scrollTo(p.fullName)">
+            @if (p.photo) {
+              <img class="person-token-avatar" [src]="p.photo" alt="" loading="lazy" aria-hidden="true" />
+            } @else {
+              <span class="person-token-avatar person-token-avatar--initials" aria-hidden="true">{{ p.initials }}</span>
+            }
+            <span class="person-token-name">{{ p.name }}</span>
+          </button>
+          <button type="button" class="person-token-remove" [attr.aria-label]="'Премахни ' + p.name" (click)="togglePick(p.fullName)">✕</button>
+        </span>
+      }
+    </div>
+
     <div
+      #canvas
       class="councillors-canvas"
       echarts
       [options]="opts"
       [style.height.px]="height()"
+      (chartInit)="onChartInit($event)"
       (chartClick)="onChartClick($event)"></div>
   </section>
 }

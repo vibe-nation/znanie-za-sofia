@@ -743,10 +743,6 @@ export function buildCurrentDateLine(axisIndex = 0) {
   return result;
 }
 
-function capitalize(text: string): string {
-  return text.charAt(0).toLocaleUpperCase('bg') + text.slice(1);
-}
-
 function timeRangeLabel(params: any) {
   const c: GanttContent | undefined = params.data?.content;
   if (!c) return '';
@@ -770,8 +766,9 @@ function timeRangeLabel(params: any) {
     ? `<img src="${escapeHtml(c.photo)}" alt="" aria-hidden="true" style="width:28px;height:28px;border-radius:50%;object-fit:cover;object-position:center 30%;flex:0 0 auto;background:#f4f5f7;" />`
     : '';
 
-  /* A badged bar's status stands at the right of the role, apart from it. */
-  const status = c.status ? `<span style="white-space:nowrap;">${escapeHtml(capitalize(c.status))}</span>` : '';
+  /* A badged bar's status stands at the right of the role, apart from it,
+     in lowercase as the data writes it („независима от 08.02.2024 г.“). */
+  const status = c.status ? `<span style="white-space:nowrap;">${escapeHtml(c.status)}</span>` : '';
   const groupText = status
     ? `<div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-size:15px;font-weight:700;color:#4b5563;"><span>${escapeHtml(c.group)}</span>${status}</div>`
     : `<div style="font-size:15px;font-weight:700;color:#4b5563;">${escapeHtml(c.group)}</div>`;

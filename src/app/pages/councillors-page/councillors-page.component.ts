@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { provideEchartsCore } from 'ngx-echarts';
 import * as echarts from 'echarts/core';
@@ -23,7 +23,7 @@ import { breadcrumbs } from '../event-page/event-page.component';
 echarts.use([CustomChart, GridComponent, TooltipComponent, MarkLineComponent, DataZoomComponent, CanvasRenderer]);
 
 const DESCRIPTION =
-  'Всички общински съветници в Столичния общински съвет от 2007 г. насам: по един ред за всяко място в съвета, в цвета на листата, от която е избран съветникът.';
+  'Всички общински съветници в Столичния общински съвет от 1995 г. насам: по един ред за всяко място в съвета, в цвета на листата, от която е избран съветникът.';
 
 /**
  * `/obshtinski-savetnitsi`: everyone who sat on the Sofia municipal council,
@@ -41,12 +41,12 @@ const DESCRIPTION =
   host: { '(document:keydown.escape)': 'close()' },
   template: `
     <app-navigation />
-    <main class="pg pg--wide">
+    <main class="pg pg--full">
       <h1 class="pg-title">Общински съветници</h1>
       @defer (on idle) {
-        <app-councillors-chart [people]="people()" (picked)="open($event)" />
+        <app-councillors-chart [people]="people()" [open]="openCouncillor()" (picked)="open($event)" />
       } @placeholder {
-        <p class="pg-lead">Столичен общински съвет от 2007 г. насам.</p>
+        <p class="pg-lead">Столичен общински съвет от 1995 г. насам.</p>
       }
 
       @if (roster().length) {
@@ -97,6 +97,9 @@ export class CouncillorsPageComponent {
 
   /** The pressed bar's card; `null` while the panel is closed. */
   readonly content = signal<GanttContent | null>(null);
+  /** Whose card is open: the `fullName` in the bar's id (`council|<fullName>|<start>`),
+      for the chart to light all their bars. */
+  readonly openCouncillor = computed(() => this.content()?.id.match(/^council\|(.+)\|[^|]+$/)?.[1] ?? null);
 
   constructor() {
     inject(SeoService).set({

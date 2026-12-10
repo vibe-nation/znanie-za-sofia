@@ -4,6 +4,7 @@ import { buildGanttCategories } from './utils';
 import type { GanttItem } from './content';
 import type { PersonPhoto } from '../person-photo';
 import type { Source } from '../../models';
+import { textMatchesQuery } from '../name-query';
 
 /* public/data/councillors.json: everyone who sat on the Sofia municipal
    council (Столичен общински съвет) — who took the oath, not everyone the
@@ -75,7 +76,11 @@ export const COUNCILLORS_SERIES_ID = 'gantt-councillors';
    (`MIN_LANE_HEIGHT_FOR_LABEL` and `BADGE_SIZE` in series.ts). */
 export const COUNCIL_ROW_PX = 18;
 const GRID_TOP_PX = 26;
-const GRID_BOTTOM_PX = 24;
+/* The slider under the time axis: its height, and the gap under it. */
+const SLIDER_HEIGHT_PX = 22;
+const SLIDER_BOTTOM_PX = 4;
+/* Room for the axis' years, then the slider, under the bars. */
+const GRID_BOTTOM_PX = 24 + 10 + SLIDER_HEIGHT_PX + SLIDER_BOTTOM_PX;
 /* A successor's start may fall a few days before the predecessor's recorded
    end (the decision vs. the oath); within this they still share the seat. */
 const SEAT_TOLERANCE_MS = 10 * 24 * 3600 * 1000;
@@ -93,7 +98,8 @@ const ms = (iso: string | null) => (iso === null ? Date.now() : new Date(iso).ge
 
 /**
  * One row a seat: each council fills its seats party by party, the largest
- * first and in the order of the file (the ЦИК's) within a party; a councillor
+ * first and by name within a party (as the bar prints it, in the alphabet's
+ * order); a councillor
  * who came in mid-term takes the row of the one they replaced, so a row reads
  * as one seat passed on. Returns the row of every mandate, by index.
  */
@@ -112,7 +118,7 @@ export function seatRows(data: CouncillorsData): number[] {
     initial.sort((a, b) => {
       const [sa, pa] = rank(a.m.party);
       const [sb, pb] = rank(b.m.party);
-      return sa - sb || pa - pb || a.i - b.i;
+      return sa - sb || pa - pb || a.m.name.localeCompare(b.m.name, 'bg') || a.i - b.i;
     });
 
     /* Who sits in each row, and until when. */
@@ -226,11 +232,87 @@ export function councillorsChartHeight(data: CouncillorsData): number {
   return GRID_TOP_PX + rows * COUNCIL_ROW_PX + GRID_BOTTOM_PX;
 }
 
+/** One person in the name search over the councillors. */
+export interface CouncillorHit {
+  /** The key the picks are kept by: two people never share it. */
+  fullName: string;
+  /** Given and family name, as the bars carry it. */
+  name: string;
+  /** The years they sat, back-to-back councils joined: „2003 – 2019“,
+      „1995 – 1999, 2011 – 2015“. */
+  years: string;
+  /** How many councils they sat on. */
+  terms: number;
+  /** The colour of the list of their latest mandate. */
+  color: string;
+}
+
+/**
+ * The councillors a name search answers: every word typed is in the three
+ * names, in any order (`textMatchesQuery`, the timeline's own rule), so
+ * „иванов петър“ finds Петър Атанасов Иванов. One hit a person, however many
+ * councils they sat on, in the alphabet's order.
+ */
+export function councillorHits(data: CouncillorsData, query: string): CouncillorHit[] {
+  const q = query.trim().toLocaleLowerCase('bg');
+  if (!q) return [];
+  const parties = new Map(data.parties.map((p) => [p.id, p]));
+  const termOrder = [...data.terms].sort((a, b) => a.value[0].localeCompare(b.value[0]));
+  const byName = new Map<string, CouncilMandate[]>();
+  for (const m of data.councillors) {
+    if (!textMatchesQuery(m.fullName, q)) continue;
+    byName.set(m.fullName, [...(byName.get(m.fullName) ?? []), m]);
+  }
+  return [...byName]
+    .map(([fullName, mandates]) => {
+      const latest = mandates.reduce((a, b) => (b.value[0] > a.value[0] ? b : a));
+      const terms = termOrder.filter((t) => mandates.some((m) => m.term === t.id));
+      /* A council that starts the day the one before it ended continues it. */
+      const spans: [string, string][] = [];
+      for (const t of terms) {
+        const [from, to] = t.name.split(/\s*–\s*/);
+        const last = spans[spans.length - 1];
+        if (last && last[1] === from) last[1] = to;
+        else spans.push([from, to]);
+      }
+      return {
+        fullName,
+        name: latest.name,
+        years: spans.map(([from, to]) => `${from} – ${to}`).join(', '),
+        terms: terms.length,
+        color: (parties.get(latest.party) ?? UNKNOWN_PARTY).color,
+      };
+    })
+    .sort((a, b) => a.name.localeCompare(b.name, 'bg') || a.fullName.localeCompare(b.fullName, 'bg'));
+}
+
+/** How far down the chart, in px from its top, the highest row of any of
+    these councillors starts; `null` if none of them is in the data. */
+export function councillorRowTop(data: CouncillorsData, fullNames: readonly string[]): number | null {
+  const names = new Set(fullNames);
+  const rows = seatRows(data).filter((_, i) => names.has(data.councillors[i].fullName));
+  return rows.length ? GRID_TOP_PX + Math.min(...rows) * COUNCIL_ROW_PX : null;
+}
+
+/** The part of the time axis in view, in per cent of it, as ECharts' dataZoom gives it. */
+export interface ZoomWindow {
+  start: number;
+  end: number;
+}
+
+export const FULL_WINDOW: ZoomWindow = { start: 0, end: 100 };
+
 /**
  * The councillors' chart: a bar a mandate in its party's colour, a row a seat,
  * and a line at each council's first sitting.
  */
-export function councillorsChart(data: CouncillorsData, people: readonly PersonPhoto[] = [], focus: string | null = null): any {
+export function councillorsChart(
+  data: CouncillorsData,
+  people: readonly PersonPhoto[] = [],
+  focus: string | null = null,
+  window: ZoomWindow = FULL_WINDOW,
+  picked: readonly string[] = []
+): any {
   const rows = seatRows(data);
   const parties = new Map(data.parties.map((p) => [p.id, p]));
   const terms = new Map(data.terms.map((t) => [t.id, t]));
@@ -242,13 +324,19 @@ export function councillorsChart(data: CouncillorsData, people: readonly PersonP
   const groups = Array.from({ length: rowCount }, (_, row) => ({ name: `място ${row + 1}`, items: [] as any[], badgeStatuses: [] as string[] }));
   const byId = new Map<string, CouncilMandate>();
   const councilGroups = data.groups ?? [];
+  /* People picked in the name search light their own bars and fade the
+     rest, as a party pressed in the legend does; the page keeps the two
+     apart, so only one of them is ever set. */
+  const pickedNames = new Set(picked);
   const inFocus = (m: CouncilMandate) =>
-    focus === null ||
-    (focus === INDEPENDENT_FOCUS
-      ? !!m.independent
-      : focus.startsWith(GROUP_FOCUS_PREFIX)
-        ? m.group?.id === focus.slice(GROUP_FOCUS_PREFIX.length)
-        : m.party === focus);
+    pickedNames.size
+      ? pickedNames.has(m.fullName)
+      : focus === null ||
+        (focus === INDEPENDENT_FOCUS
+          ? !!m.independent
+          : focus.startsWith(GROUP_FOCUS_PREFIX)
+            ? m.group?.id === focus.slice(GROUP_FOCUS_PREFIX.length)
+            : m.party === focus);
   /* The stripes' colours, by index: white for the independents, then each
      council group's own colour. */
   const stripeColors = [INDEPENDENT_STRIPE, ...councilGroups.map((g) => g.color)];
@@ -291,9 +379,14 @@ export function councillorsChart(data: CouncillorsData, people: readonly PersonP
     item.content.title = m.fullName;
   });
 
+  /* The axis runs from the first council's first sitting to today, or to the
+     end of the last council if that is later: no room on either side, so the
+     bars take the page's whole width. A day before the sitting, not on it:
+     ECharts leaves out a mark line that falls on the axis' very edge, and
+     with it the first council's name. */
   const firstSitting = data.terms.map((t) => t.value[0]).sort()[0];
-  const min = firstSitting ? new Date(new Date(firstSitting).getTime() - 120 * 24 * 3600 * 1000) : undefined;
-  const max = new Date(Date.now() + 365 * 24 * 3600 * 1000);
+  const min = firstSitting ? new Date(new Date(firstSitting).getTime() - 24 * 3600 * 1000) : undefined;
+  const max = new Date(Math.max(Date.now(), ...data.terms.map((t) => ms(t.value[1]))));
 
   return {
     animation: false,
@@ -307,8 +400,33 @@ export function councillorsChart(data: CouncillorsData, people: readonly PersonP
       padding: 0,
       extraCssText: 'box-shadow:0 2px 8px rgba(15,17,21,0.06),0 12px 32px rgba(15,17,21,0.1);border-radius:8px;overflow:hidden;',
     },
-    grid: { top: GRID_TOP_PX, bottom: GRID_BOTTOM_PX, left: 12, right: 12, outerBoundsMode: 'none' },
-    dataZoom: [{ type: 'inside', xAxisIndex: 0, filterMode: 'weakFilter', zoomOnMouseWheel: 'ctrl', moveOnMouseWheel: false }],
+    grid: { top: GRID_TOP_PX, bottom: GRID_BOTTOM_PX, left: 0, right: 0, outerBoundsMode: 'none' },
+    dataZoom: [
+      { type: 'inside', xAxisIndex: 0, filterMode: 'weakFilter', zoomOnMouseWheel: 'ctrl', moveOnMouseWheel: false, ...window },
+      /* A scroll bar under the years, for those who do not know Ctrl and the
+         wheel: its ends narrow the window, its middle moves it. Dark on grey,
+         as the roles slider of the timeline (`chart.ts`). */
+      {
+        type: 'slider',
+        xAxisIndex: 0,
+        ...window,
+        filterMode: 'weakFilter',
+        left: 0,
+        right: 0,
+        bottom: SLIDER_BOTTOM_PX,
+        height: SLIDER_HEIGHT_PX,
+        showDataShadow: false,
+        brushSelect: false,
+        backgroundColor: 'rgba(15, 17, 21, 0.08)',
+        borderColor: 'transparent',
+        fillerColor: 'rgba(15, 17, 21, 0.22)',
+        handleStyle: { color: '#0f1115', borderColor: '#0f1115' },
+        moveHandleSize: 0,
+        /* No dates beside the ends: at the page's edges they would be cut,
+           and the years over the slider already say where the window is. */
+        showDetail: false,
+      },
+    ],
     xAxis: {
       type: 'time',
       min,
@@ -339,6 +457,10 @@ export function councillorsChart(data: CouncillorsData, people: readonly PersonP
                name sits over the grid, level, in the room left for it. */
             position: 'start',
             distance: 4,
+            /* From the line rightwards rather than centred on it: the first
+               line is the grid's left edge, and a centred name would be cut
+               there. */
+            align: 'left',
             fontFamily: 'Sofia Sans',
             fontSize: 12,
             fontWeight: 700,

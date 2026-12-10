@@ -1,13 +1,16 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import type { ECElementEvent } from 'echarts/core';
+import type { ECElementEvent, EChartsType } from 'echarts/core';
 import { NgxEchartsDirective } from 'ngx-echarts';
 import { catchError, of } from 'rxjs';
 import { DataService } from '../../services/data.service';
-import type { PersonPhoto } from '../../services/person-photo';
+import { type PersonPhoto, exactNameKey, indexPeople, initialsOf } from '../../services/person-photo';
 import type { GanttContent } from '../../services/chart/content';
 import {
   CouncillorsData,
+  FULL_WINDOW,
+  councillorHits,
+  councillorRowTop,
   GROUP_FOCUS_PREFIX,
   INDEPENDENT_FOCUS,
   councillorsChart,
@@ -16,7 +19,11 @@ import {
   independentCount,
   partyLegend,
   peopleCount,
+  type ZoomWindow,
 } from '../../services/chart/councillors';
+
+/* The most hits the name search lists; past it, „…и още N“. */
+const MAX_SUGGESTIONS = 12;
 
 /* The page /obshtinski-savetnitsi: everyone who sat on the Sofia municipal council since
    2007, a bar a mandate in the colour of the list it was won on, a row a seat.
@@ -34,6 +41,10 @@ export class CouncillorsChartComponent {
   readonly people = input<readonly PersonPhoto[]>([]);
   /** A pressed bar's content, for the page's detail card. */
   readonly picked = output<GanttContent>();
+  /** The councillor whose card the page has open (`fullName`): their bars
+      stay lit and the rest fade, as for a pick in the name search, until the
+      card closes. */
+  readonly open = input<string | null>(null);
 
   private readonly data = toSignal(
     inject(DataService)
@@ -76,14 +87,144 @@ export class CouncillorsChartComponent {
     return data ? councillorsChartHeight(data) : 0;
   });
 
+  private chart: EChartsType | null = null;
+  /* The part of the years in view when the options were last rebuilt. Not a
+     signal on purpose: the options read it, but a drag of the slider must not
+     rebuild them — ECharts moves the window itself. It is read off the chart
+     only when the options are about to be rebuilt, which, set anew, would
+     otherwise put the whole stretch back in view. */
+  private window: ZoomWindow = FULL_WINDOW;
+
+  /* ---- The name search over the chart ---- */
+
+  /** What is typed in the field. */
+  protected readonly query = signal('');
+  /** The list hangs under the field while it has focus and text. */
+  protected readonly listOpen = signal(false);
+  /** The row the arrow keys and the pointer highlight, -1 for none. */
+  protected readonly active = signal(-1);
+  /** The people picked, by `fullName`, in the order they were picked; their
+      bars are lit and the rest faded. */
+  readonly pickedNames = signal<readonly string[]>([]);
+
+  private readonly allHits = computed(() => {
+    const data = this.data();
+    return data ? councillorHits(data, this.query()) : [];
+  });
+  protected readonly suggestions = computed(() => {
+    const photos = indexPeople(this.people());
+    const picked = new Set(this.pickedNames());
+    return this.allHits()
+      .slice(0, MAX_SUGGESTIONS)
+      .map((hit) => ({
+        ...hit,
+        photo: photos.get(exactNameKey(hit.name))?.photo,
+        initials: initialsOf(hit.name),
+        selected: picked.has(hit.fullName),
+      }));
+  });
+  protected readonly overflow = computed(() => Math.max(0, this.allHits().length - MAX_SUGGESTIONS));
+  protected readonly listShown = computed(() => this.listOpen() && !!this.query().trim() && this.allHits().length > 0);
+  protected readonly pickedPeople = computed(() => {
+    const data = this.data();
+    if (!data) return [];
+    const photos = indexPeople(this.people());
+    return this.pickedNames().map((fullName) => {
+      const name = data.councillors.find((m) => m.fullName === fullName)?.name ?? fullName;
+      return { fullName, name, photo: photos.get(exactNameKey(name))?.photo, initials: initialsOf(name) };
+    });
+  });
+
+  private readonly canvas = viewChild<ElementRef<HTMLElement>>('canvas');
+  private readonly input = viewChild<ElementRef<HTMLInputElement>>('searchInput');
+
   protected readonly options = computed(() => {
     const data = this.data();
     if (!data) return null;
-    return councillorsChart(data, this.people(), this.focusParty());
+    /* Every rebuild would put the whole stretch of years back in view; the
+       window is read off the chart first, whatever the change. */
+    this.keepWindow();
+    const open = this.open();
+    const lit = open && !this.pickedNames().includes(open) ? [...this.pickedNames(), open] : this.pickedNames();
+    return councillorsChart(data, this.people(), this.focusParty(), this.window, lit);
   });
 
+  protected setQuery(event: Event): void {
+    this.query.set((event.target as HTMLInputElement).value);
+    this.listOpen.set(true);
+    this.active.set(-1);
+  }
+
+  protected clearQuery(): void {
+    this.query.set('');
+    this.active.set(-1);
+    this.input()?.nativeElement.focus();
+  }
+
+  /** A press on a hit picks the person, or lets them go if already picked.
+      A pick takes over from a party pressed in the legend: the chart lights
+      one or the other, never both. */
+  protected togglePick(fullName: string): void {
+    const adding = !this.pickedNames().includes(fullName);
+    this.keepWindow();
+    this.focusParty.set(null);
+    this.pickedNames.update((names) => (adding ? [...names, fullName] : names.filter((n) => n !== fullName)));
+    this.query.set('');
+    this.listOpen.set(false);
+    this.active.set(-1);
+    if (adding) this.scrollTo(fullName);
+  }
+
+  protected onSearchKeydown(event: KeyboardEvent): void {
+    const options = this.suggestions();
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      if (!options.length) return;
+      event.preventDefault();
+      this.listOpen.set(true);
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      this.active.set((this.active() + step + options.length) % options.length);
+    } else if (event.key === 'Enter') {
+      /* Enter with nothing highlighted takes the first hit, so a name typed
+         in full needs no arrow. */
+      const target = options[this.active()] ?? options[0];
+      if (!target) return;
+      event.preventDefault();
+      this.togglePick(target.fullName);
+    } else if (event.key === 'Escape' && (this.listShown() || this.query())) {
+      event.stopPropagation();
+      if (this.listShown()) this.listOpen.set(false);
+      else this.clearQuery();
+    }
+  }
+
+  /** Scrolls the page so the highest row of the councillor is in view: the
+      chart is taller than a screen, and a pick far down it would light bars
+      no one sees. Left alone when the row is already on screen. */
+  protected scrollTo(fullName: string): void {
+    const data = this.data();
+    const el = this.canvas()?.nativeElement;
+    const top = data ? councillorRowTop(data, [fullName]) : null;
+    if (!el || top === null || typeof window === 'undefined') return;
+    const y = el.getBoundingClientRect().top + top;
+    if (y > 80 && y < window.innerHeight - 80) return;
+    window.scrollTo({ top: window.scrollY + y - window.innerHeight / 3, behavior: 'smooth' });
+  }
+
+  protected onChartInit(chart: EChartsType): void {
+    this.chart = chart;
+  }
+
   protected toggleParty(id: string): void {
+    this.keepWindow();
+    this.pickedNames.set([]);
     this.focusParty.update((current) => (current === id ? null : id));
+  }
+
+  /* Reads the part of the years in view off the chart, just before a change
+     that rebuilds the options would put the whole stretch back. */
+  private keepWindow(): void {
+    const zoom = (this.chart?.getOption() as { dataZoom?: Partial<ZoomWindow>[] } | undefined)?.dataZoom?.[0];
+    if (zoom?.start !== undefined && zoom.end !== undefined) this.window = { start: zoom.start, end: zoom.end };
   }
 
   protected onChartClick(event: ECElementEvent): void {

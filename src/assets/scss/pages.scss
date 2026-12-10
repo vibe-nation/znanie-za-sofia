@@ -30,6 +30,12 @@
   max-width: 100rem;
 }
 
+/* The councillors' chart: a column a term, as wide as the window, so the
+   names in the bars are cut as little as the screen allows. */
+.pg--full {
+  max-width: none;
+}
+
 .pg a {
   color: inherit;
 }

@@ -3,7 +3,10 @@ import {
   CouncilMandate,
   INDEPENDENT_FOCUS,
   GROUP_FOCUS_PREFIX,
+  FULL_WINDOW,
   MOVES_SERIES_ID,
+  councillorHits,
+  councillorRowTop,
   councillorsChart,
   independentCount,
   groupLegend,
@@ -37,15 +40,15 @@ const data = (councillors: CouncilMandate[]): CouncillorsData => ({
 });
 
 describe('seatRows', () => {
-  it('seats the larger party first, in file order within a party', () => {
+  it('seats the larger party first, by name within a party', () => {
     const rows = seatRows(
       data([
-        mandate('B1', 'b', 't1', ['2019-11-12', '2023-11-13']),
-        mandate('A1', 'a', 't1', ['2019-11-12', '2023-11-13']),
         mandate('B2', 'b', 't1', ['2019-11-12', '2023-11-13']),
+        mandate('A1', 'a', 't1', ['2019-11-12', '2023-11-13']),
+        mandate('B1', 'b', 't1', ['2019-11-12', '2023-11-13']),
       ])
     );
-    expect(rows).toEqual([0, 2, 1]);
+    expect(rows).toEqual([1, 2, 0]);
   });
 
   it('gives a successor the row of the councillor they replaced', () => {
@@ -110,7 +113,7 @@ describe('councillors chart', () => {
 
 describe('independents', () => {
   const d = data([
-    { ...mandate('A1 Middle Last', 'a', 't1', ['2019-11-12', '2023-11-13']), independent: { from: '2021-02-08' } },
+    { ...mandate('А1 Middle Last', 'a', 't1', ['2019-11-12', '2023-11-13']), independent: { from: '2021-02-08' } },
     { ...mandate('А2 Средно Ластова', 'a', 't1', ['2019-11-12', '2023-11-13']), independent: {} },
     mandate('B1 Middle Last', 'b', 't1', ['2019-11-12', '2023-11-13']),
   ]);
@@ -168,5 +171,45 @@ describe('council groups', () => {
     const colors = councillorsChart(d, [], GROUP_FOCUS_PREFIX + 'g').series[0].data.map((b: any) => b.itemStyle.color);
     expect(colors.slice(0, 2)).toEqual(['#222222', '#222222']);
     expect(colors[2]).not.toBe('#222222');
+  });
+});
+
+describe('the name search', () => {
+  const d = data([
+    mandate('Петър Иванов Петров', 'a', 't1', ['2019-11-12', '2023-11-13']),
+    mandate('Петър Иванов Петров', 'b', 't2', ['2023-11-13', null]),
+    mandate('Иван Петров Колев', 'a', 't1', ['2019-11-12', '2023-11-13']),
+    mandate('Анна Колева Иванова', 'b', 't2', ['2023-11-13', null]),
+  ]);
+
+  it('finds a person by every word typed, in any order, once however many councils', () => {
+    const hits = councillorHits(d, '  петров ПЕТЪР ');
+    expect(hits.map((h) => h.fullName)).toEqual(['Петър Иванов Петров']);
+    expect(hits[0].terms).toBe(2);
+    expect(hits[0].color).toBe('#222222');
+  });
+
+  it('joins back-to-back councils into one span of years', () => {
+    expect(councillorHits(d, 'петър')[0].years).toBe('2019 – 2027');
+    expect(councillorHits(d, 'колев петров')[0].years).toBe('2019 – 2023');
+  });
+
+  it('lists the hits in the alphabet’s order and answers nothing to no text', () => {
+    expect(councillorHits(d, 'иван').map((h) => h.fullName)).toEqual(['Анна Колева Иванова', 'Иван Петров Колев', 'Петър Иванов Петров']);
+    expect(councillorHits(d, '   ')).toEqual([]);
+  });
+
+  it('lights only the picked people, whatever party is in focus', () => {
+    const colors = councillorsChart(d, [], 'a', FULL_WINDOW, ['Петър Иванов Петров']).series[0].data.map((b: any) => b.itemStyle.color);
+    expect(colors.filter((c: string) => c === '#111111' || c === '#222222').length).toBe(2);
+  });
+
+  it('gives the top of the highest row a picked person sits in', () => {
+    const rows = seatRows(d);
+    const top = councillorRowTop(d, ['Иван Петров Колев']);
+    expect(top).not.toBeNull();
+    expect(councillorRowTop(d, ['Никой'])).toBeNull();
+    expect(councillorRowTop(d, ['Иван Петров Колев', 'Петър Иванов Петров'])).toBe(Math.min(top!, councillorRowTop(d, ['Петър Иванов Петров'])!));
+    expect(rows.length).toBe(4);
   });
 });

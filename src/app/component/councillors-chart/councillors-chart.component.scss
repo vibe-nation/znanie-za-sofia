@@ -95,3 +95,77 @@
 .councillors-canvas {
   width: 100%;
 }
+
+/* The name search over the chart: the field, then the people picked as
+   tokens beside it, wrapping under it on a narrow screen. The field, the
+   rows and the tokens are the timeline's own (`styles.scss`). */
+.councillors-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.75rem 0 0.5rem;
+}
+
+/* The list hangs from the field's box. */
+.councillors-search-box {
+  position: relative;
+  flex: 0 1 22rem;
+  min-width: min(100%, 16rem);
+}
+
+/* Over the chart, from the field's left edge, wider than the field: a full
+   name with three councils under it needs the room. */
+.councillors-suggestions {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  left: 0;
+  z-index: 30;
+  width: 28rem;
+  min-width: 100%;
+  max-width: calc(100vw - 2.5rem);
+  max-height: 24rem;
+  margin: 0;
+  padding: 0.3rem;
+  overflow-y: auto;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.85rem;
+  box-shadow:
+    0 1px 2px rgba(15, 17, 21, 0.06),
+    0 12px 28px -12px rgba(15, 17, 21, 0.3);
+}
+
+.councillors-suggestion {
+  align-items: flex-start;
+
+  .person-suggestion-check,
+  .person-suggestion-avatar {
+    margin-top: 0.1rem;
+  }
+}
+
+.councillors-suggestion-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* The councils under the name, after the colour of the latest list: smaller
+   and lighter than the name, as the offices under an office-holder's. */
+.councillors-suggestion-terms {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-3);
+
+  .councillors-legend-swatch {
+    width: 0.6rem;
+    height: 0.6rem;
+  }
+}

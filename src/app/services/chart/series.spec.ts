@@ -186,7 +186,7 @@ describe('buildGanttChart status badge', () => {
   it('shows the status beside the role in the tooltip', () => {
     const series = buildGanttChart([group], 0, 1, 'gantt-x');
     const html = series.tooltip.formatter({ data: series.data[0] });
-    expect(html).toContain('>Временно</span>');
+    expect(html).toContain('>временно</span>');
   });
 });
 
