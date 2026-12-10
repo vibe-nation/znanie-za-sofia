@@ -118,6 +118,9 @@ export interface DetailContent {
   /** A charts.json line's id, which names its description in
       `public/data/metrics` — see `metric-description.ts`. */
   metric?: string;
+  /** Short figures the card lists under the dates, label and value: a
+      councillor's years and councils (`councillorFacts`). */
+  facts?: { label: string; value: string }[];
 }
 
 /** What a gantt bar carries for the tooltip, the card and the selection logic. */

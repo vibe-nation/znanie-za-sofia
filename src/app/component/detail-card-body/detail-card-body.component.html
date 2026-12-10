@@ -45,6 +45,19 @@
       </div>
     }
 
+    @if (content().facts?.length) {
+      <!-- A few figures about the person beyond this bar: a councillor's
+           years and councils on the council. -->
+      <dl class="dcb-facts">
+        @for (fact of content().facts; track fact.label) {
+          <div class="dcb-fact">
+            <dt>{{ fact.label }}</dt>
+            <dd>{{ fact.value }}</dd>
+          </div>
+        }
+      </dl>
+    }
+
     @if (content().reading; as reading) {
       <!-- A point of a line under the roles: its figure, and how far it moved since the point before. -->
       <p class="dcb-reading" [style.--reading-color]="reading.color">

@@ -75,13 +75,10 @@ export class DetailCardBodyComponent {
     return !role || role === this.headName() ? '' : role;
   });
 
-  /* A badged bar's status („Временно“), set apart from the role as a coloured
+  /* A badged bar's status („временно“), set apart from the role as a coloured
      tag: printed after the role in the same grey, it read as part of the
-     office's name and was missed. */
-  readonly statusTag = computed<string>(() => {
-    const status = this.content()?.status;
-    return status ? `${status.charAt(0).toLocaleUpperCase('bg')}${status.slice(1)}` : '';
-  });
+     office's name and was missed. As the data writes it, as the tooltip does. */
+  readonly statusTag = computed<string>(() => this.content()?.status ?? '');
 
   /* The full office name behind an abbreviated row label — only when the
      line under the name is that row's label. */
