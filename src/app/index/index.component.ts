@@ -5,12 +5,12 @@ import {
   HostListener,
   OnDestroy,
   OnInit,
-  ViewChild,
   WritableSignal,
   computed,
   effect,
   inject,
   signal,
+  viewChild,
   DestroyRef,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -34,7 +34,7 @@ import {
 import { CanvasRenderer } from 'echarts/renderers';
 /* `labelLayout.hideOverlap` on the lines' numbers. */
 import { LabelLayout } from 'echarts/features';
-import type { ECharts } from 'echarts/core';
+import type { ECElementEvent, ECharts, EChartsCoreOption } from 'echarts/core';
 import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import moment from 'moment';
@@ -107,7 +107,7 @@ import {
 } from '../services/chart/money';
 import { SegmentedComponent, SegmentedOption } from '../component/segmented/segmented.component';
 import { LinesLegendComponent } from '../component/lines-legend/lines-legend.component';
-import { adjustImpreciseOverlaps, civilDay } from '../services/utils';
+import { DatedItem, adjustImpreciseOverlaps, civilDay } from '../services/utils';
 import { ToplofikaciaGovernanceComponent } from '../component/toplofikacia-governance/toplofikacia-governance.component';
 import { GOVERNANCE_GROUPS, GoverningBody, ToplofikaciaGovernance, seatedNames, toplofikaciaGovernance } from '../services/toplofikacia-governance';
 import { latinSlug, nameKey } from '../services/translit';
@@ -198,6 +198,52 @@ const PICK_ZOOM_MARGIN = 0.04;
 const PICK_ZOOM_MIN_PAD_PCT = 0.5;
 /* A fallback only: the opening window is set from dates in `loadChart`. */
 const DEFAULT_X_ZOOM: XZoom = { start: 95, end: 100 };
+
+/* What this component reads and writes of the chart's option. The option
+   itself is built by services/chart, typed loosely there (eslint.config.js);
+   these name only the parts touched here, and the rest passes through. */
+interface SeriesOption {
+  id?: string;
+  data?: unknown;
+  markLine?: { data?: unknown };
+  [key: string]: unknown;
+}
+interface DataZoomOption {
+  id?: string;
+  type?: string;
+  orient?: string;
+  start?: number;
+  end?: number;
+  startValue?: number;
+}
+type ChartOption = EChartsCoreOption & {
+  series?: SeriesOption[];
+  dataZoom?: DataZoomOption[];
+  xAxis?: { min?: string | number; max?: string | number }[];
+  yAxis?: object[];
+  grid?: { left?: number }[];
+};
+
+/* A data item of the chart as a click hands it back: a bar (`GanttItem`), a
+   period's band or an event line. */
+interface ChartItem {
+  name?: string;
+  content?: DetailContent & { date?: string };
+}
+
+/* The zrender text of a role's label on the y axis, recoloured on hover. */
+interface AxisLabelText {
+  style?: { fill?: unknown };
+  setStyle?(style: { fill?: unknown }): void;
+  /* Set while the element is on a canvas; a rebuild drops it. */
+  __zr?: unknown;
+}
+
+/* The dated bars of a roles.json group: its tenures (`items`) or its terms (`mandate`). */
+function barsOf(group: RoleGroup, key: 'items' | 'mandate'): DatedItem[] {
+  const bars = group[key];
+  return Array.isArray(bars) ? (bars as DatedItem[]) : [];
+}
 /* The event the governance band counts the time since the last
    arrests from, found by its title in events.json. */
 const LAST_CASE_EVENT_TITLE = 'Арести в ръководството на „Топлофикация София“ за присвояване';
@@ -478,7 +524,11 @@ export class IndexComponent implements OnInit, OnDestroy {
   private readonly destroyRef = inject(DestroyRef);
   private readonly seo = inject(SeoService);
 
-  readonly chart = signal<any>(null);
+  readonly chart = signal<ChartOption | null>(null);
+  /* The option as the template hands it to ngx-echarts: null until the data
+     has come, which is the directive's own default for its input, though the
+     input's type leaves null out. */
+  protected readonly chartOptions = computed(() => this.chart() as EChartsCoreOption);
   readonly content = signal<DetailContent | null>(null);
   /* The period whose card is open, its band lit. Read off the card itself, so
      every way a card opens, closes or gives way to another lights or puts out
@@ -777,9 +827,9 @@ export class IndexComponent implements OnInit, OnDestroy {
     const end = Math.min(total, start + ROLES_MAX_VISIBLE_ROWS - 1);
     return `${start}–${end} / ${total}`;
   });
-  @ViewChild('rolesPanelList') private rolesPanelListRef?: ElementRef<HTMLElement>;
-  @ViewChild('dossierCanvas') private dossierCanvasRef?: ElementRef<HTMLElement>;
-  @ViewChild('rolesPersonInput') private rolesPersonInputRef?: ElementRef<HTMLInputElement>;
+  private readonly rolesPanelListRef = viewChild<ElementRef<HTMLElement>>('rolesPanelList');
+  private readonly dossierCanvasRef = viewChild<ElementRef<HTMLElement>>('dossierCanvas');
+  private readonly rolesPersonInputRef = viewChild<ElementRef<HTMLInputElement>>('rolesPersonInput');
 
   private chartInstance: ECharts | null = null;
   private roles: RoleGroup[] = [];
@@ -801,7 +851,7 @@ export class IndexComponent implements OnInit, OnDestroy {
   private ganttSeries: GanttSeriesData[] = [];
   /* The event lines' data items as built; `content.lineStyle` is the base
      every repaint starts from. */
-  private lineData: any[] = [];
+  private lineData: readonly unknown[] = [];
   /* The series the event lines are drawn in: among the bars, and with lines
      on, their copy down through the lines' grid. Set by `applyConfig`, as a
      setOption naming a series the chart lacks would add a broken one. */
@@ -827,13 +877,12 @@ export class IndexComponent implements OnInit, OnDestroy {
   private urlRead = false;
   /* The selection the URL carries, which `writeUrl` writes beside the picks. */
   private urlSelection: UrlSelection | null = null;
-  private hoveredAxisLabel: { el: any; fill: string } | null = null;
+  private hoveredAxisLabel: { el: AxisLabelText; fill: unknown } | null = null;
   /* Ends the chart's resize watch — see `onChartInit`. */
   private stopResizeWatch: (() => void) | null = null;
 
-  onChartInit(chart: unknown): void {
-    this.chartInstance = chart as ECharts;
-    const c = chart as any;
+  onChartInit(c: ECharts): void {
+    this.chartInstance = c;
     /* The chart follows its box's size itself, once the box has settled:
        the panels slide open over 300 ms and ngx-echarts' own watch
        (`autoResize`, off in the template) resized the chart three times
@@ -855,7 +904,7 @@ export class IndexComponent implements OnInit, OnDestroy {
       this.measureDetailPanel();
       this.startPendingFlash();
     });
-    c.getZr().on('click', (event: any) => {
+    c.getZr().on('click', (event) => {
       /* A click on the empty chart lets go of everything lit: the selection —
          an open card, or a bar or line left lit without one — every person
          picked from a search, and the search text that lights bars or lines. */
@@ -868,13 +917,13 @@ export class IndexComponent implements OnInit, OnDestroy {
        state (`buildMarkLine`) — never through a setOption, which re-renders
        every series on the chart and froze the pointer for 50–70 ms on each
        line it crossed. */
-    c.on('mouseover', (params: any) => {
-      if (params?.componentType !== 'yAxis' || params.targetType !== 'axisLabel') return;
+    c.on('mouseover', (params: ECElementEvent) => {
+      if (params?.componentType !== 'yAxis' || params['targetType'] !== 'axisLabel') return;
       const isHeader = typeof params.value === 'string' && params.value.startsWith(TAG_HEADER_PREFIX);
-      this.setAxisLabelHover(params.event?.target, isHeader);
+      this.setAxisLabelHover(params.event?.target as AxisLabelText | undefined, isHeader);
     });
-    c.on('mouseout', (params: any) => {
-      if (params?.componentType === 'yAxis' && params.targetType === 'axisLabel') this.clearAxisLabelHover();
+    c.on('mouseout', (params: ECElementEvent) => {
+      if (params?.componentType === 'yAxis' && params['targetType'] === 'axisLabel') this.clearAxisLabelHover();
     });
     resnapLinesOnHoverEnd(c);
     mirrorEventLineHover(c);
@@ -889,7 +938,7 @@ export class IndexComponent implements OnInit, OnDestroy {
      round-trip per mouse move, and nothing else competes for that style.
      The element's own `fill` wins over the `rich.tag` colour, so taxonomy
      headers — already blue — darken to ink instead of shifting hue. */
-  private setAxisLabelHover(el: any, isHeader: boolean): void {
+  private setAxisLabelHover(el: AxisLabelText | undefined, isHeader: boolean): void {
     if (!el?.setStyle || this.hoveredAxisLabel?.el === el) return;
     this.clearAxisLabelHover();
     this.hoveredAxisLabel = { el, fill: el.style?.fill };
@@ -901,11 +950,11 @@ export class IndexComponent implements OnInit, OnDestroy {
     if (!hovered) return;
     this.hoveredAxisLabel = null;
     if (!hovered.el.__zr) return; // element was discarded by a chart rebuild
-    hovered.el.setStyle({ fill: hovered.fill });
+    hovered.el.setStyle?.({ fill: hovered.fill });
   }
 
-  onChartClick(event: any): void {
-    if (event.componentType === 'yAxis' && event.targetType === 'axisLabel') {
+  onChartClick(event: ECElementEvent): void {
+    if (event.componentType === 'yAxis' && event['targetType'] === 'axisLabel') {
       this.onRoleLabelClick(event.value);
       return;
     }
@@ -917,28 +966,32 @@ export class IndexComponent implements OnInit, OnDestroy {
       return;
     }
 
-    if (!event.data?.content) return;
+    /* Every item that opens a card carries its `content`: a bar, a period's
+       band, an event line. */
+    const item = event.data as ChartItem | null | undefined;
+    if (!item?.content) return;
+    const content = item.content;
 
     const seriesId: string | undefined = event.seriesId;
 
     /* A period's band opens its card; a second click on it closes it. */
     if (seriesId?.startsWith(PERIOD_SERIES_PREFIX)) {
-      if (this.content()?.id === event.data.content.id) {
+      if (this.content()?.id === content.id) {
         this.onCloseDetails();
         return;
       }
       this.clearSelection();
       this.commit({ gantt: this.ganttPaint(), lines: this.linesPaint() });
-      this.openContent(event.data.content);
+      this.openContent(content);
       return;
     }
     const dataIndex: number | undefined = event.dataIndex;
 
     if (seriesId?.startsWith('gantt-') && typeof dataIndex === 'number') {
       /* Ctrl-click (⌘ on a Mac) picks the bar's person, or lets them go, and opens no card. */
-      const native = event.event?.event;
+      const native = event.event?.event as MouseEvent | undefined;
       if (native?.ctrlKey || native?.metaKey) {
-        this.togglePersonOfBar(event.data);
+        this.togglePersonOfBar(item as GanttItem);
         return;
       }
       /* A second click on the open bar closes it; on a bar whose card was
@@ -947,12 +1000,12 @@ export class IndexComponent implements OnInit, OnDestroy {
         this.onCloseDetails();
         return;
       }
-      this.selectGanttBar(seriesId, dataIndex, event.data.content);
+      this.selectGanttBar(seriesId, dataIndex, content as GanttContent);
       return;
     }
 
     if (seriesId?.startsWith('line-')) {
-      const name: string | undefined = event.data?.name ?? event.data?.content?.name;
+      const name: string | undefined = item.name ?? content.name;
       if (!name) return;
       /* A second click on the open line closes it; on a line the chronicle
          only focused, it opens the card the first click would have. */
@@ -966,8 +1019,8 @@ export class IndexComponent implements OnInit, OnDestroy {
       this.selectedDataIndex.set(null);
       this.relatedTenures.set([]);
       this.commit({ gantt: this.ganttPaint(), lines: this.linesPaint() });
-      this.writeUrlSelection(this.eventSelection(name, event.data?.content?.date));
-      this.openContent(event.data.content);
+      this.writeUrlSelection(this.eventSelection(name, content.date));
+      this.openContent(content);
     }
   }
 
@@ -1152,7 +1205,7 @@ export class IndexComponent implements OnInit, OnDestroy {
 
   /* The chart box's height, kept for the rail; null until it is laid out. */
   private measureChartHeight(): number | null {
-    const height = this.dossierCanvasRef?.nativeElement.clientHeight || null;
+    const height = this.dossierCanvasRef()?.nativeElement.clientHeight || null;
     this.chartHeight.set(height);
     return height;
   }
@@ -1198,7 +1251,7 @@ export class IndexComponent implements OnInit, OnDestroy {
 
   /* The value axes ranged for the lines on in `zoom`, zero level across them, and
      the key their ranges are compared by; null with no lines or no axis yet. */
-  private valueAxesAt(zoom: XZoom, extent = this.axisRange): { axes: any[]; key: string } | null {
+  private valueAxesAt(zoom: XZoom, extent = this.axisRange): { axes: object[]; key: string } | null {
     if (!this.lineCharts.length || !extent) return null;
     const window = timeWindow(zoom, { min: extent.minTs, max: extent.maxTs });
     const money = this.money();
@@ -1211,8 +1264,8 @@ export class IndexComponent implements OnInit, OnDestroy {
 
   /** What of the option the value axes and the grids' edge need for `zoom`
    *  and the lines on, or `null` while they stand as drawn. */
-  private valueAxesUpdate(zoom: XZoom): { yAxis?: any[]; grid?: any[] } | null {
-    const update: { yAxis?: any[]; grid?: any[] } = {};
+  private valueAxesUpdate(zoom: XZoom): Pick<ChartOption, 'yAxis' | 'grid'> | null {
+    const update: Pick<ChartOption, 'yAxis' | 'grid'> = {};
     const ranged = this.valueAxesAt(zoom);
     if (ranged && ranged.key !== this.rangesDrawn) {
       this.rangesDrawn = ranged.key;
@@ -1228,8 +1281,8 @@ export class IndexComponent implements OnInit, OnDestroy {
 
   private syncRolesScrollStart(): void {
     if (!this.chartInstance) return;
-    const option: any = this.chartInstance.getOption();
-    const slider = option.dataZoom?.find((dz: any) => dz?.id === ROLES_SLIDER_ID || (dz?.type === 'slider' && dz?.orient === 'vertical'));
+    const option = this.chartInstance.getOption() as ChartOption;
+    const slider = option.dataZoom?.find((dz) => dz?.id === ROLES_SLIDER_ID || (dz?.type === 'slider' && dz?.orient === 'vertical'));
     this.rolesScrollStart.set(slider?.startValue ?? 0);
   }
 
@@ -1349,8 +1402,7 @@ export class IndexComponent implements OnInit, OnDestroy {
       );
       this.itemsCount.set(normalised.length);
 
-      adjustImpreciseOverlaps(roles);
-      const groups = roles as RoleGroup[];
+      const groups = adjustImpreciseOverlaps(roles as (RoleGroup & { items?: DatedItem[] })[]);
       /* Row order is the array's order from here on, so the array is arranged
          once at load: the reader's stored permutation if there is a usable one,
          the canonical default otherwise. */
@@ -1398,11 +1450,11 @@ export class IndexComponent implements OnInit, OnDestroy {
      institutions in the row order of the roles grid and under the same
      taxonomy headers. */
   private rebuildRoleSections(roles: RoleGroup[]): void {
-    const { groups: sorted, tagAt } = groupsByTag(roles as any[]);
+    const { groups: sorted, tagAt } = groupsByTag(roles);
 
     const sections: RoleSection[] = [];
     const descriptors: RoleDescriptor[] = [];
-    sorted.forEach((group: any, index: number) => {
+    sorted.forEach((group: RoleGroup, index: number) => {
       const header = tagAt.get(index);
       const key = header ?? sectionKeyOf(group);
       if (!sections.length || sections[sections.length - 1].key !== key) {
@@ -1410,7 +1462,7 @@ export class IndexComponent implements OnInit, OnDestroy {
       }
       const descriptor: RoleDescriptor = {
         name: group.name,
-        description: group.description ?? group.name,
+        description: typeof group['description'] === 'string' ? group['description'] : group.name,
       };
       sections[sections.length - 1].roles.push(descriptor);
       descriptors.push(descriptor);
@@ -1544,13 +1596,13 @@ export class IndexComponent implements OnInit, OnDestroy {
      deep clone of the option, but one per click rather than one per wheel
      tick, and never out of step with the chart. */
   private currentXZoom(): XZoom {
-    const option: any = this.chartInstance?.getOption();
-    const dz = option?.dataZoom?.find((d: any) => d?.id === XAXIS_ZOOM_ID) ?? option?.dataZoom?.[0];
+    const option = this.chartInstance?.getOption() as ChartOption | undefined;
+    const dz = option?.dataZoom?.find((d) => d?.id === XAXIS_ZOOM_ID) ?? option?.dataZoom?.[0];
     return { start: dz?.start ?? DEFAULT_X_ZOOM.start, end: dz?.end ?? DEFAULT_X_ZOOM.end };
   }
 
   /* The time axis's full range, which the zoom percentages are measured against. */
-  private xAxisExtent(option: any): { minTs: number; maxTs: number } | null {
+  private xAxisExtent(option: ChartOption): { minTs: number; maxTs: number } | null {
     const xAxis = option?.xAxis?.[0];
     const minTs = new Date(xAxis?.min ?? this.axisStart()).getTime();
     const maxTs = new Date(xAxis?.max ?? Date.now()).getTime();
@@ -1691,7 +1743,7 @@ export class IndexComponent implements OnInit, OnDestroy {
      rims, and the x window — whichever of them the caller worked out. */
   private commit(parts: { gantt?: GanttSeriesData[]; lines?: EventLinePaint | null; zoom?: XZoom | null }): void {
     if (!this.chartInstance) return;
-    const series: any[] = [];
+    const series: SeriesOption[] = [];
     if (parts.gantt) {
       parts.gantt.forEach((next, i) => {
         if (next.data !== this.ganttSeries[i]?.data) series.push({ id: next.id, data: next.data });
@@ -1710,7 +1762,7 @@ export class IndexComponent implements OnInit, OnDestroy {
       this.litStretchesDrawn = stretches;
       for (const line of this.lineCharts) series.push({ id: litLineSeriesId(line.id), data: litLineData(line, stretches, this.drawnMoney) });
     }
-    const option: any = {};
+    const option: ChartOption = {};
     if (series.length) option.series = series;
     if (parts.zoom) {
       option.dataZoom = [{ id: XAXIS_ZOOM_ID, start: parts.zoom.start, end: parts.zoom.end }];
@@ -2227,7 +2279,7 @@ export class IndexComponent implements OnInit, OnDestroy {
      between the chart's box and the window's edge. */
   private measureDetailPanel(): void {
     const legendRight = this.legendRight();
-    const box = this.dossierCanvasRef?.nativeElement;
+    const box = this.dossierCanvasRef()?.nativeElement;
     if (!legendRight || !box || typeof document === 'undefined') {
       this.detailPanelPx.set(null);
       return;
@@ -2242,31 +2294,32 @@ export class IndexComponent implements OnInit, OnDestroy {
     this.detailPanelPx.set(Math.round(Math.max(column, floor)));
   }
 
-  private filteredRoles(): unknown[] {
+  private filteredRoles(): RoleGroup[] {
     const selected = this.selectedRoles();
     if (!selected.size) return [];
-    return (this.roles as any[]).filter((g) => selected.has(g.name));
+    return this.roles.filter((g) => selected.has(g.name));
   }
 
   /* @param keepId The selected bar's id, when a selection is carried across
    *   the rebuild: the slider moves only as far as it must to keep that bar in
    *   view, and otherwise stays where the reader left it. */
-  private buildChartConfig(zoom: XZoom, keepId: string | null = null): any {
+  private buildChartConfig(zoom: XZoom, keepId: string | null = null): ChartOption {
     const markLines = this.getMarkLineInput();
     const roles = this.filteredRoles();
     const rolesCategories = buildGanttCategories(roles);
     this.rolesLaneCount.set(rolesCategories.labels.length);
     this.roleLabels = rolesCategories.labels;
-    const series = buildSeries(
+    const series: SeriesOption[] = buildSeries(
       [{ data: roles, index: 0, id: ROLES_SERIES_ID, z: 10, people: this.people(), colors: this.barColors }],
       [{ id: 'Публикации', items: markLines, axisIndex: 0 }]
     );
     const kept: GanttItem | undefined = keepId
-      ? series.find((s: any) => s.id === ROLES_SERIES_ID)?.data.find((item: GanttItem) => item.content.id === keepId)
+      ? (series.find((s) => s.id === ROLES_SERIES_ID)?.data as GanttItem[] | undefined)?.find((item) => item.content.id === keepId)
       : undefined;
     const rolesStart = rolesWindowStart(kept ? kept.value[V.lane] : null, this.rolesScrollStart(), rolesCategories.labels.length);
     this.rolesScrollStart.set(rolesStart);
-    const labelTitles = Object.fromEntries(roles.filter((r: any) => r.fullTitle).map((r: any) => [r.name, r.fullTitle]));
+    const labelTitles: Record<string, string> = {};
+    for (const role of roles) if (typeof role['fullTitle'] === 'string' && role['fullTitle']) labelTitles[role.name] = role['fullTitle'];
     return timeline(
       series,
       rolesCategories,
@@ -2302,9 +2355,9 @@ export class IndexComponent implements OnInit, OnDestroy {
   private yearsAhead(): number {
     const now = Date.now();
     const yearMs = 365.25 * 24 * 3600 * 1000;
-    const lastEnd = (this.roles as any[])
-      .flatMap((g) => g.mandate ?? [])
-      .map((m: any) => (m.value[1] ? new Date(m.value[1]).getTime() : 0))
+    const lastEnd = this.roles
+      .flatMap((g) => barsOf(g, 'mandate'))
+      .map((m) => (m.value[1] ? new Date(m.value[1]).getTime() : 0))
       .concat(this.pinnedEvents().map((event) => new Date(event.date).getTime()))
       .filter(Number.isFinite)
       .reduce((a: number, b: number) => Math.max(a, b), now);
@@ -2315,9 +2368,9 @@ export class IndexComponent implements OnInit, OnDestroy {
      data, so the first bar has room on its left. Taken from every office and
      event, not just the shown ones, for the same reason as `yearsAhead`. */
   private axisStart(): string {
-    const years = (this.roles as any[])
-      .flatMap((g) => [...(g.items ?? []), ...(g.mandate ?? [])])
-      .map((item: any) => item?.value?.[0])
+    const years = this.roles
+      .flatMap((g) => [...barsOf(g, 'items'), ...barsOf(g, 'mandate')])
+      .map((item) => item?.value?.[0])
       .concat(this.pinnedEvents().map((event) => event.date))
       .filter((day): day is string => typeof day === 'string')
       .map((day) => Number(day.slice(0, 4)))
@@ -2378,7 +2431,7 @@ export class IndexComponent implements OnInit, OnDestroy {
 
   private scrollFocusedRoleIntoView(): void {
     const name = this.focusedRole();
-    const list = this.rolesPanelListRef?.nativeElement;
+    const list = this.rolesPanelListRef()?.nativeElement;
     if (!name || !list) return;
     const row = list.querySelector<HTMLElement>(`[data-role="${CSS.escape(name)}"]`);
     row?.scrollIntoView({ block: 'nearest' });
@@ -2411,7 +2464,7 @@ export class IndexComponent implements OnInit, OnDestroy {
   clearRolesRecentSearches(): void {
     this.setRecentSearches({ ...this.recentSearches(), roles: [] });
     this.rolesPersonActive.set(-1);
-    this.rolesPersonInputRef?.nativeElement.focus();
+    this.rolesPersonInputRef()?.nativeElement.focus();
   }
 
   clearRolesPersonQuery(): void {
@@ -2528,13 +2581,13 @@ export class IndexComponent implements OnInit, OnDestroy {
   loadChart(): void {
     const config = this.buildChartConfig(DEFAULT_X_ZOOM);
     const extent = this.xAxisExtent(config);
-    const dz = config.dataZoom?.find((d: any) => d?.id === XAXIS_ZOOM_ID);
+    const dz = config.dataZoom?.find((d) => d?.id === XAXIS_ZOOM_ID);
     if (extent && dz) {
       dz.start = Math.max(0, Math.min(100, ((new Date(OPENING_FROM).getTime() - extent.minTs) / (extent.maxTs - extent.minTs)) * 100));
       dz.end = 100;
       /* Built for the fallback window: ranged again for the one it opens on. */
       const ranged = this.valueAxesAt({ start: dz.start, end: dz.end }, extent);
-      if (ranged) config.yAxis = [config.yAxis[0], ...ranged.axes];
+      if (ranged) config.yAxis = [config.yAxis?.[0] ?? {}, ...ranged.axes];
     }
     this.applyConfig(config);
   }
@@ -2547,11 +2600,13 @@ export class IndexComponent implements OnInit, OnDestroy {
      re-applies it (notMerge) on the next change detection, which would wipe a
      sparse update made in between. Once the instance exists it is updated
      directly and the signal is left alone. */
-  private applyConfig(config: any, keepId: string | null = null): void {
+  private applyConfig(config: ChartOption, keepId: string | null = null): void {
     this.hoveredAxisLabel = null; // its text element does not survive notMerge
-    const series: any[] = config.series ?? [];
+    const series = config.series ?? [];
+    /* A series the build made, which `applyConfig` paints in place. */
+    const built = (id: string) => series.find((s) => s.id === id)!;
 
-    this.ganttSeries = series.filter((s) => s.id?.startsWith('gantt-')).map((s) => ({ id: s.id, data: s.data }));
+    this.ganttSeries = series.filter((s) => s.id?.startsWith('gantt-')).map((s) => ({ id: s.id!, data: s.data as GanttItem[] }));
     /* A selection carried across the rebuild is found again by id — its
        index is whatever the fresh data gave it — and cleared when its row is
        gone. */
@@ -2563,22 +2618,22 @@ export class IndexComponent implements OnInit, OnDestroy {
       else this.selectedDataIndex.set(index);
     }
     this.ganttSeries = this.ganttPaint();
-    for (const painted of this.ganttSeries) series.find((s) => s.id === painted.id).data = painted.data;
+    for (const painted of this.ganttSeries) built(painted.id).data = painted.data;
 
-    this.lineData = series.find((s) => s.id === EVENT_LINE_SERIES_ID)?.markLine?.data ?? [];
+    this.lineData = (series.find((s) => s.id === EVENT_LINE_SERIES_ID)?.markLine?.data as unknown[] | undefined) ?? [];
     /* The copy under the lines is there only while there are lines. */
     this.eventLineSeriesIds = [EVENT_LINE_SERIES_ID, EVENT_LINE_ECHO_SERIES_ID].filter(
       (id) => series.some((s) => s.id === id) && series.some((s) => s.id === markLineHaloId(id))
     );
     const lines = this.linesPaint();
     for (const id of this.eventLineSeriesIds) {
-      series.find((s) => s.id === id).markLine.data = lines.lines;
-      series.find((s) => s.id === markLineHaloId(id)).markLine.data = lines.rims;
+      built(id).markLine!.data = lines.lines;
+      built(markLineHaloId(id)).markLine!.data = lines.rims;
     }
 
     this.axisRange = this.xAxisExtent(config);
-    const dz = config.dataZoom?.find((d: any) => d?.id === XAXIS_ZOOM_ID);
-    this.rangesDrawn = dz ? (this.valueAxesAt({ start: dz.start, end: dz.end })?.key ?? null) : null;
+    const dz = config.dataZoom?.find((d) => d?.id === XAXIS_ZOOM_ID);
+    this.rangesDrawn = dz ? (this.valueAxesAt({ start: dz.start ?? DEFAULT_X_ZOOM.start, end: dz.end ?? DEFAULT_X_ZOOM.end })?.key ?? null) : null;
     this.gridLeftDrawn = config.grid?.[0]?.left ?? null;
 
     if (!this.chartInstance) this.chart.set(config);

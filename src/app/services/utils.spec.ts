@@ -216,8 +216,8 @@ describe('adjustImpreciseOverlaps', () => {
 
     adjustImpreciseOverlaps(groups);
 
-    const a = groups[0].items.find((i: any) => i.name === 'A')!;
-    const b = groups[0].items.find((i: any) => i.name === 'B')!;
+    const a = groups[0].items.find((i) => i.name === 'A')!;
+    const b = groups[0].items.find((i) => i.name === 'B')!;
     expect(a.value).toEqual(['2013-04-01', '2015-02-15']);
     expect(b.value).toEqual(['2015-02-15', '2020-06-26']);
   });
