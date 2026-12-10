@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
+import type { ECElementEvent } from 'echarts/core';
 import { NgxEchartsDirective } from 'ngx-echarts';
 import { catchError, of } from 'rxjs';
 import { DataService } from '../../services/data.service';
@@ -43,8 +44,8 @@ export class CasesChartComponent {
     return data ? casesChart(data, this.people()) : null;
   });
 
-  protected onChartClick(event: any): void {
-    const content: GanttContent | undefined = event?.data?.content;
+  protected onChartClick(event: ECElementEvent): void {
+    const content = (event?.data as { content?: GanttContent } | null | undefined)?.content;
     if (content) this.picked.emit(content);
   }
 }

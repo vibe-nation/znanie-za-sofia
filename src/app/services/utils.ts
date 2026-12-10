@@ -51,21 +51,36 @@ export function humanRangeEnd(date?: string | number | null): string {
 const OVERLAP_THRESHOLD_DAYS = 31;
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
-export function adjustImpreciseOverlaps(groups: any[]): any[] {
-  groups.forEach((group: any) => {
-    const items: any[] = group?.items ?? [];
+interface SourceBound {
+  date?: unknown;
+  [key: string]: unknown;
+}
+
+/** A dated bar of a roles.json group, as far as the overlap rule reads it. */
+export interface DatedItem {
+  /** `[from, to]`, `to` `null` while it runs. */
+  value: (string | null)[];
+  /** A bound with no `date` is known only to the month (`dateYear`, `dateMonth`). */
+  sources?: { from?: SourceBound; to?: SourceBound }[];
+}
+
+export function adjustImpreciseOverlaps<G extends { items?: DatedItem[] }>(groups: G[]): G[] {
+  groups.forEach((group) => {
+    const items = group?.items ?? [];
     if (items.length < 2) return;
 
-    const order = items.map((_, i) => i).sort((a, b) => +new Date(items[a].value[0]) - +new Date(items[b].value[0]));
+    const order = items.map((_, i) => i).sort((a, b) => +new Date(items[a].value[0] ?? NaN) - +new Date(items[b].value[0] ?? NaN));
 
     for (let k = 0; k < order.length - 1; k++) {
       const a = items[order[k]];
       const b = items[order[k + 1]];
+      const [, aEndDay] = a.value;
+      const [bStartDay] = b.value;
 
-      if (a.value[1] == null) continue;
+      if (aEndDay == null || bStartDay == null) continue;
 
-      const aEnd = +new Date(a.value[1]);
-      const bStart = +new Date(b.value[0]);
+      const aEnd = +new Date(aEndDay);
+      const bStart = +new Date(bStartDay);
 
       if (aEnd < bStart) continue;
 
@@ -73,24 +88,24 @@ export function adjustImpreciseOverlaps(groups: any[]): any[] {
       if (overlapDays >= OVERLAP_THRESHOLD_DAYS) continue;
       if (!isEndImprecise(a) || !isStartImprecise(b)) continue;
 
-      a.value[1] = toMidMonth(a.value[1]);
-      b.value[0] = toMidMonth(b.value[0]);
+      a.value[1] = toMidMonth(aEndDay);
+      b.value[0] = toMidMonth(bStartDay);
     }
   });
 
   return groups;
 }
 
-function isStartImprecise(item: any): boolean {
+function isStartImprecise(item: DatedItem): boolean {
   const sources = item?.sources ?? [];
   if (sources.length === 0) return false;
-  return sources.every((s: any) => !s?.from?.date);
+  return sources.every((s) => !s?.from?.date);
 }
 
-function isEndImprecise(item: any): boolean {
+function isEndImprecise(item: DatedItem): boolean {
   const sources = item?.sources ?? [];
   if (sources.length === 0) return false;
-  return sources.every((s: any) => !s?.to?.date);
+  return sources.every((s) => !s?.to?.date);
 }
 
 function toMidMonth(date: string): string {
