@@ -7,7 +7,11 @@ import { environment } from '../environments/environment';
 
 export const SITE_NAME = 'Знание за София';
 
-export const SITE_DESCRIPTION = 'Столична община в данни: ръководството и финансите на „Топлофикация София“.';
+/** The timeline's title: the site's name, then what it is about, in the words people search with. */
+export const SITE_TITLE = 'Знание за София – кметовете, „Топлофикация София“ и общинският съвет';
+
+export const SITE_DESCRIPTION =
+  'Кметовете на София от 1990 г., ръководството и финансите на „Топлофикация София“, делата по аферата от 2006 г. и общинските съветници, с източници.';
 
 /** The site's address without a trailing slash: `https://vibe-nation.github.io/znanie-za-sofia`. */
 export const SITE_URL = environment.siteUrl.replace(/\/+$/, '');
