@@ -12,7 +12,7 @@
    the right end of the first row and the chips flow round it, so the rows
    under it, when the legend is open, run the whole width: a column kept for
    the button would cost the open legend a row, and a phone a quarter of
-   every row. */
+   every row. Its sides keep to the chart's, as the search row's do. */
 .councillors-legend-bar {
   --chip-height: 1.5rem;
   display: flow-root;
@@ -22,8 +22,8 @@
 /* Chips set as words in a line, not as flex items: a flex box would stand
    beside the float, not flow round it. No line height of its own, so a row is
    as tall as its chips and the gap under them. The first chip's padding is
-   taken back, so its swatch stands on the page's left edge, under the
-   title's. */
+   taken back, so its swatch stands where the search field and the bars
+   start. */
 .councillors-legend {
   list-style: none;
   margin: 0 0 0 -0.35rem;

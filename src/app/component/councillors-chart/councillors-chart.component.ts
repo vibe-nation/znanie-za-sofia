@@ -24,6 +24,10 @@ import {
 /* The most hits the name search lists; past it, „…и още N“. */
 const MAX_SUGGESTIONS = 12;
 
+/* What a press may land on without letting go of the pressed party, besides the
+   chart itself: the controls that work beside it, and the card of a pressed bar. */
+const KEEPS_PARTY = '.councillors-legend-bar button, .councillors-search-box, .councillors-years, .detail-panel';
+
 /* The page /obshtinski-savetnitsi: everyone who sat on the Sofia municipal council since
    2007, a bar a mandate in the colour of the list it was won on, a row a seat.
    A bar's tooltip is the timeline's; a press hands its content to the page,
@@ -34,6 +38,7 @@ const MAX_SUGGESTIONS = 12;
   styleUrl: './councillors-chart.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgxEchartsDirective],
+  host: { '(document:pointerdown)': 'onPagePress($event)', '(document:click)': 'onPageClick($event)' },
 })
 export class CouncillorsChartComponent {
   /** Portraits, so a councillor with a photo gets it in the tooltip and card. */
@@ -283,6 +288,33 @@ export class CouncillorsChartComponent {
     this.keepWindow();
     this.pickedNames.set([]);
     this.focusParty.update((current) => (current === id ? null : id));
+  }
+
+  /* A click outside the chart lets go of the pressed party. Both ends of the
+     click have to be outside: a drag of the years let go past the chart's edge
+     is a click on the page too, and a card's ✕ is no longer in the card by the
+     time its click gets here. */
+  private pressedOutside = false;
+
+  protected onPagePress(event: Event): void {
+    this.pressedOutside = this.isOutside(event);
+  }
+
+  protected onPageClick(event: Event): void {
+    if (this.focusParty() !== null && this.pressedOutside && this.isOutside(event)) this.focusParty.set(null);
+    this.pressedOutside = false;
+  }
+
+  /* The canvas is wider than the bars, by the empty margin at its two sides,
+     which to the reader is already outside the chart. */
+  private isOutside(event: Event): boolean {
+    const target = event.target as Element | null;
+    const canvas = this.canvas()?.nativeElement;
+    if (!canvas || target?.closest?.(KEEPS_PARTY)) return false;
+    if (!target || !canvas.contains(target)) return true;
+    const { left, right } = canvas.getBoundingClientRect();
+    const x = (event as MouseEvent).clientX;
+    return x < left + SIDE_PX || x > right - SIDE_PX;
   }
 
   /* Reads the part of the years in view off the chart, just before a change

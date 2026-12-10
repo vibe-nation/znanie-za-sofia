@@ -1,12 +1,13 @@
 @if (options(); as opts) {
   <section class="councillors" aria-label="Общински съветници">
     <!-- The parties, in their colours: a press lights one party's bars and
-         fades the rest, a second press shows them all again. Folded, the
+         fades the rest, a second press, or a click outside the chart, shows
+         them all again. Folded, the
          legend is one row, the chips that fit in it; the button at the row's
          end opens the rest and stays where it is, open or shut, so a second
          press undoes the first with no move of the pointer. It comes before
          the list because it floats: the chips flow round it. -->
-    <div class="councillors-legend-bar">
+    <div class="councillors-legend-bar" [style.margin-inline.px]="SIDE_PX">
       @if (fit() < chips().length) {
         <button
           type="button"
