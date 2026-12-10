@@ -1,57 +1,10 @@
 import type { Catalog } from './catalog';
 import type { CasesData } from './chart/cases';
-import type { CouncillorsData } from './chart/councillors';
 
-/* What the councillors' page and the cases' page print under their charts.
-   The charts are drawn on a canvas, in the browser only, so without these
-   lists the HTML the build writes holds a heading and no names: nothing for a
-   search engine, a screen reader or a reader without scripts. */
-
-/** One list in one council, with the councillors elected on it. */
-export interface RosterList {
-  name: string;
-  color: string;
-  /** Given and family name, alphabetical, each once. */
-  members: string[];
-}
-
-export interface RosterTerm {
-  id: string;
-  /** „2023 – 2027“. */
-  name: string;
-  /** Everyone who sat on this council, successors included. */
-  count: number;
-  /** The largest list first. */
-  lists: RosterList[];
-}
-
-/**
- * The councillors by council, the latest first, and in each by the list the
- * seat was won on — as the chart counts them: a later move to another group or
- * to the independents keeps the seat with its list.
- */
-export function councilRoster(data: CouncillorsData): RosterTerm[] {
-  const parties = new Map(data.parties.map((party) => [party.id, party]));
-  return [...data.terms]
-    .sort((a, b) => b.value[0].localeCompare(a.value[0]))
-    .map((term) => {
-      const byList = new Map<string, Set<string>>();
-      for (const mandate of data.councillors) {
-        if (mandate.term !== term.id) continue;
-        const members = byList.get(mandate.party) ?? new Set<string>();
-        members.add(mandate.name);
-        byList.set(mandate.party, members);
-      }
-      const lists = [...byList]
-        .map(([party, members]) => ({
-          name: parties.get(party)?.name ?? party,
-          color: parties.get(party)?.color ?? '#9ca3af',
-          members: [...members].sort((a, b) => a.localeCompare(b, 'bg')),
-        }))
-        .sort((a, b) => b.members.length - a.members.length || a.name.localeCompare(b.name, 'bg'));
-      return { id: term.id, name: term.name, count: lists.reduce((sum, list) => sum + list.members.length, 0), lists };
-    });
-}
+/* What the cases' page prints under its chart. The chart is drawn on a canvas,
+   in the browser only, so without this list the HTML the build writes holds a
+   heading and no names: nothing for a search engine, a screen reader or a
+   reader without scripts. */
 
 /** One case against one accused: the charge, and how it ended once it has. */
 export interface RosterCase {

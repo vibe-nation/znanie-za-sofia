@@ -26,7 +26,7 @@ export const RAW_DATA_LOADER = new InjectionToken<() => Promise<RawData>>('RAW_D
 });
 
 /**
- * One other file of `public/data/` (`councillors.json`…), for a page that
+ * One other file of `public/data/` (`toplofikacia-cases.json`), for a page that
  * prints what its chart draws, so that the build writes the names into the
  * HTML. Over HTTP in the browser; from disk in the build (`app.config.server.ts`).
  */

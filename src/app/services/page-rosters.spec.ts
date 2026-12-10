@@ -1,42 +1,5 @@
 import type { CasesData } from './chart/cases';
-import type { CouncillorsData } from './chart/councillors';
-import { casesLine, casesRoster, councilRoster } from './page-rosters';
-
-describe('councilRoster', () => {
-  const data: CouncillorsData = {
-    parties: [
-      { id: 'a', name: 'Листа А', color: '#111111' },
-      { id: 'b', name: 'Листа Б', color: '#222222' },
-    ],
-    terms: [
-      { id: '2019', name: '2019 – 2023', election: '2019-10-27', value: ['2019-11-05', '2023-11-13'] },
-      { id: '2023', name: '2023 – 2027', election: '2023-10-29', value: ['2023-11-13', null] },
-    ],
-    councillors: [
-      { name: 'Петър Петров', fullName: 'Петър Иванов Петров', party: 'a', list: 'А', term: '2019', value: ['2019-11-05', '2023-11-13'] },
-      { name: 'Ана Белова', fullName: 'Ана Иванова Белова', party: 'b', list: 'Б', term: '2023', value: ['2023-11-13', null] },
-      { name: 'Борис Борисов', fullName: 'Борис Иванов Борисов', party: 'a', list: 'А', term: '2023', value: ['2023-11-13', '2024-01-01'] },
-      {
-        name: 'Васил Василев',
-        fullName: 'Васил Иванов Василев',
-        party: 'a',
-        list: 'А',
-        term: '2023',
-        value: ['2024-01-01', null],
-        group: { id: 'g', from: '2025-01-01' },
-      },
-    ],
-  };
-
-  it('puts the latest council first, the largest list first, the names in order', () => {
-    const [latest, earlier] = councilRoster(data);
-    expect(latest.id).toBe('2023');
-    expect(latest.count).toBe(3);
-    expect(latest.lists.map((list) => list.name)).toEqual(['Листа А', 'Листа Б']);
-    expect(latest.lists[0].members).toEqual(['Борис Борисов', 'Васил Василев']);
-    expect(earlier.lists).toEqual([{ name: 'Листа А', color: '#111111', members: ['Петър Петров'] }]);
-  });
-});
+import { casesLine, casesRoster } from './page-rosters';
 
 describe('casesRoster', () => {
   const data: CasesData = {

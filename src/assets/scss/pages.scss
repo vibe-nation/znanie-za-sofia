@@ -117,45 +117,11 @@
   font-weight: 600;
 }
 
-/* The names under the councillors' and the cases' charts (`page-rosters.ts`):
+/* The names under the cases' chart (`page-rosters.ts`):
    the chart in text, for readers without it and for search engines. */
 .pg-roster {
   max-width: 60rem;
   margin-bottom: 2.5rem;
-}
-
-.pg-roster-term {
-  border-bottom: 1px solid var(--pg-rule);
-  padding: 0.6rem 0;
-
-  > summary {
-    cursor: pointer;
-    font-weight: 700;
-    color: var(--pg-ink);
-  }
-}
-
-.pg-roster-count {
-  margin-left: 0.35rem;
-  color: var(--pg-ink-3);
-  font-weight: 600;
-}
-
-.pg-roster-list {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  margin: 0.9rem 0 0.25rem;
-  font-size: 0.95rem;
-  font-weight: 700;
-  color: var(--pg-ink);
-}
-
-.pg-roster-swatch {
-  flex: none;
-  width: 0.75rem;
-  height: 0.75rem;
-  border-radius: 3px;
 }
 
 .pg-roster-names {

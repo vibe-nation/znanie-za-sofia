@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { provideEchartsCore } from 'ngx-echarts';
 import * as echarts from 'echarts/core';
@@ -12,7 +12,6 @@ import { DetailCardBodyComponent } from '../../component/detail-card-body/detail
 import type { PersonEntry } from '../../models';
 import type { GanttContent } from '../../services/chart/content';
 import { DataService } from '../../services/data.service';
-import type { RosterTerm } from '../../services/page-rosters';
 import { toPersonRoster } from '../../services/person-photo';
 import { SeoService } from '../../services/seo.service';
 import { PATHS, absoluteUrl } from '../../site';
@@ -30,8 +29,7 @@ const DESCRIPTION =
  * the chart of `CouncillorsChartComponent`. The build writes the heading to
  * HTML; the chart is drawn in the browser only (`@defer`), which also keeps
  * ECharts out of the page's first download. A pressed bar opens its card in
- * the same side panel as on the timeline. Under the chart, the councillors by
- * council and list, in text: the names the build writes into the HTML.
+ * the same side panel as on the timeline.
  */
 @Component({
   selector: 'app-councillors-page',
@@ -48,26 +46,6 @@ const DESCRIPTION =
       } @placeholder {
         <p class="pg-lead">Столичен общински съвет от 1995 г. насам.</p>
       }
-
-      @if (roster().length) {
-        <section class="pg-roster" aria-labelledby="roster-title">
-          <h2 class="pg-h2" id="roster-title">Съветниците по мандати</h2>
-          @for (term of roster(); track term.id) {
-            <details class="pg-roster-term" [open]="$first">
-              <summary>
-                Общински съвет {{ term.name }} <span class="pg-roster-count">{{ term.count }} съветници</span>
-              </summary>
-              @for (list of term.lists; track list.name) {
-                <h3 class="pg-roster-list">
-                  <span class="pg-roster-swatch" [style.background]="list.color" aria-hidden="true"></span>{{ list.name }}
-                  <span class="pg-roster-count">{{ list.members.length }}</span>
-                </h3>
-                <p class="pg-roster-names">{{ list.members.join(', ') }}</p>
-              }
-            </details>
-          }
-        </section>
-      }
     </main>
 
     <div class="detail-panel" [class.open]="!!content()">
@@ -81,9 +59,6 @@ const DESCRIPTION =
   `,
 })
 export class CouncillorsPageComponent {
-  /** From the route's resolver: the councillors by council, latest first. */
-  readonly roster = input<RosterTerm[]>([]);
-
   /** Portraits, for the councillors who have one in persons.json. */
   readonly people = toSignal(
     inject(DataService)
