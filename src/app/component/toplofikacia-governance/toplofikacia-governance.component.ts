@@ -18,7 +18,7 @@ import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { PATHS } from '../../site';
 import { CouncilVote, Proposer, VoteSide, proposers, voteSides } from '../../services/council-vote';
-import { GoverningBody, ToplofikaciaGovernance, seatedNames } from '../../services/toplofikacia-governance';
+import { GoverningBody, OWNER_HIGHLIGHT, ToplofikaciaGovernance, seatedNames } from '../../services/toplofikacia-governance';
 import { TipDirective } from '../../directives/tip.directive';
 import { chipRefs, Highlight, highlightText, holdsHighlight, partSource } from '../../services/highlights';
 import { quoteTipHtml } from '../../services/quote-tip';
@@ -211,6 +211,18 @@ export class ToplofikaciaGovernanceComponent {
     if (!seatedNames(this.governance()[body]).length) return;
     this.voteOpen.set(false);
     this.bodyPicked.emit(body);
+  }
+
+  /** Whether the owner's row is lit — the council's card pressed. */
+  protected readonly ownerLit = computed(() => this.litHighlight() === OWNER_HIGHLIGHT.id);
+
+  /* The council's card: lights the owner's row as a statement lights its
+     rows, through the page's one lit statement, so it gives way to a
+     statement, a card or a bar as they give way to each other; a second
+     press lets it go. */
+  protected pickOwner(): void {
+    this.voteOpen.set(false);
+    this.highlightPicked.emit(OWNER_HIGHLIGHT.id);
   }
 
   protected pickPerson(name: string): void {

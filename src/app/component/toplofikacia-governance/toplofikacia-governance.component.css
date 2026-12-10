@@ -1023,6 +1023,10 @@ h3 {
    their people and under the same rule. It measures itself, as the people's
    block does, so the room between its two columns can follow its width. */
 .gov-vote-open {
+  /* Above the card's own button (`.gov-pick`): a press on the count opens
+     the vote, not the owner's row. */
+  position: relative;
+  z-index: 1;
   container-type: inline-size;
   padding-top: 0.85rem;
   border-top: 1px solid var(--border-soft);
@@ -1124,7 +1128,8 @@ h3 {
   display: block;
   margin-bottom: 0.15rem;
   color: var(--ink-3);
-  font-size: 0.82rem;
+  font-size: 1.05rem;
+  font-weight: 600;
   line-height: 1.1;
   white-space: nowrap;
 }
@@ -1245,7 +1250,8 @@ h3 {
 .gov-tally-figure {
   margin: 0 0 0.35rem;
   color: var(--ink-3);
-  font-size: 0.9rem;
+  font-size: 1.15rem;
+  font-weight: 600;
   line-height: 1;
   white-space: nowrap;
 }
