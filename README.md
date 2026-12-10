@@ -6,8 +6,6 @@
 
 Сайтът е на адрес <https://vibe-nation.github.io/znanie-za-sofia/>.
 
-[![Времевата линия на „Знание за София“: кметовете, ръководството на „Топлофикация София“ и общинският съвет по години, над линиите на топлопреносната мрежа](.github/screenshot.png)](https://vibe-nation.github.io/znanie-za-sofia/)
-
 ## Стартиране
 
 ```bash
