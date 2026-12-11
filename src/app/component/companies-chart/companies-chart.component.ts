@@ -29,7 +29,7 @@ const NARROW_PX = 640;
   imports: [NgxEchartsDirective],
 })
 export class CompaniesChartComponent {
-  /** Portraits, for those who were councillors. */
+  /** Portraits of whoever sat on the boards. */
   readonly people = input<readonly PersonPhoto[]>([]);
   /** The id of the bar whose card is open: its person's bars stay lit. */
   readonly selected = input<string | null>(null);

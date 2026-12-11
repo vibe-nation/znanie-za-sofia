@@ -1,6 +1,6 @@
 import * as echarts from 'echarts/core';
 import { voteSides } from '../council-vote';
-import { councillorPhoto, indexPeople, type PersonPhoto } from '../person-photo';
+import { councillorPhoto, exactNameKey, indexPeople, type PersonIndex, type PersonPhoto } from '../person-photo';
 import { personOfBar } from './bar-person';
 import { type CouncilBody, LABEL_FONT, MAYOR, type MayorRole, bodyOn, mayorStretches, textWidth } from './committees';
 import { INDEPENDENT_FOCUS, INDEPENDENT_STRIPE, fade, stripes } from './councillors';
@@ -67,6 +67,15 @@ const LANE_BLOCKS: readonly (readonly CompanyRole[])[] = [['member', 'supervisor
 const ms = (iso: string | null) => (iso === null ? Date.now() : Date.parse(iso));
 const dayBefore = (iso: string) => new Date(Date.parse(iso) - DAY_MS).toISOString().slice(0, 10);
 const surname = (fullName: string) => fullName.trim().split(/\s+/).at(-1)!;
+
+/* By the three names alone: the short ones are shared with people of the
+   timeline. The people of „Топлофикация София“ are of the timeline, under the
+   short ones; and a councillor is found as on the councillors' page. */
+function portrait(photos: PersonIndex, post: CompanyPost, name: string, councillor?: string): string | undefined {
+  if (councillor) return councillorPhoto(photos, { name, fullName: councillor });
+  if (post.company === 'toplofikacia') return councillorPhoto(photos, { name, fullName: post.fullName });
+  return photos.get(exactNameKey(post.fullName))?.photo;
+}
 
 /**
  * Whose colour a person wears on a post taken up that day: the group they sat
@@ -431,7 +440,7 @@ export function companiesChart(data: CompaniesData, council: CouncillorsData, vi
         from: ms(post.value[0]),
         to: ms(post.value[1]),
         info: '',
-        photo: as ? councillorPhoto(photos, { name, fullName: as }) : undefined,
+        photo: portrait(photos, post, name, as),
         election,
       },
     };

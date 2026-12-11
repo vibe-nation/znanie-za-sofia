@@ -1,3 +1,4 @@
+import { toPersonRoster } from '../person-photo';
 import { humanDate } from '../utils';
 import { personOfBar } from './bar-person';
 import { CompaniesData, CompanyPost, WINDOW_FROM, companyTables } from './companies-data';
@@ -288,6 +289,34 @@ describe('companiesChart', () => {
     expect(rest.value[2]).toBe(Date.parse('2099-11-19'));
     expect(rest.itemStyle.color).not.toBe(bar.itemStyle.color);
     expect(rest.content.id).toBe(bar.content.id);
+  });
+
+  it('gives a person the portrait kept under their three names, and one kept under two only where the timeline has them', () => {
+    const people = toPersonRoster([
+      { name: 'Николай Найденов Найденов', photo: 'three.jpg' },
+      { name: 'Петър Петров', photo: 'two.jpg' },
+    ]);
+    const heat = data(
+      [
+        post('Николай Найденов Найденов', ['2024-07-11', null]),
+        post('Николай Найденов', ['2024-07-11', null]),
+        post('Петър Руменов Петров', ['2024-07-11', null]),
+        post('Петър Руменов Петров', ['2024-07-11', null], { company: 'toplofikacia' }),
+      ],
+      {}
+    );
+    heat.companies.push({ id: 'toplofikacia', label: 'Топлофикация София', group: 'Транспорт', names: [] });
+    const photos = companiesChart(heat, council, { people })
+      .series[0].data.filter((i: any) => i.content)
+      .map((i: any) => [i.content.id.split('|')[1], i.content.title, i.content.photo]);
+    expect(photos).toEqual(
+      jasmine.arrayWithExactContents([
+        ['metro', 'Николай Найденов Найденов', 'three.jpg'],
+        ['metro', 'Николай Найденов', undefined],
+        ['metro', 'Петър Руменов Петров', undefined],
+        ['toplofikacia', 'Петър Руменов Петров', 'two.jpg'],
+      ])
+    );
   });
 
   it('marks the time nobody is known for', () => {

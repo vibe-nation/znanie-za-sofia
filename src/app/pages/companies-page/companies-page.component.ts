@@ -173,9 +173,11 @@ export class CompaniesPageComponent {
 
   private readonly dataService = inject(DataService);
 
-  /** Portraits, as on the councillors' page. */
+  /** Portraits: the companies' own people, then those known as councillors or from the timeline. */
   readonly people = toSignal(
-    forkJoin([this.portraits('councillor-photos.json'), this.portraits('persons.json')]).pipe(map((lists) => toPersonRoster(lists.flat()))),
+    forkJoin([this.portraits('company-photos.json'), this.portraits('councillor-photos.json'), this.portraits('persons.json')]).pipe(
+      map((lists) => toPersonRoster(lists.flat()))
+    ),
     { initialValue: [] }
   );
 
