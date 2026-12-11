@@ -268,6 +268,70 @@ describe('companyTables', () => {
   });
 });
 
+describe('the rest of the mayor’s and the council’s term', () => {
+  beforeEach(() => {
+    jasmine.clock().install();
+    jasmine.clock().mockDate(new Date('2026-06-01'));
+  });
+  afterEach(() => jasmine.clock().uninstall());
+
+  const [now, start, councilEnd, mayorEnd] = ['2026-06-01', '2023-11-13', '2027-11-13', '2027-11-20'].map((day) => Date.parse(day));
+  const source = { name: 'Клетва', link: ['https://example.org/k'] };
+  const mayors = {
+    name: 'Кмет на София',
+    mandate: [{ value: ['2023-11-13', '2027-11-20'] as [string, string], comment: 'Краят е прогноза.', sources: [source] }],
+    items: [{ name: 'А Иванов', fullName: 'А Б Иванов', value: ['2023-11-13', null] as [string, null] }],
+  };
+  const majority = {
+    name: 'Най-голяма група в Столичния общински съвет',
+    items: [
+      { name: 'ПП–ДБ · 22 от 61', color: '#6d28d9', value: ['2023-11-13', '2025-06-26'] as [string, string] },
+      { name: 'ГЕРБ · 14 от 61', color: '#2563eb', value: ['2025-06-26', null] as [string, null] },
+    ],
+  };
+  const chart = (roles = [mayors, majority], view = {}) => companiesChart(data([], { mayorParties: { 'А Б Иванов': 'ppdb' } }), council, { roles, ...view });
+  const rests = (options: any) => options.series[0].data.filter((i: any) => i.content?.type === 'mandate');
+
+  it('carries on the mayor and the largest group from today, each to the end of its own term, in its colour', () => {
+    expect(rests(chart()).map((r: any) => [r.content.group, r.value.slice(1), r.itemStyle.color])).toEqual([
+      ['Кмет на София', [now, mayorEnd], '#6d28d9'],
+      ['Най-голяма група в Столичния общински съвет', [now, councilEnd], '#2563eb'],
+    ]);
+  });
+
+  it('tells whose term it is and that its end is expected', () => {
+    const [mayor, group] = rests(chart()).map((r: any) => r.content);
+    expect([mayor.name, mayor.comment, mayor.sources, mayor.period]).toEqual(['Мандат', 'Краят е прогноза.', [source], [start, mayorEnd]]);
+    expect(personOfBar(mayor.id)).toBe('А Б Иванов');
+    expect([group.name, group.people, group.period]).toEqual(['Мандат', false, [start, councilEnd]]);
+    expect(group.comment).toContain('Краят е прогноза');
+    expect(group.comment).toContain('може да се смени');
+  });
+
+  it('is striped, where the bar ends', () => {
+    const { series } = chart();
+    const api = { coord: ([t]: number[]) => [(t - start) / 1e9, 0] };
+    const draw = (i: number) => series[0].renderItem({ dataIndex: i, coordSys: { x: 0, y: 0, width: 5000, height: 5000 } }, api).children;
+    const [bar] = draw(0);
+    const [rest, ...more] = draw(1);
+    expect(more).toEqual([]);
+    expect(rest.style.fill.image).toBeDefined();
+    expect(rest.style.stroke).toBeUndefined();
+    expect(rest.shape.x).toBeCloseTo(bar.shape.x + bar.shape.width);
+    expect([rest.shape.y, rest.shape.height]).toEqual([bar.shape.y, bar.shape.height]);
+  });
+
+  it('fits in the years of the chart', () => {
+    expect(chart().xAxis.max.getTime()).toBe(mayorEnd);
+  });
+
+  it('is none of a mayor whose term roles.json does not give, nor of a council past its four years', () => {
+    expect(rests(chart([{ ...mayors, mandate: [] }, majority])).length).toBe(1);
+    jasmine.clock().mockDate(new Date('2027-11-14'));
+    expect(rests(chart()).map((r: any) => r.content.group)).toEqual(['Кмет на София']);
+  });
+});
+
 describe('companiesChart', () => {
   const d = data([post('Зафир Петров Зарков', ['2026-01-01', null]), post('А А А', ['2012-01-01', null])], {
     gaps: [{ company: 'pazar', value: ['2012-01-01', '2013-01-01'] }],

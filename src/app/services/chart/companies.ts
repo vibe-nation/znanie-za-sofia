@@ -3,12 +3,12 @@ import { voteSides } from '../council-vote';
 import { councillorPhoto, exactNameKey, indexPeople, type PersonIndex, type PersonPhoto } from '../person-photo';
 import { personOfBar } from './bar-person';
 import { type CouncilBody, LABEL_FONT, MAYOR, type MayorRole, bodyOn, mayorStretches, textWidth } from './committees';
-import { INDEPENDENT_FOCUS, INDEPENDENT_STRIPE, fade, stripes } from './councillors';
-import type { CouncillorsData, ZoomWindow } from './councillors';
+import { INDEPENDENT_FOCUS, INDEPENDENT_STRIPE, fade, runningCouncilTerm, stripes } from './councillors';
+import type { CouncillorsData, Term, ZoomWindow } from './councillors';
 import { SIDE_PX } from './councillors-layout';
 import { WINDOW_FROM, ROLE_NAMES, type CompaniesData, type CompanyPost, type CompanyRole, calledBy, civilDate as date } from './companies-data';
 import type { ElectionCard, GanttContent } from './content';
-import { buildCurrentDateRule, electionHtml, timeRangeLabel } from './series';
+import { buildCurrentDateRule, electionHtml, mandateHatch, runningTerm, timeRangeLabel } from './series';
 import { needsDarkText } from './utils';
 
 /** Whose colour a person wears: the group and when they sat with it, against the day of their post. */
@@ -274,6 +274,8 @@ interface Bar {
   ongoing: boolean;
   striped: boolean;
   pale: boolean;
+  /** The rest of a term not yet served, striped as on the timeline. */
+  rest?: true;
   /** What it may print, the longest first. */
   labels: string[];
   person: string | null;
@@ -282,6 +284,24 @@ interface Bar {
   tip?: string;
   /** Which groups voted for, over the bar and the rest of its term. */
   strip?: { from: number; to: number; parts: { color: string; votes: number }[] };
+}
+
+/* A bar that still runs carried on past today, to the day its term is expected
+   to end, as the mayor's is on the timeline (series.ts). */
+function restOfTerm(bar: Bar, term: Term | undefined, content: Pick<GanttContent, 'id' | 'group' | 'comment'> & Partial<GanttContent>): Bar[] {
+  if (!bar.ongoing || !term) return [];
+  const [from, to] = [ms(term.value[0]), ms(term.value[1])];
+  return [
+    {
+      ...bar,
+      from: bar.to,
+      to,
+      ongoing: false,
+      rest: true,
+      labels: [],
+      content: { chart: 'gantt', name: 'Мандат', sources: term.sources, period: [from, to], from, to, type: 'mandate', info: '', ...content },
+    },
+  ];
 }
 
 /** The companies' chart. The rows' names are the page's to write, where `companiesLayout` says. */
@@ -295,10 +315,11 @@ export function companiesChart(data: CompaniesData, council: CouncillorsData, vi
 
   const mayorRow = rowOf.get('mayor');
   if (mayorRow) {
+    const term: Term | undefined = runningTerm(roles?.find((r) => r.name === MAYOR)?.mandate, Date.now());
     for (const s of mayorStretches(data, council, roles)) {
       if (s.to <= start) continue;
       const { name } = s.mandate;
-      bars.push({
+      const bar: Bar = {
         row: mayorRow,
         from: Math.max(start, s.from),
         to: s.to,
@@ -309,7 +330,7 @@ export function companiesChart(data: CompaniesData, council: CouncillorsData, vi
         striped: false,
         pale: false,
         labels: [`${name} · ${s.body.name}`, name, surname(name)],
-        person: null,
+        person: s.post.fullName,
         content: {
           id: `company|mayor|mayor|${s.post.fullName}|${s.from}`,
           chart: 'gantt',
@@ -325,17 +346,21 @@ export function companiesChart(data: CompaniesData, council: CouncillorsData, vi
           info: '',
           photo: councillorPhoto(photos, s.mandate),
         },
-      });
+      };
+      /* By the mayor's name, so that a press lights their bars. */
+      const id = `company|mayor|term|${s.post.fullName}|${s.from}`;
+      bars.push(bar, ...restOfTerm(bar, term, { id, group: MAYOR, comment: term?.comment }));
     }
   }
 
   const majorityRow = rowOf.get('majority');
   if (majorityRow) {
+    const term = runningCouncilTerm(council);
     for (const item of roles?.find((r) => r.name === MAJORITY)?.items ?? []) {
       const [from, to] = [ms(item.value[0]), ms(item.value[1])];
       if (to <= start) continue;
       const color = (item as { color?: string }).color ?? NEUTRAL_COLOR;
-      bars.push({
+      const bar: Bar = {
         row: majorityRow,
         from: Math.max(start, from),
         to,
@@ -361,7 +386,16 @@ export function companiesChart(data: CompaniesData, council: CouncillorsData, vi
           info: '',
           people: false,
         },
-      });
+      };
+      bars.push(
+        bar,
+        ...restOfTerm(bar, term, {
+          id: `majority|term|${from}`,
+          group: MAJORITY,
+          comment: `${term?.comment} Дотогава най-голямата група може да се смени.`,
+          people: false,
+        })
+      );
     }
   }
 
@@ -549,18 +583,21 @@ export function companiesChart(data: CompaniesData, council: CouncillorsData, vi
           );
           if (!box) return null;
           const radius = bar.height === HEAD_PX ? 3 : 2;
-          const shape = { ...box, r: bar.ongoing ? [radius, 0, 0, radius] : radius };
-          const edge = bar.pale
-            ? {}
-            : pressed
-              ? { stroke: '#0f172a', lineWidth: 2, shadowBlur: 7, shadowColor: 'rgba(15,23,42,0.45)', shadowOffsetY: 1 }
-              : { stroke: related ? 'rgba(0,0,0,0.4)' : 'rgba(0,0,0,0.22)', lineWidth: 1 };
+          const shape = { ...box, r: bar.ongoing ? [radius, 0, 0, radius] : bar.rest ? [0, radius, radius, 0] : radius };
+          const edge =
+            bar.pale || bar.rest
+              ? {}
+              : pressed
+                ? { stroke: '#0f172a', lineWidth: 2, shadowBlur: 7, shadowColor: 'rgba(15,23,42,0.45)', shadowOffsetY: 1 }
+                : { stroke: related ? 'rgba(0,0,0,0.4)' : 'rgba(0,0,0,0.22)', lineWidth: 1 };
           const children: any[] = [
             {
               type: 'rect',
               shape,
-              style: { fill: bar.color, ...edge },
-              emphasis: { style: pressed || bar.pale ? {} : { stroke: 'rgba(0,0,0,0.55)', lineWidth: 1.5 } },
+              style: { fill: bar.rest ? mandateHatch(bar.color) : bar.color, ...edge },
+              emphasis: {
+                style: bar.rest ? { fill: mandateHatch(bar.color, true) } : pressed || bar.pale ? {} : { stroke: 'rgba(0,0,0,0.55)', lineWidth: 1.5 },
+              },
             },
           ];
           if (bar.striped) children.push({ type: 'rect', silent: true, z2: 2, shape, style: { fill: stripes(INDEPENDENT_STRIPE) }, emphasisDisabled: true });
