@@ -833,8 +833,8 @@ export function timeRangeLabel(params: any) {
 export function partiesHtml(ties: readonly PartyTie[] | undefined): string {
   if (!ties?.length) return '';
   const lines = ties.map(
-    ({ party, roles, color }) =>
-      `<div style="display:flex;gap:8px;font-size:13px;line-height:1.45;color:#4b5563;margin-top:4px;"><span style="flex:0 0 auto;width:5px;border-radius:2px;background:${escapeHtml(color ?? '#64748b')};"></span><span><b style="color:#0f1115;">${escapeHtml(party)}</b> – ${escapeHtml(roles.join('; '))}</span></div>`
+    ({ party, roles }) =>
+      `<div style="font-size:13px;line-height:1.45;color:#4b5563;margin-top:4px;"><b style="color:#0f1115;">${escapeHtml(party)}</b> – ${escapeHtml(roles.join('; '))}</div>`
   );
   return `<div style="margin-top:10px;">${lines.join('')}</div>`;
 }

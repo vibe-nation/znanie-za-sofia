@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { provideEchartsCore } from 'ngx-echarts';
 import * as echarts from 'echarts/core';
@@ -10,10 +10,10 @@ import { CompaniesChartComponent } from '../../component/companies-chart/compani
 import { DetailCardBodyComponent } from '../../component/detail-card-body/detail-card-body.component';
 import { NavigationComponent } from '../../component/navigation/navigation.component';
 import type { PersonEntry } from '../../models';
-import type { CompanyTable } from '../../services/chart/companies-data';
+import { companyPortrait, type CompanyPerson, type CompanyTable } from '../../services/chart/companies-data';
 import type { GanttContent } from '../../services/chart/content';
 import { DataService } from '../../services/data.service';
-import { toPersonRoster } from '../../services/person-photo';
+import { indexPeople, initialsOf, toPersonRoster } from '../../services/person-photo';
 import { SeoService } from '../../services/seo.service';
 import { PATHS, absoluteUrl } from '../../site';
 import { breadcrumbs } from '../event-page/event-page.component';
@@ -23,14 +23,15 @@ echarts.use([CustomChart, GridComponent, TooltipComponent, MarkLineComponent, Da
 const TITLE = 'Общински дружества';
 
 const DESCRIPTION =
-  'Кой управлява дружествата на Столична община от 2011 г. насам: директорите и членовете на съветите, кога са избрани, с кое решение на Столичния общински съвет и кой е гласувал за тях.';
+  'Кой управлява дружествата на Столична община от 2007 г. насам: директорите и членовете на съветите, кога са избрани, с кое решение на Столичния общински съвет и кой е гласувал за тях.';
 
 /**
  * `/obshtinski-druzhestva`: who ran the companies the municipality owns, the
  * chart of `CompaniesChartComponent`, drawn in the browser only (`@defer`),
  * and under it the companies one by one, who runs each today and, in a table,
- * ran it before, which the build writes into the HTML. A
- * pressed bar opens its card in the same side panel as on the timeline.
+ * ran it before, which the build writes into the HTML; a press on a row opens
+ * its table. A pressed bar opens its card in the same side panel as on the
+ * timeline.
  */
 @Component({
   selector: 'app-companies-page',
@@ -57,87 +58,98 @@ const DESCRIPTION =
           <h2 class="pg-h2" id="companies-tables-title">Ръководствата по дружества</h2>
           <p class="companies-note">Датите са на решенията на Столичния общински съвет; със звезда – на вписването в Търговския регистър.</p>
           @for (table of tables(); track table.company) {
-            <section class="companies-row">
-              <div class="companies-logo">
-                @if (table.logo) {
-                  <img [src]="table.logo" alt="" loading="lazy" />
-                } @else {
-                  <span class="companies-mark" aria-hidden="true">{{ table.mark }}</span>
-                }
-              </div>
-              <div class="companies-what">
-                <h3 class="companies-name">{{ table.name }}</h3>
-                @if (table.about; as about) {
-                  <p class="companies-about">
-                    {{ about.text }}&nbsp;<span class="companies-refs">
-                      @for (source of about.sources; track source.href) {
-                        <a
-                          class="companies-ref"
-                          [href]="source.href"
-                          target="_blank"
-                          rel="noopener"
-                          [title]="source.label"
-                          [attr.aria-label]="'Източник ' + ($index + 1) + ': ' + source.label"
-                          >{{ $index + 1 }}</a
-                        >
-                      }
-                    </span>
-                  </p>
-                }
-              </div>
-              <div class="companies-who">
-                @if (table.now.length) {
-                  <dl class="companies-now">
-                    @for (body of table.now; track body.body) {
-                      <dt>{{ body.body }}</dt>
-                      <dd [class.is-first]="$first && !body.pending" [class.is-pending]="body.pending">
-                        @if (body.pending) {
-                          {{ body.pending }}
-                        } @else {
-                          @for (name of body.names; track $index) {
-                            <span class="companies-person">{{ name }}{{ $last ? '' : ', ' }}</span
-                            ><wbr />
+            <section class="companies-company">
+              <!-- The keyboard has the button; the rest of the row is only a larger target for the mouse. -->
+              <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
+              <div class="companies-row" [class.is-open]="isOpen(table.company)" (click)="toggle(table.company, $event)">
+                <div class="companies-logo">
+                  @if (table.logo) {
+                    <img [src]="table.logo" alt="" loading="lazy" />
+                  } @else {
+                    <span class="companies-mark" aria-hidden="true">{{ table.mark }}</span>
+                  }
+                </div>
+                <div class="companies-what">
+                  <h3 class="companies-name">
+                    <button type="button" [attr.aria-expanded]="isOpen(table.company)" [attr.aria-controls]="'companies-' + table.company">
+                      {{ table.name }}
+                    </button>
+                  </h3>
+                  @if (table.about; as about) {
+                    <p class="companies-about">
+                      {{ about.text }}&nbsp;<span class="companies-refs">
+                        @for (source of about.sources; track source.href) {
+                          <a
+                            class="companies-ref"
+                            [href]="source.href"
+                            target="_blank"
+                            rel="noopener"
+                            [title]="source.label"
+                            [attr.aria-label]="'Източник ' + ($index + 1) + ': ' + source.label"
+                            >{{ $index + 1 }}</a
+                          >
+                        }
+                      </span>
+                    </p>
+                  }
+                </div>
+                <div class="companies-who">
+                  @if (table.now.length) {
+                    <dl class="companies-now">
+                      @for (body of table.now; track body.body) {
+                        <dt>{{ body.body }}</dt>
+                        <dd [class.is-first]="$first && !body.pending" [class.is-pending]="body.pending">
+                          @if (body.pending) {
+                            {{ body.pending }}
+                          } @else {
+                            @for (person of body.people; track $index) {
+                              <span class="companies-person">
+                                @if (photoOf(table.company, person); as photo) {
+                                  <img class="companies-photo" [src]="photo" alt="" loading="lazy" />
+                                } @else {
+                                  <span class="companies-photo companies-photo--initials" aria-hidden="true">{{ initialsOf(person.name) }}</span>
+                                }
+                                {{ person.name }}
+                              </span>
+                            }
                           }
-                        }
-                      </dd>
-                    }
-                  </dl>
-                }
-                <details class="companies-table">
-                  <summary>
-                    Всички от 2011 г. насам <span class="pg-count">{{ table.rows.length }}</span>
-                  </summary>
-                  <div class="companies-scroll">
-                    <table>
-                      <thead>
+                        </dd>
+                      }
+                    </dl>
+                  }
+                </div>
+              </div>
+              <div class="companies-table" [id]="'companies-' + table.company" [hidden]="!isOpen(table.company)">
+                <div class="companies-scroll">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th scope="col">Име</th>
+                        <th scope="col">Длъжност</th>
+                        <th scope="col">От</th>
+                        <th scope="col">До</th>
+                        <th scope="col">Избран от / с</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (row of table.rows; track $index) {
                         <tr>
-                          <th scope="col">Име</th>
-                          <th scope="col">Длъжност</th>
-                          <th scope="col">От</th>
-                          <th scope="col">До</th>
-                          <th scope="col">Избран от / с</th>
+                          <td>{{ row.name }}</td>
+                          <td>{{ row.role }}</td>
+                          <td>{{ row.from }}</td>
+                          <td>{{ row.to }}</td>
+                          <td>
+                            @if (row.link) {
+                              <a [href]="row.link" target="_blank" rel="noopener">{{ row.decision }}</a>
+                            } @else {
+                              {{ row.decision || '–' }}
+                            }
+                          </td>
                         </tr>
-                      </thead>
-                      <tbody>
-                        @for (row of table.rows; track $index) {
-                          <tr>
-                            <td>{{ row.name }}</td>
-                            <td>{{ row.role }}</td>
-                            <td>{{ row.from }}</td>
-                            <td>{{ row.to }}</td>
-                            <td>
-                              @if (row.link) {
-                                <a [href]="row.link" target="_blank" rel="noopener">{{ row.decision }}</a>
-                              } @else {
-                                {{ row.decision || '–' }}
-                              }
-                            </td>
-                          </tr>
-                        }
-                      </tbody>
-                    </table>
-                  </div>
-                </details>
+                      }
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </section>
           }
@@ -171,6 +183,13 @@ export class CompaniesPageComponent {
     { initialValue: [] }
   );
 
+  private readonly photos = computed(() => indexPeople(this.people()));
+
+  protected readonly initialsOf = initialsOf;
+
+  /** The companies whose tables are open. */
+  private readonly opened = signal<ReadonlySet<string>>(new Set());
+
   /** The pressed bar's card; `null` while the panel is closed. */
   readonly content = signal<GanttContent | null>(null);
 
@@ -195,6 +214,26 @@ export class CompaniesPageComponent {
   /** A second press on the open bar closes its card, as on the timeline. */
   open(content: GanttContent): void {
     this.content.update((current) => (current?.id === content.id ? null : content));
+  }
+
+  protected photoOf(company: string, person: CompanyPerson): string | undefined {
+    return companyPortrait(this.photos(), company, person);
+  }
+
+  protected isOpen(company: string): boolean {
+    return this.opened().has(company);
+  }
+
+  /** A press anywhere on the row, but for its links and for the end of a drag that selected text. */
+  protected toggle(company: string, event: MouseEvent): void {
+    const target = event.target as Element;
+    if (target.closest('a')) return;
+    if (!target.closest('button') && getSelection()?.toString()) return;
+    this.opened.update((opened) => {
+      const next = new Set(opened);
+      if (!next.delete(company)) next.add(company);
+      return next;
+    });
   }
 
   close(): void {

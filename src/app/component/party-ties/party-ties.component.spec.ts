@@ -16,12 +16,11 @@ describe('PartyTiesComponent', () => {
   it('prints each party with its roles, and under it the words of its own sources', () => {
     const el = render([
       {
-        id: 'other',
         party: 'Сияние',
         roles: ['основател', 'водач на листа'],
         sources: [{ name: 'Статия', media: 'Капитал', link: ['https://example.org/a'], quote: 'създаде движението' }],
       },
-      { id: 'gerb', party: 'ГЕРБ', roles: ['бивш член'], sources: [{ name: 'Друга', link: ['https://example.org/b'], quote: 'бил е член на ГЕРБ' }] },
+      { party: 'ГЕРБ', roles: ['бивш член'], sources: [{ name: 'Друга', link: ['https://example.org/b'], quote: 'бил е член на ГЕРБ' }] },
     ]);
     const ties = [...el.querySelectorAll('.pt-tie')];
     expect(ties.map((tie) => text(tie.querySelector('.pt-party')))).toEqual(['Сияние', 'ГЕРБ']);
@@ -33,7 +32,6 @@ describe('PartyTiesComponent', () => {
   it('heads the sources with no „Източник“ of their own, and keeps their order', () => {
     const el = render([
       {
-        id: 'bsp',
         party: 'БСП',
         roles: ['член'],
         sources: [

@@ -1,8 +1,8 @@
-import { toPersonRoster } from '../person-photo';
+import { indexPeople, toPersonRoster } from '../person-photo';
 import { humanDate } from '../utils';
 import { personOfBar } from './bar-person';
-import { CompaniesData, CompanyPost, WINDOW_FROM, companyTables } from './companies-data';
-import { CompanyParties, PartyTie, partyLegend } from './company-parties';
+import { CompaniesData, CompanyPost, WINDOW_FROM, companyPortrait, companyTables } from './companies-data';
+import { CompanyParties, PartyTie } from './company-parties';
 import { electionHtml, partiesHtml } from './series';
 import { NEUTRAL_COLOR, companiesChart, companiesLayout, companyStretches, councilPast, electionOf, voteKey, voteStrip } from './companies';
 import { CouncilMandate, CouncillorsData, GROUP_FOCUS_PREFIX } from './councillors';
@@ -98,7 +98,7 @@ describe('councilPast', () => {
 
 describe('companyStretches', () => {
   it('cuts a post older than the chart at its edge and leaves out one that ended before it', () => {
-    const [only, ...rest] = companyStretches(data([post('А А А', ['2009-05-01', '2013-01-01']), post('Б Б Б', ['2008-01-01', '2010-01-01'])]), council);
+    const [only, ...rest] = companyStretches(data([post('А А А', ['2005-05-01', '2013-01-01']), post('Б Б Б', ['2004-01-01', '2006-01-01'])]), council);
     expect(rest).toEqual([]);
     expect(only.from).toBe(Date.parse(WINDOW_FROM));
   });
@@ -121,6 +121,20 @@ describe('companyStretches', () => {
       council
     ).map((s) => s.lane);
     expect(lanes).toEqual([0, 1, 2, 1, 3]);
+  });
+
+  it('puts a second manager under the first', () => {
+    const lanes = companyStretches(
+      data([
+        post('А А А', ['2008-01-01', '2012-01-01'], { role: 'manager' }),
+        post('Б Б Б', ['2009-01-01', '2010-01-01'], { role: 'manager' }),
+        post('В В В', ['2010-01-01', '2011-01-01'], { role: 'manager' }),
+        post('Г Г Г', ['2012-01-01', null], { role: 'executive' }),
+        post('Д Д Д', ['2012-01-01', null]),
+      ]),
+      council
+    ).map((s) => s.lane);
+    expect(lanes).toEqual([0, 1, 1, 0, 1]);
   });
 });
 
@@ -238,14 +252,22 @@ describe('companyTables', () => {
       { gaps: [{ company: 'pazar', value: ['2024-07-11', '2999-01-01'], label: 'директорът още не е вписан' }], shortNames: { 'А Б Иванов': 'А Бе' } }
     );
     const [metro, pazar] = companyTables(d);
+    const petrov = { name: 'В Петров', fullName: 'В Г Петров' };
     expect(metro.now).toEqual([
-      { body: 'Изпълнителен директор', names: ['В Петров'] },
-      { body: 'Съвет на директорите', names: ['В Петров', 'А Бе'] },
+      { body: 'Изпълнителен директор', people: [petrov] },
+      { body: 'Съвет на директорите', people: [petrov, { name: 'А Бе', fullName: 'А Б Иванов' }] },
     ]);
     expect(pazar.now).toEqual([
-      { body: 'Изпълнителен директор', names: [], pending: 'още не е вписан' },
-      { body: 'Съвет на директорите', names: ['Ж Нов'] },
+      { body: 'Изпълнителен директор', people: [], pending: 'още не е вписан' },
+      { body: 'Съвет на директорите', people: [{ name: 'Ж Нов', fullName: 'Ж З Нов' }] },
     ]);
+  });
+
+  it('carries the names a councillor’s portrait is kept under', () => {
+    const [metro] = companyTables(
+      data([post('Зафир Петров Зарков', ['2024-07-11', null])], { councillors: { 'Зафир Петров Зарков': { as: 'Зафир П. Зарков' } } })
+    );
+    expect(metro.now[0].people).toEqual([{ name: 'Зафир Зарков', fullName: 'Зафир Петров Зарков', councillor: 'Зафир П. Зарков' }]);
   });
 
   it('carries a company’s logo, or the letters that stand for it where there is none', () => {
@@ -266,6 +288,29 @@ describe('companyTables', () => {
     const [row] = metro.rows;
     expect([row.from.endsWith('*'), row.to.endsWith('*')]).toEqual([true, true]);
     expect(row.decision).toBe('Съвета на директорите; в него – с Решение № 340 от 11.07.2024 г.');
+  });
+});
+
+describe('companyPortrait', () => {
+  const photos = indexPeople(
+    toPersonRoster([
+      { name: 'А Б Иванов', photo: 'full.jpg' },
+      { name: 'В Петров', photo: 'short.jpg' },
+    ])
+  );
+
+  it('finds a person by the three names', () => {
+    expect(companyPortrait(photos, 'metro', { name: 'А Иванов', fullName: 'А Б Иванов' })).toBe('full.jpg');
+  });
+
+  it('takes a short name for the same person only in „Топлофикация София“, whose people are of the timeline', () => {
+    const person = { name: 'В Петров', fullName: 'В Г Петров' };
+    expect(companyPortrait(photos, 'metro', person)).toBeUndefined();
+    expect(companyPortrait(photos, 'toplofikacia', person)).toBe('short.jpg');
+  });
+
+  it('finds a councillor by the names they have there', () => {
+    expect(companyPortrait(photos, 'metro', { name: 'А Иванов', fullName: 'А Бе Иванов', councillor: 'А Б Иванов' })).toBe('full.jpg');
   });
 });
 
@@ -334,70 +379,20 @@ describe('the rest of the mayor’s and the council’s term', () => {
 });
 
 describe('the parties of whoever ran a company', () => {
-  const gerb = { id: 'gerb', party: 'ГЕРБ', roles: ['член'], sources: [] };
-  const movement = { id: 'other', party: 'Движение „Сияние“', short: 'Сияние', roles: ['основател'], sources: [] };
+  const gerb = { party: 'ГЕРБ', roles: ['член'], sources: [] };
+  const movement = { party: 'Движение „Сияние“', short: 'Сияние', roles: ['основател'], sources: [] };
   const parties: CompanyParties = {
-    parties: [
-      { id: 'gerb', name: 'ГЕРБ', color: '#2563eb' },
-      { id: 'other', name: 'Други партии', color: '#64748b' },
-    ],
     people: { 'А А А': [movement, gerb], 'В В В': [gerb] },
   };
   const d = data([post('А А А', ['2013-01-01', '2016-01-01'], { role: 'executive' }), post('Б Б Б', ['2016-01-01', '2019-01-01'], { role: 'executive' })]);
   const series = (view = {}) => companiesChart(d, council, view).series[0];
-  const draw = (i: number, view = {}, from = WINDOW_FROM) => {
-    const api = { coord: ([t]: number[]) => [(t - Date.parse(from)) / 1e9, 0] };
-    return series(view).renderItem({ dataIndex: i, coordSys: { x: 0, y: 0, width: 5000, height: 5000 } }, api).children;
-  };
-  const marks = (children: any[]) => children.filter((c) => c.mark);
-
-  it('are on their card alone, in the colours of the key', () => {
+  it('are on their card alone', () => {
     const contents = (view = {}) =>
       series(view)
         .data.filter((item: any) => item.content)
-        .map((item: any) => item.content.parties?.map((tie: PartyTie) => [tie.party, tie.color]));
-    expect(contents({ parties })).toEqual([
-      [
-        ['Движение „Сияние“', '#64748b'],
-        ['ГЕРБ', '#2563eb'],
-      ],
-      undefined,
-    ]);
+        .map((item: any) => item.content.parties?.map((tie: PartyTie) => tie.party));
+    expect(contents({ parties })).toEqual([['Движение „Сияние“', 'ГЕРБ'], undefined]);
     expect(contents()).toEqual([undefined, undefined]);
-  });
-
-  it('mark the start of the bar, a part a party, and leave it its colour', () => {
-    const children = draw(0, { parties });
-    expect(children[0].style.fill).toBe(NEUTRAL_COLOR);
-    const [first, second] = marks(children);
-    expect([first.style.fill, second.style.fill]).toEqual(['#64748b', '#2563eb']);
-    expect(first.shape.x).toBe(children[0].shape.x);
-    expect(first.shape.y + first.shape.height).toBeCloseTo(second.shape.y);
-    expect(first.shape.height + second.shape.height).toBeCloseTo(children[0].shape.height);
-    expect(marks(draw(1, { parties }))).toEqual([]);
-    expect(marks(draw(0))).toEqual([]);
-  });
-
-  it('mark it where it comes into view, if it starts before', () => {
-    const [bar, ...rest] = draw(0, { parties }, '2014-06-01');
-    expect(bar.shape.x).toBe(0);
-    expect(marks(rest).map((c) => c.shape.x)).toEqual([0, 0]);
-  });
-
-  it('mark it past today’s line, while it is a sliver before it', () => {
-    const now = Date.now();
-    const iso = (days: number) => new Date(now + days * 86400e3).toISOString().slice(0, 10);
-    const chart = companiesChart(data([post('В В В', [iso(-20), null], { role: 'executive', term: iso(900) })]), council, { parties }).series[0];
-    /* 10 px a 100 days: the bar is 2 px wide. */
-    const api = { coord: ([t]: number[]) => [1000 + (t - now) / 864e6, 0] };
-    const drawn = (i: number) => chart.renderItem({ dataIndex: i, coordSys: { x: 0, y: 0, width: 5000, height: 5000 } }, api).children;
-    expect(marks(drawn(0))).toEqual([]);
-    expect(marks(drawn(1)).map((c) => c.shape.x > 1001)).toEqual([true]);
-  });
-
-  it('mark once a party told in two ties', () => {
-    const twice = { ...parties, people: { 'А А А': [gerb, { ...gerb, party: 'ГЕРБ–СДС' }] } };
-    expect(marks(draw(0, { parties: twice })).map((c) => c.style.fill)).toEqual(['#2563eb']);
   });
 
   it('stand after the name, where there is room', () => {
@@ -405,22 +400,9 @@ describe('the parties of whoever ran a company', () => {
     expect(series().data[0].name).toBe('А А');
   });
 
-  it('fade everyone else’s bars, once one is pressed in the key', () => {
-    const faded = (i: number, party: string | null) => draw(i, { parties, party })[0].style.opacity;
-    expect([faded(0, 'gerb'), faded(1, 'gerb')]).toEqual([undefined, 0.4]);
-    expect([faded(0, null), faded(1, null)]).toEqual([undefined, undefined]);
-  });
-
-  it('are counted in the key by person, of those on the chart alone', () => {
-    expect(partyLegend(parties, d.posts).map(({ id, people }) => [id, people])).toEqual([
-      ['gerb', 1],
-      ['other', 1],
-    ]);
-  });
-
   it('are told in the tooltip, with what the person was in each', () => {
-    const html = partiesHtml([{ ...movement, color: '#64748b' }, gerb]);
-    for (const text of ['Движение „Сияние“', 'основател', 'ГЕРБ', 'член', '#64748b']) expect(html).toContain(text);
+    const html = partiesHtml([movement, gerb]);
+    for (const text of ['Движение „Сияние“', 'основател', 'ГЕРБ', 'член']) expect(html).toContain(text);
     expect(partiesHtml(undefined)).toBe('');
   });
 });

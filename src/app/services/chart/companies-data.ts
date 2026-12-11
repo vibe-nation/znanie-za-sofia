@@ -1,12 +1,13 @@
 import type { Source } from '../../models';
 import type { Ballot } from '../council-vote';
+import { councillorPhoto, exactNameKey, type PersonIndex } from '../person-photo';
 import { humanDate } from '../utils';
 
 /* Apart from the chart (`companies.ts`): the page's resolver writes the tables
    into the HTML, and must not take ECharts into the first download. */
 
 /* public/data/companies.json: the companies the municipality owns whole and
-   who ran them since 2011. Who is whose is not said there beyond „this is the
+   who ran them since 2007. Who is whose is not said there beyond „this is the
    same person as that councillor“ (`councillors`): the party and its colour
    are councillors.json's, so a board member who never sat on the council has
    none — a party said to stand behind someone is not a party of theirs. */
@@ -93,7 +94,7 @@ export interface CompaniesData {
 }
 
 /** Where the chart and the tables start. */
-export const WINDOW_FROM = '2011-11-01';
+export const WINDOW_FROM = '2007-11-19';
 
 export const ROLE_NAMES: Record<CompanyRole, string> = {
   executive: 'Изпълнителен директор',
@@ -126,6 +127,25 @@ export function calledBy(data: CompaniesData, fullName: string): string {
   return data.shortNames?.[fullName] ?? (parts.length < 2 ? fullName : `${parts[0]} ${parts.at(-1)}`);
 }
 
+/** The portrait of a person of `company`. By the three names alone: the short
+    ones are shared with people of the timeline. The people of „Топлофикация
+    София“ are of the timeline, under the short ones; and a councillor, given by
+    their three names in councillors.json, is found as on the councillors' page. */
+export function companyPortrait(photos: PersonIndex, company: string, person: { name: string; fullName: string; councillor?: string }): string | undefined {
+  const { name, fullName, councillor } = person;
+  if (councillor) return councillorPhoto(photos, { name, fullName: councillor });
+  if (company === 'toplofikacia') return councillorPhoto(photos, { name, fullName });
+  return photos.get(exactNameKey(fullName))?.photo;
+}
+
+/** Someone who runs a company today: what they go by, and what their portrait is looked up by. */
+export interface CompanyPerson {
+  name: string;
+  fullName: string;
+  /** Their three names in councillors.json. */
+  councillor?: string;
+}
+
 /** A company in the list under the chart. */
 export interface CompanyTable {
   company: string;
@@ -135,7 +155,7 @@ export interface CompanyTable {
   mark: string;
   about?: { text: string; sources: { label: string; href: string }[] };
   /** Who runs it today, a body each; one whose people are not known says why in `pending`. */
-  now: { body: string; names: string[]; pending?: string }[];
+  now: { body: string; people: CompanyPerson[]; pending?: string }[];
   rows: { name: string; role: string; from: string; to: string; decision: string; link?: string }[];
 }
 
@@ -164,12 +184,13 @@ function bodiesNow(data: CompaniesData, company: string): CompanyTable['now'] {
   const gap = data.gaps?.find((g) => g.company === company && ms(g.value[0]) <= now && now < ms(g.value[1] ?? '9999-12-31'));
   const boardOf = ({ byBoard }: CompanyPost): CompanyRole | undefined => (byBoard === true ? 'member' : byBoard);
   return BODY_NAMES.flatMap(([role, body]) => {
-    const names = [...posts.filter((p) => p.role !== role && boardOf(p) === role), ...posts.filter((p) => p.role === role)].map((p) =>
-      calledBy(data, p.fullName)
-    );
-    if (names.length) return [{ body, names }];
+    const people = [...posts.filter((p) => p.role !== role && boardOf(p) === role), ...posts.filter((p) => p.role === role)].map(({ fullName }) => {
+      const councillor = data.councillors[fullName]?.as;
+      return { name: calledBy(data, fullName), fullName, ...(councillor ? { councillor } : {}) };
+    });
+    if (people.length) return [{ body, people }];
     /* „директорът още не е вписан“, beside the words „Изпълнителен директор“. */
-    return role === 'executive' && gap ? [{ body, names, pending: (gap.label ?? 'няма данни').replace(/^директорът /, '') }] : [];
+    return role === 'executive' && gap ? [{ body, people, pending: (gap.label ?? 'няма данни').replace(/^директорът /, '') }] : [];
   });
 }
 

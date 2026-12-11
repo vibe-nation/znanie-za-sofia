@@ -8,7 +8,7 @@ import type { PersonPhoto } from '../../services/person-photo';
 import type { MayorRole } from '../../services/chart/committees';
 import { COMPANIES_SERIES_ID, companiesChart, companiesLayout, voteKey } from '../../services/chart/companies';
 import type { CompaniesData } from '../../services/chart/companies-data';
-import { partyLegend, type CompanyParties } from '../../services/chart/company-parties';
+import type { CompanyParties } from '../../services/chart/company-parties';
 import type { GanttContent } from '../../services/chart/content';
 import type { CouncillorsData, ZoomWindow } from '../../services/chart/councillors';
 import { SIDE_PX } from '../../services/chart/councillors-layout';
@@ -48,8 +48,6 @@ export class CompaniesChartComponent {
   protected readonly narrow = signal(false);
   /** The companies whose people are named, by id. */
   readonly open = signal<ReadonlySet<string>>(new Set());
-  /** The party pressed in the key, by its id: its people's bars stay, the rest fade. */
-  readonly party = signal<string | null>(null);
   /** The row whose name is under the mouse. */
   protected readonly hoveredRow = signal<string | null>(null);
 
@@ -57,13 +55,6 @@ export class CompaniesChartComponent {
   protected readonly key = computed(() => {
     const data = this.data();
     return data ? voteKey(data) : [];
-  });
-
-  /** Whose people the marks at the bars' start are. */
-  protected readonly partyKey = computed(() => {
-    const data = this.data();
-    const parties = this.parties();
-    return data && parties ? partyLegend(parties, data.posts) : [];
   });
 
   protected readonly layout = computed(() => {
@@ -97,7 +88,6 @@ export class CompaniesChartComponent {
       open: this.open(),
       selected: this.selected(),
       parties: this.parties(),
-      party: this.party(),
     });
   });
 
@@ -140,11 +130,6 @@ export class CompaniesChartComponent {
       if (!next.delete(id)) next.add(id);
       return next;
     });
-  }
-
-  /** A second press shows everyone again. */
-  protected toggleParty(id: string): void {
-    this.party.update((party) => (party === id ? null : id));
   }
 
   protected toggleAll(): void {
