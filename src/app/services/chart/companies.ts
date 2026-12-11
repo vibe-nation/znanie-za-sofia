@@ -41,7 +41,6 @@ const THIN_PX = 9;
 const NAMED_PX = 20;
 const LANE_GAP_PX = 3;
 const ROW_PAD_PX = 9;
-const HEADING_PX = 36;
 const NAME_LINE_PX = 19;
 const GRID_TOP_PX = 26;
 const SLIDER_HEIGHT_PX = 22;
@@ -141,7 +140,7 @@ export interface CompaniesView {
 }
 
 export interface CompaniesRow {
-  kind: 'mayor' | 'majority' | 'heading' | 'company';
+  kind: 'mayor' | 'majority' | 'company';
   /** `Company.id`; of the other rows, their own. */
   id: string;
   label: string;
@@ -157,7 +156,7 @@ export interface CompaniesRow {
 const hasRow = (roles: CompaniesView['roles'], name: string) => !!roles?.some((r) => r.name === name);
 const laneHeight = (open: boolean) => (open ? NAMED_PX : THIN_PX);
 
-/** The chart's rows and its height: the mayors and the council's largest group, then the companies under their headings. */
+/** The chart's rows and its height: the mayors and the council's largest group, then the companies. */
 export function companiesLayout(data: CompaniesData, { narrow = false, roles = null, open }: CompaniesView = {}): { rows: CompaniesRow[]; height: number } {
   const lanes = new Map<string, number>();
   lanesOf(data.posts).forEach((lane, i) => {
@@ -167,20 +166,16 @@ export function companiesLayout(data: CompaniesData, { narrow = false, roles = n
   const list: Pick<CompaniesRow, 'kind' | 'id' | 'label' | 'lanes'>[] = [
     ...(data.mayorParties && hasRow(roles, MAYOR) ? [{ kind: 'mayor' as const, id: 'mayor', label: MAYOR, lanes: 0 }] : []),
     ...(hasRow(roles, MAJORITY) ? [{ kind: 'majority' as const, id: 'majority', label: 'Най-голяма група в съвета', lanes: 0 }] : []),
-    ...data.groups.flatMap((group) => [
-      { kind: 'heading' as const, id: `group|${group}`, label: group, lanes: 0 },
-      ...data.companies.filter((c) => c.group === group).map(({ id, label }) => ({ kind: 'company' as const, id, label, lanes: lanes.get(id) ?? 0 })),
-    ]),
+    ...data.companies.map(({ id, label }) => ({ kind: 'company' as const, id, label, lanes: lanes.get(id) ?? 0 })),
   ];
   const nameLine = narrow ? NAME_LINE_PX : 0;
   let top = GRID_TOP_PX;
   const rows = list.map(({ kind, id, label, lanes }) => {
     const nameLeft = narrow ? SIDE_PX / 2 : SIDE_PX;
-    const heading = kind === 'heading';
-    const barsTop = heading ? top : top + ROW_PAD_PX + nameLine;
+    const barsTop = top + ROW_PAD_PX + nameLine;
     const bars = HEAD_PX + lanes * (laneHeight(!!open?.has(id)) + LANE_GAP_PX);
-    const height = heading ? HEADING_PX : bars + 2 * ROW_PAD_PX + nameLine;
-    const nameMiddle = heading ? top + HEADING_PX - 14 : narrow ? top + ROW_PAD_PX + 4 : barsTop + HEAD_PX / 2;
+    const height = bars + 2 * ROW_PAD_PX + nameLine;
+    const nameMiddle = narrow ? top + ROW_PAD_PX + 4 : barsTop + HEAD_PX / 2;
     const row = { kind, id, label, lanes, top, height, barsTop, nameMiddle, nameLeft };
     top += height;
     return row;

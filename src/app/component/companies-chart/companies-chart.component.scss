@@ -2,13 +2,6 @@
   padding-top: 0.5rem;
 }
 
-/* What the companies under it do: over their names, in the same column. */
-.companies-heading {
-  font-size: 0.8125rem;
-  font-weight: 700;
-  color: var(--ink-3);
-}
-
 /* Reads as a caption to the chart, not as one more row of buttons. */
 .companies-key {
   display: flex;

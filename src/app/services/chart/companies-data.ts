@@ -20,8 +20,6 @@ export interface Company {
   id: string;
   /** The short name at the left of its row. */
   label: string;
-  /** The heading it stands under, one of `CompaniesData.groups`. */
-  group: string;
   /** Its logo, from the site's root. */
   logo?: string;
   /** What it does and answers for, in a sentence or two, and what bears that out. */
@@ -77,7 +75,6 @@ export interface CompanyVote {
 }
 
 export interface CompaniesData {
-  groups: string[];
   companies: Company[];
   posts: CompanyPost[];
   /** Stretches in which nobody is on record as running a company; `label` is what the chart prints there. */
@@ -133,7 +130,6 @@ export function calledBy(data: CompaniesData, fullName: string): string {
 export interface CompanyTable {
   company: string;
   name: string;
-  group: string;
   logo?: string;
   /** What stands in a missing logo's place. */
   mark: string;
@@ -180,33 +176,26 @@ function bodiesNow(data: CompaniesData, company: string): CompanyTable['now'] {
 /** Every company's people in words, the latest first: what the build writes into the page. */
 export function companyTables(data: CompaniesData): CompanyTable[] {
   const start = ms(WINDOW_FROM);
-  return data.groups.flatMap((group) =>
-    data.companies
-      .filter((c) => c.group === group)
-      .map((company) => ({
-        company: company.id,
-        name: company.names.at(-1)?.name ?? company.label,
-        group,
-        ...(company.logo ? { logo: company.logo } : {}),
-        mark: markOf(company.label),
-        ...(company.about
-          ? { about: { text: company.about.text, sources: company.about.sources.map(({ name, link }) => ({ label: name, href: link[0] })) } }
-          : {}),
-        now: bodiesNow(data, company.id),
-        rows: data.posts
-          .filter((post) => post.company === company.id && ms(post.value[1]) > start)
-          .sort((a, b) => b.value[0].localeCompare(a.value[0]) || Number(RUNS.has(b.role)) - Number(RUNS.has(a.role)))
-          .map((post) => {
-            const decision = post.elected ? data.decisions[post.elected] : undefined;
-            return {
-              name: post.fullName,
-              role: ROLE_NAMES[post.role],
-              from: post.before ? `преди ${civilDate(WINDOW_FROM)}` : civilDate(post.value[0]) + (post.registered?.includes('from') ? '*' : ''),
-              to: post.value[1] === null ? 'днес' : civilDate(post.value[1]) + (post.registered?.includes('to') ? '*' : ''),
-              decision: electedBy(post, decision),
-              ...(decision?.link ? { link: decision.link } : {}),
-            };
-          }),
-      }))
-  );
+  return data.companies.map((company) => ({
+    company: company.id,
+    name: company.names.at(-1)?.name ?? company.label,
+    ...(company.logo ? { logo: company.logo } : {}),
+    mark: markOf(company.label),
+    ...(company.about ? { about: { text: company.about.text, sources: company.about.sources.map(({ name, link }) => ({ label: name, href: link[0] })) } } : {}),
+    now: bodiesNow(data, company.id),
+    rows: data.posts
+      .filter((post) => post.company === company.id && ms(post.value[1]) > start)
+      .sort((a, b) => b.value[0].localeCompare(a.value[0]) || Number(RUNS.has(b.role)) - Number(RUNS.has(a.role)))
+      .map((post) => {
+        const decision = post.elected ? data.decisions[post.elected] : undefined;
+        return {
+          name: post.fullName,
+          role: ROLE_NAMES[post.role],
+          from: post.before ? `преди ${civilDate(WINDOW_FROM)}` : civilDate(post.value[0]) + (post.registered?.includes('from') ? '*' : ''),
+          to: post.value[1] === null ? 'днес' : civilDate(post.value[1]) + (post.registered?.includes('to') ? '*' : ''),
+          decision: electedBy(post, decision),
+          ...(decision?.link ? { link: decision.link } : {}),
+        };
+      }),
+  }));
 }

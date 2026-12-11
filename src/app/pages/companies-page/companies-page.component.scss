@@ -14,13 +14,6 @@
   container-type: inline-size;
 }
 
-/* The headings of the chart, again. */
-.companies-group {
-  margin: 1.75rem 0 0.35rem;
-  font-size: 1.05rem;
-  font-weight: 700;
-}
-
 /* A company: what it is at the left, who runs it at the right, one under the
    other where there is no room for both. */
 .companies-row {
@@ -235,7 +228,7 @@
 }
 
 .companies-note {
-  margin: 0 0 0.5rem;
+  margin: 0 0 1rem;
   font-size: 0.9rem;
   color: var(--pg-ink-2);
 }

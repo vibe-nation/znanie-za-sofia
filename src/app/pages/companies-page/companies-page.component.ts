@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { provideEchartsCore } from 'ngx-echarts';
 import * as echarts from 'echarts/core';
@@ -56,93 +56,90 @@ const DESCRIPTION =
         <section class="companies-list" aria-labelledby="companies-tables-title">
           <h2 class="pg-h2" id="companies-tables-title">Ръководствата по дружества</h2>
           <p class="companies-note">Датите са на решенията на Столичния общински съвет; със звезда – на вписването в Търговския регистър.</p>
-          @for (group of groups(); track group.name) {
-            <h3 class="companies-group">{{ group.name }}</h3>
-            @for (table of group.tables; track table.company) {
-              <section class="companies-row">
-                <div class="companies-logo">
-                  @if (table.logo) {
-                    <img [src]="table.logo" alt="" loading="lazy" />
-                  } @else {
-                    <span class="companies-mark" aria-hidden="true">{{ table.mark }}</span>
-                  }
-                </div>
-                <div class="companies-what">
-                  <h4 class="companies-name">{{ table.name }}</h4>
-                  @if (table.about; as about) {
-                    <p class="companies-about">
-                      {{ about.text }}&nbsp;<span class="companies-refs">
-                        @for (source of about.sources; track source.href) {
-                          <a
-                            class="companies-ref"
-                            [href]="source.href"
-                            target="_blank"
-                            rel="noopener"
-                            [title]="source.label"
-                            [attr.aria-label]="'Източник ' + ($index + 1) + ': ' + source.label"
-                            >{{ $index + 1 }}</a
-                          >
-                        }
-                      </span>
-                    </p>
-                  }
-                </div>
-                <div class="companies-who">
-                  @if (table.now.length) {
-                    <dl class="companies-now">
-                      @for (body of table.now; track body.body) {
-                        <dt>{{ body.body }}</dt>
-                        <dd [class.is-first]="$first && !body.pending" [class.is-pending]="body.pending">
-                          @if (body.pending) {
-                            {{ body.pending }}
-                          } @else {
-                            @for (name of body.names; track $index) {
-                              <span class="companies-person">{{ name }}{{ $last ? '' : ', ' }}</span
-                              ><wbr />
-                            }
-                          }
-                        </dd>
+          @for (table of tables(); track table.company) {
+            <section class="companies-row">
+              <div class="companies-logo">
+                @if (table.logo) {
+                  <img [src]="table.logo" alt="" loading="lazy" />
+                } @else {
+                  <span class="companies-mark" aria-hidden="true">{{ table.mark }}</span>
+                }
+              </div>
+              <div class="companies-what">
+                <h3 class="companies-name">{{ table.name }}</h3>
+                @if (table.about; as about) {
+                  <p class="companies-about">
+                    {{ about.text }}&nbsp;<span class="companies-refs">
+                      @for (source of about.sources; track source.href) {
+                        <a
+                          class="companies-ref"
+                          [href]="source.href"
+                          target="_blank"
+                          rel="noopener"
+                          [title]="source.label"
+                          [attr.aria-label]="'Източник ' + ($index + 1) + ': ' + source.label"
+                          >{{ $index + 1 }}</a
+                        >
                       }
-                    </dl>
-                  }
-                  <details class="companies-table">
-                    <summary>
-                      Всички от 2011 г. насам <span class="pg-count">{{ table.rows.length }}</span>
-                    </summary>
-                    <div class="companies-scroll">
-                      <table>
-                        <thead>
-                          <tr>
-                            <th scope="col">Име</th>
-                            <th scope="col">Длъжност</th>
-                            <th scope="col">От</th>
-                            <th scope="col">До</th>
-                            <th scope="col">Избран от / с</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          @for (row of table.rows; track $index) {
-                            <tr>
-                              <td>{{ row.name }}</td>
-                              <td>{{ row.role }}</td>
-                              <td>{{ row.from }}</td>
-                              <td>{{ row.to }}</td>
-                              <td>
-                                @if (row.link) {
-                                  <a [href]="row.link" target="_blank" rel="noopener">{{ row.decision }}</a>
-                                } @else {
-                                  {{ row.decision || '–' }}
-                                }
-                              </td>
-                            </tr>
+                    </span>
+                  </p>
+                }
+              </div>
+              <div class="companies-who">
+                @if (table.now.length) {
+                  <dl class="companies-now">
+                    @for (body of table.now; track body.body) {
+                      <dt>{{ body.body }}</dt>
+                      <dd [class.is-first]="$first && !body.pending" [class.is-pending]="body.pending">
+                        @if (body.pending) {
+                          {{ body.pending }}
+                        } @else {
+                          @for (name of body.names; track $index) {
+                            <span class="companies-person">{{ name }}{{ $last ? '' : ', ' }}</span
+                            ><wbr />
                           }
-                        </tbody>
-                      </table>
-                    </div>
-                  </details>
-                </div>
-              </section>
-            }
+                        }
+                      </dd>
+                    }
+                  </dl>
+                }
+                <details class="companies-table">
+                  <summary>
+                    Всички от 2011 г. насам <span class="pg-count">{{ table.rows.length }}</span>
+                  </summary>
+                  <div class="companies-scroll">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th scope="col">Име</th>
+                          <th scope="col">Длъжност</th>
+                          <th scope="col">От</th>
+                          <th scope="col">До</th>
+                          <th scope="col">Избран от / с</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (row of table.rows; track $index) {
+                          <tr>
+                            <td>{{ row.name }}</td>
+                            <td>{{ row.role }}</td>
+                            <td>{{ row.from }}</td>
+                            <td>{{ row.to }}</td>
+                            <td>
+                              @if (row.link) {
+                                <a [href]="row.link" target="_blank" rel="noopener">{{ row.decision }}</a>
+                              } @else {
+                                {{ row.decision || '–' }}
+                              }
+                            </td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                </details>
+              </div>
+            </section>
           }
         </section>
       }
@@ -163,13 +160,6 @@ export class CompaniesPageComponent {
 
   /** From the route's resolver. */
   readonly tables = input<CompanyTable[]>([]);
-
-  /** The same, under the headings the chart has; the rows come in that order. */
-  protected readonly groups = computed(() => {
-    const groups = new Map<string, CompanyTable[]>();
-    for (const table of this.tables()) groups.set(table.group, [...(groups.get(table.group) ?? []), table]);
-    return [...groups].map(([name, tables]) => ({ name, tables }));
-  });
 
   private readonly dataService = inject(DataService);
 

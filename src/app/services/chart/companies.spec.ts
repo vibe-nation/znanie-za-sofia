@@ -44,10 +44,9 @@ const post = (fullName: string, value: [string, string | null], more: Partial<Co
 });
 
 const data = (posts: CompanyPost[], more: Partial<CompaniesData> = {}): CompaniesData => ({
-  groups: ['Транспорт', 'Пазари'],
   companies: [
-    { id: 'pazar', label: 'Пазари Юг', group: 'Пазари', names: [{ name: '„Пазари Юг“ ЕАД', from: '2008-01-01', to: null }] },
-    { id: 'metro', label: 'Метрополитен', group: 'Транспорт', names: [{ name: '„Метрополитен“ ЕАД', from: '2008-01-01', to: null }] },
+    { id: 'metro', label: 'Метрополитен', names: [{ name: '„Метрополитен“ ЕАД', from: '2008-01-01', to: null }] },
+    { id: 'pazar', label: 'Пазари Юг', names: [{ name: '„Пазари Юг“ ЕАД', from: '2008-01-01', to: null }] },
   ],
   posts,
   decisions: {
@@ -127,8 +126,8 @@ describe('companyStretches', () => {
 describe('companiesLayout', () => {
   const d = data([post('А А А', ['2012-01-01', null], { role: 'executive' }), post('Б Б Б', ['2012-01-01', null]), post('В В В', ['2012-01-01', null])]);
 
-  it('stands the companies under their headings, in the file’s order of groups', () => {
-    expect(companiesLayout(d).rows.map((r) => r.label)).toEqual(['Транспорт', 'Метрополитен', 'Пазари', 'Пазари Юг']);
+  it('stands the companies in the file’s order', () => {
+    expect(companiesLayout(d).rows.map((r) => r.label)).toEqual(['Метрополитен', 'Пазари Юг']);
   });
 
   it('makes room for the names of an open company', () => {
@@ -221,7 +220,7 @@ describe('companyTables', () => {
 
   it('says what each company does, with the sources, where that is known', () => {
     const d = data([]);
-    d.companies[1].about = { text: 'Експлоатира метрото.', sources: [{ name: 'Търговски регистър', link: ['https://example.org/tr'] }] };
+    d.companies[0].about = { text: 'Експлоатира метрото.', sources: [{ name: 'Търговски регистър', link: ['https://example.org/tr'] }] };
     const [metro, pazar] = companyTables(d);
     expect(metro.about).toEqual({ text: 'Експлоатира метрото.', sources: [{ label: 'Търговски регистър', href: 'https://example.org/tr' }] });
     expect(pazar.about).toBeUndefined();
@@ -250,8 +249,8 @@ describe('companyTables', () => {
 
   it('carries a company’s logo, or the letters that stand for it where there is none', () => {
     const d = data([]);
-    d.companies[1].logo = 'assets/companies/metro.png';
-    d.companies.push({ id: 'vik', label: 'ВиК – София', group: 'Пазари', names: [] });
+    d.companies[0].logo = 'assets/companies/metro.png';
+    d.companies.push({ id: 'vik', label: 'ВиК – София', names: [] });
     expect(companyTables(d).map((t) => [t.company, t.logo, t.mark])).toEqual([
       ['metro', 'assets/companies/metro.png', 'М'],
       ['pazar', undefined, 'ПЮ'],
@@ -305,7 +304,7 @@ describe('companiesChart', () => {
       ],
       {}
     );
-    heat.companies.push({ id: 'toplofikacia', label: 'Топлофикация София', group: 'Транспорт', names: [] });
+    heat.companies.push({ id: 'toplofikacia', label: 'Топлофикация София', names: [] });
     const photos = companiesChart(heat, council, { people })
       .series[0].data.filter((i: any) => i.content)
       .map((i: any) => [i.content.id.split('|')[1], i.content.title, i.content.photo]);

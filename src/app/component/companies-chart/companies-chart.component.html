@@ -44,9 +44,8 @@
         } @else {
           <span
             class="committees-name"
-            [class.companies-heading]="row.kind === 'heading'"
             [class.is-narrow]="narrow()"
-            [class.is-dim]="row.kind !== 'heading' && hoveredRow() !== null && hoveredRow() !== row.id"
+            [class.is-dim]="hoveredRow() !== null && hoveredRow() !== row.id"
             [style.top.px]="row.nameMiddle"
             [style.left.px]="row.nameLeft"
             >{{ row.label }}</span
