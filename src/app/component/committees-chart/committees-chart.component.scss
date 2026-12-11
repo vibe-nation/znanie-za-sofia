@@ -57,10 +57,16 @@
   box-shadow: var(--shadow-sm);
   transition:
     border-color 0.15s ease,
-    box-shadow 0.15s ease;
+    box-shadow 0.15s ease,
+    opacity 0.15s ease;
 
   &:hover {
     border-color: var(--ink-5);
+  }
+
+  /* Chaired by another group than the one pressed in the legend. */
+  &.is-dim {
+    opacity: 0.4;
   }
 
   /* The one lit in the chart: the ink rim of the timeline's chosen statement. */

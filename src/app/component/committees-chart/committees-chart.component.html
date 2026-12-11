@@ -8,7 +8,7 @@
            last word. On a phone the cards stand in one row, drawn sideways. -->
       <ul class="committees-cards" [class.is-narrow]="narrow()" aria-label="Какво прави всяка комисия">
         @for (card of cards(); track card.id) {
-          <li class="committees-card" [class.is-picked]="pickedCard() === card.id">
+          <li class="committees-card" [class.is-picked]="pickedCard() === card.id" [class.is-dim]="isCardDim(card.chair)">
             <!-- Laid over the card, so the sources stay links of their own, above it. -->
             <button
               type="button"
@@ -50,8 +50,9 @@
       </p>
 
       <!-- The groups that held a post, each with its chairs and vice-chairs:
-           a press lights one group's bars and fades the rest, a second press,
-           or a click outside the chart, shows them all again. -->
+           a press lights one group's bars and the cards of the committees it
+           chairs today and fades the rest, a second press, or a click outside
+           the chart, shows them all again. -->
       <ul class="committees-legend" aria-label="Групи в съвета – председатели и зам.-председатели">
         @for (chip of chips(); track chip.id) {
           <li>

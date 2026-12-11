@@ -18,7 +18,7 @@ import {
   committeesChart,
   committeesLayout,
   currentChairs,
-  orderByParty,
+  withPartyOrder,
 } from '../../services/chart/committees';
 import type { GanttContent } from '../../services/chart/content';
 import type { CouncillorsData, ZoomWindow } from '../../services/chart/councillors';
@@ -57,9 +57,15 @@ export class CommitteesChartComponent {
   protected readonly SIDE_PX = SIDE_PX;
 
   private readonly dataService = inject(DataService);
-  private readonly data = toSignal(this.dataService.getData<CommitteesData>('committees.json').pipe(catchError(() => of(null))), { initialValue: null });
+  private readonly file = toSignal(this.dataService.getData<CommitteesData>('committees.json').pipe(catchError(() => of(null))), { initialValue: null });
   private readonly council = toSignal(this.dataService.getData<CouncillorsData>('councillors.json').pipe(catchError(() => of(null))), {
     initialValue: null,
+  });
+  /** The file, its committees by the party of who chairs each today: the order of the cards and of the chart's rows. */
+  private readonly data = computed(() => {
+    const file = this.file();
+    const council = this.council();
+    return file && council ? withPartyOrder(file, council) : file;
   });
   /** The timeline's offices, for the mayors' row; without them the chart has none. */
   private readonly roles = toSignal(this.dataService.getData<MayorRole[]>('roles.json').pipe(catchError(() => of(null))), { initialValue: null });
@@ -74,7 +80,7 @@ export class CommitteesChartComponent {
     return data && council ? committeeChips(data, council) : [];
   });
 
-  /** The cards over the chart: what each committee does and who chairs it today, by the chair's party. */
+  /** The cards over the chart: what each committee does and who chairs it today. */
   protected readonly cards = computed(() => {
     const data = this.data();
     const council = this.council();
@@ -84,7 +90,7 @@ export class CommitteesChartComponent {
     const cards = data.committees.flatMap(({ id, label, about }) =>
       about ? [{ id, label, text: about.text, refs: sourceRefs(about.sources), chair: chairs.get(id) }] : []
     );
-    return orderByParty(cards).map((card) => ({ ...card, photo: card.chair && councillorPhoto(photos, card.chair) }));
+    return cards.map((card) => ({ ...card, photo: card.chair && councillorPhoto(photos, card.chair) }));
   });
 
   /** The committees whose members are shown, by id. */
@@ -205,6 +211,13 @@ export class CommitteesChartComponent {
       return next;
     });
     this.pickedCard.set(was === id ? null : id);
+  }
+
+  /** A card fades while a group is pressed that does not chair its committee
+      today: an independent is of the independents, as in the chart, and not of
+      the list they were elected on. */
+  protected isCardDim(chair: CurrentChair | undefined): boolean {
+    return this.focus() !== null && chair?.bodies[0].id !== this.focus();
   }
 
   /** The row's name fades while another's is under the mouse, or another's card is pressed. */

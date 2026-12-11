@@ -10,6 +10,7 @@ import {
   currentChairs,
   mayorStretches,
   orderByParty,
+  withPartyOrder,
   memberStretches,
   committeesChart,
   committeesLayout,
@@ -390,6 +391,22 @@ describe('orderByParty', () => {
   it('puts a party the order does not name after those it does, its cards together', () => {
     const cards = [card('a', 'x'), card('b', 'y'), card('c', 'x'), card('d', 'ppdb')];
     expect(orderByParty(cards).map((c) => c.id)).toEqual(['d', 'a', 'c', 'b']);
+  });
+});
+
+describe('withPartyOrder', () => {
+  const chairOfArch = [post('Димитър Бойков Вучев', 'chair', ['2024-02-08', null], { committee: 'arch' })];
+
+  it('puts the rows of the chart by the party of who chairs each today', () => {
+    const ordered = withPartyOrder(data(chairOfArch), council);
+    expect(committeesLayout(ordered, council).rows.map((r) => r.id)).toEqual(['arch', 'fin']);
+    expect(postStretches(ordered, council).map((s) => [s.post.committee, s.row])).toEqual([['arch', 0]]);
+  });
+
+  it('leaves the file’s own order alone', () => {
+    const file = data(chairOfArch);
+    withPartyOrder(file, council);
+    expect(file.committees.map((c) => c.id)).toEqual(['fin', 'arch']);
   });
 });
 

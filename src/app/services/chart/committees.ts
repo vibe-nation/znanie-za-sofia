@@ -312,7 +312,7 @@ export function currentChairs(data: CommitteesData, council: CouncillorsData): M
   return chairs;
 }
 
-/* The order of the parties in the cards over the chart, set by hand. */
+/* The order of the parties in the cards and in the rows of the chart, set by hand. */
 const PARTY_ORDER = ['gerb', 'bsp', 'itn', INDEPENDENT_FOCUS, 'ppdb'];
 
 /**
@@ -325,6 +325,14 @@ export function orderByParty<T extends { chair?: CurrentChair }>(cards: readonly
   const others = [...new Set(cards.map(partyOf))].filter((id) => id !== undefined && !PARTY_ORDER.includes(id));
   const order = [...PARTY_ORDER, ...others, undefined];
   return [...cards].sort((a, b) => order.indexOf(partyOf(a)) - order.indexOf(partyOf(b)));
+}
+
+/** The file with its committees in the order of `orderByParty`, which the cards
+    and the rows of the chart then share. */
+export function withPartyOrder(data: CommitteesData, council: CouncillorsData): CommitteesData {
+  const chairs = currentChairs(data, council);
+  const ordered = orderByParty(data.committees.map((committee) => ({ committee, chair: chairs.get(committee.id) })));
+  return { ...data, committees: ordered.map(({ committee }) => committee) };
 }
 
 /** The members' posts, of those who neither chair nor are vice-chairs. */
