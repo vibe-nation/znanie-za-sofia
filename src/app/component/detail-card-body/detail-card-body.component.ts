@@ -10,6 +10,7 @@ import { PersonPill, eventPills } from '../../services/person-pill';
 import { SourceRow, toSourceRow } from '../../services/source-row';
 import { SourceEntriesComponent } from '../source-entries/source-entries.component';
 import { durationParts, fullDuration, sumDurations } from '../../services/utils';
+import { PartyTiesComponent } from '../party-ties/party-ties.component';
 import { PersonPillComponent } from '../person-pill/person-pill.component';
 import { TipDirective } from '../../directives/tip.directive';
 import { eventSlug } from '../../services/slugs';
@@ -25,7 +26,7 @@ interface TenureRow extends RelatedTenureRow {
 
 @Component({
   selector: 'app-detail-card-body',
-  imports: [RouterLink, LucideDynamicIcon, HumanDatePipe, HumanDateDiff, PersonPillComponent, TipDirective, SourceEntriesComponent],
+  imports: [RouterLink, LucideDynamicIcon, HumanDatePipe, HumanDateDiff, PartyTiesComponent, PersonPillComponent, TipDirective, SourceEntriesComponent],
   templateUrl: './detail-card-body.component.html',
   styleUrl: './detail-card-body.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

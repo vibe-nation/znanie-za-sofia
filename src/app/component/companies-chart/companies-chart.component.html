@@ -8,6 +8,24 @@
           <span class="companies-key-group"><span class="committees-swatch" [style.background]="group.color" aria-hidden="true"></span>{{ group.name }}</span>
         }
       </p>
+      @if (partyKey().length) {
+        <!-- The marks at the bars' start: a press fades everyone else's bars. -->
+        <div class="companies-key companies-parties" role="group" aria-label="Хора с партийни връзки">
+          <span class="companies-key-title">Чертичката отляво – хора с партийни връзки:</span>
+          @for (chip of partyKey(); track chip.id) {
+            <button
+              type="button"
+              class="committees-chip"
+              [class.is-dim]="party() !== null && party() !== chip.id"
+              [attr.aria-pressed]="party() === chip.id"
+              (click)="toggleParty(chip.id)">
+              <span class="companies-mark" [style.background]="chip.color" aria-hidden="true"></span>
+              <span>{{ chip.name }}</span>
+              <span class="committees-count"><b>{{ chip.people }}</b></span>
+            </button>
+          }
+        </div>
+      }
       <button type="button" class="committees-all" [attr.aria-pressed]="allOpen()" (click)="toggleAll()">
         {{ allOpen() ? 'Скрий имената' : 'Покажи всички имена' }}
       </button>

@@ -3,6 +3,7 @@ import type { SeatGroup } from '../council-seats';
 import type { VoteSide } from '../council-vote';
 import type { PartyLogo } from '../party-logos';
 import type { PersonPill } from '../person-pill';
+import type { PartyTie } from './company-parties';
 import type { EventLineStyle } from './event-styles';
 
 /* The contract between the three places that touch a gantt bar: the builder
@@ -134,6 +135,8 @@ export interface DetailContent {
   /** Short figures the card lists under the dates, label and value: a
       councillor's years and councils (`councillorFacts`). */
   facts?: { label: string; value: string }[];
+  /** The parties of someone who ran a municipal company (`company-parties.json`). */
+  parties?: PartyTie[];
   /** Who put the person on the post — the management of a municipal company
       (`services/chart/companies.ts`), or of a council committee
       (`services/chart/committees.ts`). */

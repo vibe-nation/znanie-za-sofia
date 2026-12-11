@@ -184,6 +184,10 @@
       <p class="dcb-comment">{{ content().comment }}</p>
     }
 
+    @if (content().parties; as ties) {
+      <app-party-ties [ties]="ties" />
+    }
+
     @let election = content().election;
     @if (election && (election.decision || election.notes.length)) {
       <!-- A post in a municipal company or a council committee: the council's decision behind it and,

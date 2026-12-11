@@ -19,3 +19,21 @@
   gap: 0.3rem;
   white-space: nowrap;
 }
+
+/* Its chips bring their own padding, which keeps them apart. */
+.companies-parties {
+  align-items: center;
+  gap: 0 0.15rem;
+
+  .companies-key-title {
+    margin-right: 0.35rem;
+  }
+}
+
+/* As at the start of a bar. */
+.companies-mark {
+  flex: 0 0 auto;
+  width: 5px;
+  height: 0.875rem;
+  border-radius: 2px;
+}

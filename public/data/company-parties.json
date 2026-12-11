@@ -1,0 +1,160 @@
+{
+  "description": "Партийните връзки на хора от ръководствата на общинските дружества: само там, където източник ги свързва с партията.",
+  "parties": [
+    {
+      "id": "gerb",
+      "name": "ГЕРБ",
+      "color": "#2563eb"
+    },
+    {
+      "id": "bsp",
+      "name": "БСП",
+      "color": "#dc2626"
+    },
+    {
+      "id": "other",
+      "name": "Други партии",
+      "color": "#64748b"
+    }
+  ],
+  "people": {
+    "Тодор Иванов Модев": [
+      {
+        "id": "bsp",
+        "party": "БСП",
+        "roles": ["общински съветник, 1995–2003 г."],
+        "sources": [
+          {
+            "name": "Транспортното министерство вкарва Тодор Модев в директорския борд на метрото",
+            "media": "Mediapool",
+            "date": "2014-05-28",
+            "link": [
+              "https://web.archive.org/web/20261211150901/https://www.mediapool.bg/biznes/transportnoto-ministerstvo-vkarva-todor-modev-v-direktorskiya-bord-na-metroto/",
+              "https://www.mediapool.bg/biznes/transportnoto-ministerstvo-vkarva-todor-modev-v-direktorskiya-bord-na-metroto/"
+            ],
+            "quote": "Дългогодишният кмет на Коларовски район в София преди 10 ноември 1989 г. и неизменен общински съветник от БСП след промените Тодор Модев отново се връща в директорския борд на общинската фирма \"Метрополитен\"."
+          }
+        ]
+      }
+    ],
+    "Зафир Кирилов Зарков": [
+      {
+        "id": "gerb",
+        "party": "ГЕРБ",
+        "roles": ["общински съветник, 2011–2023 г."],
+        "sources": [
+          {
+            "name": "Партийни назначения ще оглавят софийските дружества",
+            "media": "Капитал",
+            "date": "2026-11-16",
+            "link": ["https://www.capital.bg/politika_i_ikonomika/ikonomika/2026/11/16/4980283_partiini_naznacheniia_shte_oglaviat_sofiiskite/"],
+            "quote": "Зафир Зарков е ярко лице в ГЕРБ - между 2011 г. и 2023 г. е бил общински съветник"
+          }
+        ]
+      }
+    ],
+    "Христиан Иванов Петров": [
+      {
+        "id": "gerb",
+        "party": "ГЕРБ",
+        "roles": ["общински съветник, 2019–2023 г."],
+        "sources": [
+          {
+            "name": "Рокадите в общинската икономика на София започват от ЦГМ",
+            "media": "Сега",
+            "date": "2019-12-02",
+            "link": ["https://www.segabg.com/category-bulgaria/rokadite-obshtinskata-ikonomika-na-sofiya-zapochvat-cgm"],
+            "quote": "Досегашният изпълнителен директор на Центъра за градска мобилност Христиан Петров, който през октомври стана общински съветник от ГЕРБ"
+          }
+        ]
+      }
+    ],
+    "Михаела Атанасова Иванова": [
+      {
+        "id": "gerb",
+        "party": "ГЕРБ",
+        "roles": ["общинска съветничка, 2015–2019 г."],
+        "sources": [
+          {
+            "name": "Кой отговаря за „Топлофикация“",
+            "media": "Mediapool",
+            "date": "2026-12-03",
+            "link": [
+              "https://web.archive.org/web/20261209075910/https://www.mediapool.bg/bulgaria/koi-otgovarya-za-toplofikatsiya/",
+              "https://www.mediapool.bg/bulgaria/koi-otgovarya-za-toplofikatsiya/"
+            ],
+            "quote": "Михаела Иванова беше общински съветник от ГЕРБ в периода 2015 – 2019 г."
+          }
+        ]
+      }
+    ],
+    "Радослав Йончев Влахов": [
+      {
+        "id": "gerb",
+        "party": "ГЕРБ",
+        "roles": ["общински съветник, 2019–2023 г."],
+        "sources": [
+          {
+            "name": "Новата власт побърза да смени ръководството на Държавната консолидационна компания",
+            "media": "Econ.bg",
+            "link": ["https://econ.bg/Новата-власт-побърза-да-смени-ръководството-на-Държавната-консолидационна-компания_l.a_i.811195_at.1.1.html"],
+            "quote": "За Радослав Влахов се знае, че е бил общински съветник в София от ГЕРБ в периода между 2019 и 2023 г., а също и в ръководството на общинското дружество \"Пазари изток\"."
+          }
+        ]
+      }
+    ],
+    "Атанас Иванов Медникаров": [
+      {
+        "id": "other",
+        "party": "Съюз на свободните демократи (ССД)",
+        "short": "ССД",
+        "roles": ["общински съветник, избран от листата на партията през 2003 г."],
+        "sources": [
+          {
+            "name": "Секретарка на Цветанов става шеф на общински пазар в София",
+            "media": "Mediapool",
+            "date": "2012-05-29",
+            "link": [
+              "https://web.archive.org/web/20261211151325/https://www.mediapool.bg/biznes/sekretarka-na-tsvetanov-stava-shef-na-obshtinski-pazar-v-sofiya/",
+              "https://www.mediapool.bg/biznes/sekretarka-na-tsvetanov-stava-shef-na-obshtinski-pazar-v-sofiya/"
+            ],
+            "quote": "Той стана общински съветник с листата на ССД, но след това се отцепи в групата “Демократи за София” на Пламен Илиев"
+          }
+        ]
+      },
+      {
+        "id": "other",
+        "party": "Демократи за София",
+        "roles": ["в групата в Столичния общински съвет"],
+        "sources": [
+          {
+            "name": "Секретарка на Цветанов става шеф на общински пазар в София",
+            "media": "Mediapool",
+            "date": "2012-05-29",
+            "link": [
+              "https://web.archive.org/web/20261211151325/https://www.mediapool.bg/biznes/sekretarka-na-tsvetanov-stava-shef-na-obshtinski-pazar-v-sofiya/",
+              "https://www.mediapool.bg/biznes/sekretarka-na-tsvetanov-stava-shef-na-obshtinski-pazar-v-sofiya/"
+            ],
+            "quote": "след това се отцепи в групата “Демократи за София” на Пламен Илиев"
+          }
+        ]
+      }
+    ],
+    "Росен Малинов Малинов": [
+      {
+        "id": "bsp",
+        "party": "БСП",
+        "roles": ["общински съветник в четири мандата, от 1999 г."],
+        "sources": [
+          {
+            "name": "Росен Малинов зае мястото на Стефан Данаилов в парламента",
+            "media": "Факти",
+            "date": "2019-12-03",
+            "link": ["https://fakti.bg/bulgaria/428861-rosen-malinov-zae-mastoto-na-stefan-danailov-v-parlamenta"],
+            "quote": "Новият депутат беше областен управител на София при кабинета \"Орешарски\", дълги години преди това беше общински съветник в столицата."
+          }
+        ]
+      }
+    ]
+  }
+}

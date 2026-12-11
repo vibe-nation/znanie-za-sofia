@@ -16,6 +16,7 @@ import {
   encodeLabel,
   type ElectionCard,
 } from './content';
+import type { PartyTie } from './company-parties';
 import { PersonPhoto, exactNameKey, indexPeople } from '../person-photo';
 import { PersonPill, personPillsHtml, toPersonPills } from '../person-pill';
 import { eventLineStyle } from './event-styles';
@@ -824,8 +825,18 @@ export function timeRangeLabel(params: any) {
       <div style="font-size:13px;font-weight:600;color:#1f2937;">${fromTxt} — ${toTxt}</div>
       <div style="font-size:13px;color:#4b5563;white-space:nowrap;">${diff}</div>
     </div>
-    ${councilSeatsHtml(c.seats)}${electionHtml(c.election)}${desc}${comment}
+    ${councilSeatsHtml(c.seats)}${partiesHtml(c.parties)}${electionHtml(c.election)}${desc}${comment}
   </div>`;
+}
+
+/** The parties of someone who ran a municipal company, a line each, with what they were in it. */
+export function partiesHtml(ties: readonly PartyTie[] | undefined): string {
+  if (!ties?.length) return '';
+  const lines = ties.map(
+    ({ party, roles, color }) =>
+      `<div style="display:flex;gap:8px;font-size:13px;line-height:1.45;color:#4b5563;margin-top:4px;"><span style="flex:0 0 auto;width:5px;border-radius:2px;background:${escapeHtml(color ?? '#64748b')};"></span><span><b style="color:#0f1115;">${escapeHtml(party)}</b> – ${escapeHtml(roles.join('; '))}</span></div>`
+  );
+  return `<div style="margin-top:10px;">${lines.join('')}</div>`;
 }
 
 /**

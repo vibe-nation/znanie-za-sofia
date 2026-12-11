@@ -2,7 +2,8 @@ import { toPersonRoster } from '../person-photo';
 import { humanDate } from '../utils';
 import { personOfBar } from './bar-person';
 import { CompaniesData, CompanyPost, WINDOW_FROM, companyTables } from './companies-data';
-import { electionHtml } from './series';
+import { CompanyParties, PartyTie, partyLegend } from './company-parties';
+import { electionHtml, partiesHtml } from './series';
 import { NEUTRAL_COLOR, companiesChart, companiesLayout, companyStretches, councilPast, electionOf, voteKey, voteStrip } from './companies';
 import { CouncilMandate, CouncillorsData, GROUP_FOCUS_PREFIX } from './councillors';
 
@@ -329,6 +330,98 @@ describe('the rest of the mayor’s and the council’s term', () => {
     expect(rests(chart([{ ...mayors, mandate: [] }, majority])).length).toBe(1);
     jasmine.clock().mockDate(new Date('2027-11-14'));
     expect(rests(chart()).map((r: any) => r.content.group)).toEqual(['Кмет на София']);
+  });
+});
+
+describe('the parties of whoever ran a company', () => {
+  const gerb = { id: 'gerb', party: 'ГЕРБ', roles: ['член'], sources: [] };
+  const movement = { id: 'other', party: 'Движение „Сияние“', short: 'Сияние', roles: ['основател'], sources: [] };
+  const parties: CompanyParties = {
+    parties: [
+      { id: 'gerb', name: 'ГЕРБ', color: '#2563eb' },
+      { id: 'other', name: 'Други партии', color: '#64748b' },
+    ],
+    people: { 'А А А': [movement, gerb], 'В В В': [gerb] },
+  };
+  const d = data([post('А А А', ['2013-01-01', '2016-01-01'], { role: 'executive' }), post('Б Б Б', ['2016-01-01', '2019-01-01'], { role: 'executive' })]);
+  const series = (view = {}) => companiesChart(d, council, view).series[0];
+  const draw = (i: number, view = {}, from = WINDOW_FROM) => {
+    const api = { coord: ([t]: number[]) => [(t - Date.parse(from)) / 1e9, 0] };
+    return series(view).renderItem({ dataIndex: i, coordSys: { x: 0, y: 0, width: 5000, height: 5000 } }, api).children;
+  };
+  const marks = (children: any[]) => children.filter((c) => c.mark);
+
+  it('are on their card alone, in the colours of the key', () => {
+    const contents = (view = {}) =>
+      series(view)
+        .data.filter((item: any) => item.content)
+        .map((item: any) => item.content.parties?.map((tie: PartyTie) => [tie.party, tie.color]));
+    expect(contents({ parties })).toEqual([
+      [
+        ['Движение „Сияние“', '#64748b'],
+        ['ГЕРБ', '#2563eb'],
+      ],
+      undefined,
+    ]);
+    expect(contents()).toEqual([undefined, undefined]);
+  });
+
+  it('mark the start of the bar, a part a party, and leave it its colour', () => {
+    const children = draw(0, { parties });
+    expect(children[0].style.fill).toBe(NEUTRAL_COLOR);
+    const [first, second] = marks(children);
+    expect([first.style.fill, second.style.fill]).toEqual(['#64748b', '#2563eb']);
+    expect(first.shape.x).toBe(children[0].shape.x);
+    expect(first.shape.y + first.shape.height).toBeCloseTo(second.shape.y);
+    expect(first.shape.height + second.shape.height).toBeCloseTo(children[0].shape.height);
+    expect(marks(draw(1, { parties }))).toEqual([]);
+    expect(marks(draw(0))).toEqual([]);
+  });
+
+  it('mark it where it comes into view, if it starts before', () => {
+    const [bar, ...rest] = draw(0, { parties }, '2014-06-01');
+    expect(bar.shape.x).toBe(0);
+    expect(marks(rest).map((c) => c.shape.x)).toEqual([0, 0]);
+  });
+
+  it('mark it past today’s line, while it is a sliver before it', () => {
+    const now = Date.now();
+    const iso = (days: number) => new Date(now + days * 86400e3).toISOString().slice(0, 10);
+    const chart = companiesChart(data([post('В В В', [iso(-20), null], { role: 'executive', term: iso(900) })]), council, { parties }).series[0];
+    /* 10 px a 100 days: the bar is 2 px wide. */
+    const api = { coord: ([t]: number[]) => [1000 + (t - now) / 864e6, 0] };
+    const drawn = (i: number) => chart.renderItem({ dataIndex: i, coordSys: { x: 0, y: 0, width: 5000, height: 5000 } }, api).children;
+    expect(marks(drawn(0))).toEqual([]);
+    expect(marks(drawn(1)).map((c) => c.shape.x > 1001)).toEqual([true]);
+  });
+
+  it('mark once a party told in two ties', () => {
+    const twice = { ...parties, people: { 'А А А': [gerb, { ...gerb, party: 'ГЕРБ–СДС' }] } };
+    expect(marks(draw(0, { parties: twice })).map((c) => c.style.fill)).toEqual(['#2563eb']);
+  });
+
+  it('stand after the name, where there is room', () => {
+    expect(series({ parties }).data[0].name).toBe('А А · Сияние, ГЕРБ');
+    expect(series().data[0].name).toBe('А А');
+  });
+
+  it('fade everyone else’s bars, once one is pressed in the key', () => {
+    const faded = (i: number, party: string | null) => draw(i, { parties, party })[0].style.opacity;
+    expect([faded(0, 'gerb'), faded(1, 'gerb')]).toEqual([undefined, 0.4]);
+    expect([faded(0, null), faded(1, null)]).toEqual([undefined, undefined]);
+  });
+
+  it('are counted in the key by person, of those on the chart alone', () => {
+    expect(partyLegend(parties, d.posts).map(({ id, people }) => [id, people])).toEqual([
+      ['gerb', 1],
+      ['other', 1],
+    ]);
+  });
+
+  it('are told in the tooltip, with what the person was in each', () => {
+    const html = partiesHtml([{ ...movement, color: '#64748b' }, gerb]);
+    for (const text of ['Движение „Сияние“', 'основател', 'ГЕРБ', 'член', '#64748b']) expect(html).toContain(text);
+    expect(partiesHtml(undefined)).toBe('');
   });
 });
 

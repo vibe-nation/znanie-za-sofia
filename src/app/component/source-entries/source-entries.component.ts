@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, booleanAttribute, computed, input } from '@angular/core';
 import { LucideBookOpen, LucideDynamicIcon, LucideFileText, LucideLandmark, LucidePlay, provideLucideIcons } from '@lucide/angular';
 import { TipDirective } from '../../directives/tip.directive';
 import { HumanDateDiff, HumanDatePipe } from '../../pipes/human-date.pipe';
@@ -26,6 +26,8 @@ const KIND_ICON: Record<Exclude<SourceKind, 'pdf'>, string> = {
 })
 export class SourceEntriesComponent {
   readonly sources = input.required<readonly SourceRow[]>();
+  /** The entries alone, in the data's order: the heading is whoever shows them's. */
+  readonly bare = input(false, { transform: booleanAttribute });
 
   readonly primarySource = computed<SourceRow | null>(() => this.sources()[0] ?? null);
   /** „Други източници и контекст“ oldest first (undated ones last), in the side

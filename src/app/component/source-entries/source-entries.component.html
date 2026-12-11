@@ -1,5 +1,11 @@
 <div class="dcb-src-root">
-  @if (primarySource(); as row) {
+  @if (bare()) {
+    <div class="dcb-source-list">
+      @for (row of sources(); track $index) {
+        <ng-container *ngTemplateOutlet="sourceItem; context: { $implicit: row }" />
+      }
+    </div>
+  } @else if (primarySource(); as row) {
     <section class="dcb-sources">
       <h4 class="dcb-section-title">
         <span class="dcb-section-title-text">Източник</span>
@@ -12,7 +18,7 @@
     </section>
   }
 
-  @if (otherSources().length) {
+  @if (!bare() && otherSources().length) {
     <section class="dcb-sources">
       <h4 class="dcb-section-title">
         <span class="dcb-section-title-text">Други източници и контекст</span>

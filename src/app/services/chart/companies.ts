@@ -7,6 +7,7 @@ import { INDEPENDENT_FOCUS, INDEPENDENT_STRIPE, fade, runningCouncilTerm, stripe
 import type { CouncillorsData, Term, ZoomWindow } from './councillors';
 import { SIDE_PX } from './councillors-layout';
 import { WINDOW_FROM, ROLE_NAMES, type CompaniesData, type CompanyPost, type CompanyRole, calledBy, civilDate as date } from './companies-data';
+import { type CompanyParties, partyMarks } from './company-parties';
 import type { ElectionCard, GanttContent } from './content';
 import { buildCurrentDateRule, electionHtml, mandateHatch, runningTerm, timeRangeLabel } from './series';
 import { needsDarkText } from './utils';
@@ -54,6 +55,11 @@ const LABEL_PAD_PX = 6;
 const HEAD_STRIP_PX = 6;
 const NAMED_STRIP_PX = 4;
 const STRIP_GAP_PX = 1;
+/* The mark of whoever's parties are known, at a bar's start. */
+const MARK_PX = 5;
+const MARK_GAP_PX = 1;
+/* How far right of today its line reaches. */
+const PAST_TODAY_PX = 2;
 const DIMMED = 0.5;
 const DIMMED_BY_CARD = 0.4;
 const DIM_MS = 180;
@@ -138,6 +144,10 @@ export interface CompaniesView {
   /** The companies, by id, whose people are named, a line each. */
   open?: ReadonlySet<string>;
   selected?: string | null;
+  /** The parties of whoever ran a company: the mark at their bars' start, and their card. */
+  parties?: CompanyParties | null;
+  /** The one pressed in the key, by its id: everyone else's bars fade. */
+  party?: string | null;
 }
 
 export interface CompaniesRow {
@@ -284,6 +294,8 @@ interface Bar {
   tip?: string;
   /** Which groups voted for, over the bar and the rest of its term. */
   strip?: { from: number; to: number; parts: { color: string; votes: number }[] };
+  /** The person's parties, marked where the bar starts; over the rest of its term too, if the bar is a sliver. */
+  marks?: { from: number; to: number; today?: number; parties: { id: string; color: string }[] };
 }
 
 /* A bar that still runs carried on past today, to the day its term is expected
@@ -306,7 +318,7 @@ function restOfTerm(bar: Bar, term: Term | undefined, content: Pick<GanttContent
 
 /** The companies' chart. The rows' names are the page's to write, where `companiesLayout` says. */
 export function companiesChart(data: CompaniesData, council: CouncillorsData, view: CompaniesView = {}): any {
-  const { people = [], window = null, narrow = false, roles = null, open, selected = null } = view;
+  const { people = [], window = null, narrow = false, roles = null, open, selected = null, parties = null, party = null } = view;
   const photos = indexPeople(people);
   const { rows } = companiesLayout(data, view);
   const rowOf = new Map(rows.map((r) => [r.id, r]));
@@ -440,9 +452,13 @@ export function companiesChart(data: CompaniesData, council: CouncillorsData, vi
     const election = electionOf(data, post);
     const ends = post.term ? Math.max(ms(post.term), s.to) : s.to;
     const parts = height > THIN_PX ? voteStrip(election) : [];
+    const marks = partyMarks(parties, post.fullName);
+    const ties = parties?.people[post.fullName]?.map((tie) => ({ ...tie, color: marks.find((key) => key.id === tie.id)?.color }));
+    const names = [...new Set([body?.name ?? '', ...(ties ?? []).map((tie) => tie.short ?? tie.party)])].filter(Boolean).join(', ');
     const bar: Bar = {
       row,
       ...(parts.length ? { strip: { from: s.from, to: ends, parts } } : {}),
+      ...(marks.length ? { marks: { from: s.from, to: ends, ...(s.ongoing && ends > s.to ? { today: s.to } : {}), parties: marks } } : {}),
       from: s.from,
       to: s.to,
       y,
@@ -451,7 +467,7 @@ export function companiesChart(data: CompaniesData, council: CouncillorsData, vi
       ongoing: s.ongoing,
       striped: body?.id === INDEPENDENT_FOCUS,
       pale: false,
-      labels: height <= THIN_PX ? [] : [...(body ? [`${name} · ${body.name}`] : []), name, surname(name)],
+      labels: height <= THIN_PX ? [] : [...(names ? [`${name} · ${names}`, `${surname(name)} · ${names}`] : []), name, surname(name)],
       person: post.fullName,
       content: {
         id: `company|${post.company}|${post.role}|${post.fullName}|${ms(post.value[0])}`,
@@ -471,6 +487,7 @@ export function companiesChart(data: CompaniesData, council: CouncillorsData, vi
         to: ms(post.value[1]),
         info: '',
         photo: portrait(photos, post, name, as),
+        parties: ties,
         election,
       },
     };
@@ -575,7 +592,7 @@ export function companiesChart(data: CompaniesData, council: CouncillorsData, vi
           const x1 = api.coord([bar.to, 0])[0];
           const pressed = !!bar.content && bar.content.id === selected;
           const related = !pressed && bar.person !== null && bar.person === person;
-          const dimmed = person !== null && !pressed && !related;
+          const dimmed = person !== null ? !pressed && !related : party !== null && !bar.marks?.parties.some(({ id }) => id === party);
           const grow = pressed ? PRESSED_GROWTH_PX : 0;
           const box = echarts.graphic.clipRectByRect(
             { x: x0, y: bar.y - grow, width: Math.max(1, x1 - x0), height: bar.height + 2 * grow },
@@ -617,7 +634,40 @@ export function companiesChart(data: CompaniesData, council: CouncillorsData, vi
               if (segment && segment.width > 0) children.push({ type: 'rect', silent: true, z2: 3, shape: segment, style: { fill: part.color } });
             }
           }
-          const text = bar.labels.find((label) => textWidth(label) <= box.width - 2 * LABEL_PAD_PX);
+          /* Whose party is known: a mark a party at the bar's start, or where it
+             comes into view, one under another, with a hairline to tell them
+             from a bar of the same colour. */
+          let inset = LABEL_PAD_PX;
+          if (bar.marks) {
+            const from = api.coord([bar.marks.from, 0])[0];
+            const today = api.coord([bar.marks.today ?? bar.marks.to, 0])[0];
+            /* Today's line would hide the mark of a bar that has only just begun. */
+            const at = Math.max(today - from < 2 * MARK_PX && bar.marks.today ? today + PAST_TODAY_PX : from, x);
+            const wide = Math.min(MARK_PX, api.coord([bar.marks.to, 0])[0] - at);
+            inset = Math.max(inset, at + wide + MARK_GAP_PX + LABEL_PAD_PX - box.x);
+            if (at >= box.x && at < box.x + box.width) {
+              const high = box.height / bar.marks.parties.length;
+              if (wide === MARK_PX)
+                children.push({
+                  type: 'rect',
+                  silent: true,
+                  z2: 3,
+                  shape: { x: at + wide, y: box.y, width: MARK_GAP_PX, height: box.height },
+                  style: { fill: '#fff' },
+                });
+              bar.marks.parties.forEach(({ color }, i) =>
+                children.push({
+                  type: 'rect',
+                  mark: true,
+                  silent: true,
+                  z2: 4,
+                  shape: { x: at, y: box.y + i * high, width: wide, height: high },
+                  style: { fill: color },
+                })
+              );
+            }
+          }
+          const text = bar.labels.find((label) => textWidth(label) <= box.width - inset - LABEL_PAD_PX);
           if (text)
             children.push({
               type: 'text',
@@ -625,7 +675,7 @@ export function companiesChart(data: CompaniesData, council: CouncillorsData, vi
               z2: 5,
               style: {
                 text,
-                x: box.x + LABEL_PAD_PX,
+                x: box.x + inset,
                 y: box.y + (box.height - foot) / 2,
                 fill: bar.pale ? '#6b7280' : bar.striped || needsDarkText(bar.color, 1) ? '#1e293b' : '#fff',
                 font: LABEL_FONT,
