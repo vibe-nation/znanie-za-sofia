@@ -184,13 +184,15 @@
    tokens beside it, wrapping under it on a narrow screen. The field, the
    rows and the tokens are the timeline's own (`styles.scss`). The row's
    sides are padded by the room the chart leaves at its ends (`SIDE_PX`, set
-   in the template), so the field starts where the bars do and the slider of
-   the years ends where they end. Set from the top, so the field and the
+   in the template), so the field starts where the bars do and the hover's
+   switch ends where they end. Set from the top, so the field and the
    slider stay put when the people picked take a second line. */
 .councillors-search {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
+  /* Everything but the field stands at the right, on any line. */
+  justify-content: flex-end;
   gap: 0.4rem;
   margin: 0.75rem 0 0.5rem;
 }
@@ -200,6 +202,7 @@
   position: relative;
   flex: 0 1 22rem;
   min-width: min(100%, 16rem);
+  margin-right: auto;
 }
 
 /* Over the chart, from the field's left edge, wider than the field: a full
@@ -339,8 +342,17 @@
   }
 }
 
-/* The years in the council: a label, the range and how many it takes in, and
-   one track with two handles. Set from the row's right end, so a reading that
+/* The switch of the hover's dimming, at the right end of the row, after the
+   years, as over the other charts; as tall as the field. Where the row breaks
+   before it, at the right of the line it is on. */
+.councillors-dim {
+  display: flex;
+  align-items: center;
+  min-height: 2.25rem;
+  padding-left: 0.75rem;
+}
+
+/* The years in the council: a label, the range and one track with two handles. Set from the row's right end, so a reading that
    changes width in the middle of a drag shifts the words and never the track
    under the pointer; as wide as its longest reading, so that it does not
    change lines in a narrow row either. */
@@ -349,10 +361,9 @@
   align-items: center;
   justify-content: flex-end;
   gap: 0.6rem;
-  min-width: min(100%, 33rem);
+  min-width: min(100%, 27rem);
   /* The field's height, so the two stand on one line. */
   min-height: 2.25rem;
-  margin-left: auto;
   font-size: 0.875rem;
   color: var(--ink-2);
 }
@@ -457,6 +468,10 @@
 /* On a phone the words go over the track, from one end of the chart to the
    other. */
 @media (max-width: 640px) {
+  .councillors-dim {
+    min-height: 0;
+  }
+
   .councillors-years {
     display: grid;
     grid-template-columns: auto 1fr auto;

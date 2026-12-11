@@ -1,0 +1,54 @@
+:host {
+  display: block;
+}
+
+/* A switch and not one more filled button: it sets how the chart answers the
+   pointer, and changes nothing in it by itself. */
+.hover-dim-switch {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ink-2);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+    border-radius: 999px;
+  }
+}
+
+.hover-dim-track {
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  width: 1.75rem;
+  height: 1rem;
+  padding: 2px;
+  border-radius: 999px;
+  background: var(--border);
+  transition: background-color 120ms ease-out;
+
+  [aria-checked='true'] > & {
+    background: var(--ink);
+  }
+}
+
+.hover-dim-thumb {
+  display: block;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 120ms ease-out;
+
+  [aria-checked='true'] > * > & {
+    transform: translateX(0.75rem);
+  }
+}

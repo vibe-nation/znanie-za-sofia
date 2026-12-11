@@ -3,7 +3,7 @@ import { humanDate } from '../utils';
 import { SIDE_PX } from './councillors-layout';
 import { buildCurrentDateRule, buildGanttChart, runningTerm } from './series';
 import { buildGanttCategories } from './utils';
-import type { GanttItem } from './content';
+import { type GanttItem, V } from './content';
 import { type PersonPhoto, councillorPhoto, indexPeople } from '../person-photo';
 import type { Source } from '../../models';
 import { textMatchesQuery } from '../name-query';
@@ -100,11 +100,13 @@ const UNKNOWN_PARTY: CouncilParty = { id: '', name: '', color: '#9ca3af' };
     council group's key is `GROUP_FOCUS_PREFIX` and its id. */
 export const INDEPENDENT_FOCUS = 'independent';
 export const GROUP_FOCUS_PREFIX = 'group:';
-/** The stripes over the part of a bar after a move: to the independents or
-    to another group in the council. */
-export const MOVES_SERIES_ID = 'council-moves';
+/** The councils' names over the grid. */
+export const TERMS_SERIES_ID = 'council-terms';
 const NOW_SERIES_ID = 'council-now';
 export const INDEPENDENT_STRIPE = 'rgba(255,255,255,0.55)';
+/* How strong a bar stays when the hover is on another person's, as in the
+   committees' chart. */
+const DIMMED = 0.5;
 
 const ms = (iso: string | null) => (iso === null ? Date.now() : new Date(iso).getTime());
 
@@ -264,10 +266,10 @@ export function moveStatus(m: CouncilMandate, groups: readonly CouncilGroup[] = 
   return group ? `${group.name} от ${dayMonthYear(m.group.from)}` : undefined;
 }
 
-/** A colour washed towards white, for the bars out of focus. */
-export function fade(hex: string): string {
+/** A colour washed towards white, by default as much as the bars out of focus are. */
+export function fade(hex: string, by = 0.78): string {
   const n = parseInt(hex.replace('#', '').padEnd(6, '0').slice(0, 6), 16);
-  const mix = (c: number) => Math.round(c + (255 - c) * 0.78);
+  const mix = (c: number) => Math.round(c + (255 - c) * by);
   const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(mix);
   return `#${((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1)}`;
 }
@@ -440,6 +442,47 @@ export function yearsInCouncil(data: CouncillorsData): Map<string, number> {
   return new Map([...total].map(([name, years]) => [name, Math.round(years)]));
 }
 
+/* What covers a bar from the day of a move: white stripes for the independents
+   (`color` null), a council group's own colour, solid. */
+interface Move {
+  from: number;
+  to: number;
+  color: string | null;
+  /** The name the bar prints and where it starts. */
+  label: string;
+  barFrom: number;
+  /** The bar still runs: its right end is square. */
+  ongoing: boolean;
+}
+
+/* The part of a bar after a move, with the name dark over a solid one. */
+function movedPart(move: Move, params: any, api: any): any[] {
+  const lane = api.value(V.lane);
+  const start = api.coord([move.from, lane]);
+  const end = api.coord([move.to, lane]);
+  const height = api.size([0, 1])[1] * 0.8;
+  const box = { x: params.coordSys.x, y: params.coordSys.y, width: params.coordSys.width, height: params.coordSys.height };
+  const shape = echarts.graphic.clipRectByRect({ x: start[0], y: start[1] - height / 2, width: end[0] - start[0], height }, box);
+  if (!shape) return [];
+  /* Square at its start, which lies inside the bar; at its end the bar's own
+     corner, rounded where the mandate ended and square where it still runs
+     (`pastR` in series.ts), so no corner of the bar beneath shows past it. */
+  const endR = move.ongoing ? 0 : 3;
+  const rect = { type: 'rect', silent: true, shape: { ...shape, r: [0, endR, endR, 0] }, z2: 3 };
+  if (move.color === null) return [{ ...rect, style: { fill: stripes(INDEPENDENT_STRIPE) }, emphasisDisabled: true }];
+  /* Dimmed by a paler colour and not by its opacity: the list's colour, on the
+     bar beneath, would show through. */
+  const solid = { ...rect, style: { fill: move.color }, blur: { style: { fill: fade(move.color, 1 - DIMMED), opacity: 1 } } };
+  const text = darkLabel({ label: move.label, from: move.barFrom }, api, lane, box, shape);
+  return text ? [solid, { ...text, silent: true }] : [solid];
+}
+
+/* A bar's parts, each told how it looks while the hover is on another's. */
+function dimmable(el: any): any {
+  if (el.children) return { ...el, children: el.children.map(dimmable) };
+  return { ...el, blur: el.blur ?? { style: { opacity: (el.style?.opacity ?? 1) * DIMMED } } };
+}
+
 /** A range of whole years in the council, both ends included. */
 export interface YearsRange {
   min: number;
@@ -475,7 +518,9 @@ export function councillorsChart(
   focus: string | null = null,
   window: ZoomWindow | null = null,
   picked: readonly string[] = [],
-  years: YearsRange | null = null
+  years: YearsRange | null = null,
+  /* Whether the hover dims the rest, as it does unless told not to. */
+  hoverDim = true
 ): any {
   const rows = seatRows(data);
   const parties = new Map(data.parties.map((p) => [p.id, p]));
@@ -517,13 +562,8 @@ export function councillorsChart(
           : focus.startsWith(GROUP_FOCUS_PREFIX)
             ? m.group?.id === focus.slice(GROUP_FOCUS_PREFIX.length)
             : m.party === focus);
-  /* What covers a bar from the day of a move, by index: white stripes for
-     the independents, then each council group's own colour, solid. */
-  const groupColors = councilGroups.map((g) => g.color);
-  const moves: [number, number, number, number][] = [];
-  /* Beside each move, by index: the name its bar prints, where that bar
-     starts, and whether it still runs (its right end square, as the bar's). */
-  const moveBars: { label: string; from: number; ongoing: boolean }[] = [];
+  /* What covers a mandate's bar from the day of a move. */
+  const moves = new Map<CouncilMandate, Move>();
   data.councillors.forEach((m, i) => {
     const party = parties.get(m.party) ?? UNKNOWN_PARTY;
     const status = moveStatus(m, councilGroups);
@@ -533,16 +573,12 @@ export function councillorsChart(
        part from its day is that group's colour, solid, which says enough;
        the tooltip and the card still name the group and the day. */
     if (status && m.independent) groups[rows[i]].badgeStatuses.push(status);
-    const bar = { label: m.name, from: ms(m.value[0]), ongoing: m.value[1] === null };
+    const bar = { label: m.name, barFrom: ms(m.value[0]), to: ms(m.value[1]), ongoing: m.value[1] === null };
     if (inFocus(m) && m.independent?.from) {
-      moves.push([rows[i], ms(m.independent.from), ms(m.value[1]), 0]);
-      moveBars.push(bar);
+      moves.set(m, { ...bar, from: ms(m.independent.from), color: null });
     } else if (inFocus(m) && m.group && !m.independent) {
-      const g = councilGroups.findIndex((x) => x.id === m.group!.id);
-      if (g >= 0) {
-        moves.push([rows[i], ms(m.group.from), ms(m.value[1]), g + 1]);
-        moveBars.push(bar);
-      }
+      const group = councilGroups.find((g) => g.id === m.group!.id);
+      if (group) moves.set(m, { ...bar, from: ms(m.group.from), color: group.color });
     }
     groups[rows[i]].items.push({
       name: m.name,
@@ -567,23 +603,36 @@ export function councillorsChart(
   const restOfTerm = (item: GanttItem) => {
     const { content } = item;
     const m = holders.get(content.id);
-    if (!m) return;
+    if (!m) return undefined;
     const group = inFocus(m) && !m.independent ? councilGroups.find((g) => g.id === m.group?.id) : undefined;
     if (group) item.itemStyle = { color: group.color };
     content.id = `council|${m.fullName}|мандат`;
     content.name = 'Мандат';
     const council = terms.get(m.term);
     content.group = council ? `СОС ${council.name}` : '';
+    return m;
+  };
+  /* By a bar's number: the person's other bars, which a hover on it keeps lit,
+     and the move that covers the end of it. */
+  const barsOf = new Map<string, number[]>();
+  const personAt: string[] = [];
+  const moveAt: (Move | undefined)[] = [];
+  const own = (i: number, m: CouncilMandate) => {
+    personAt[i] = m.fullName;
+    barsOf.set(m.fullName, [...(barsOf.get(m.fullName) ?? []), i]);
   };
   /* The row keys out, the party and the council in: the tooltip and the card
      print `group` over the name. */
-  series.data.forEach((item: GanttItem) => {
+  series.data.forEach((item: GanttItem, i: number) => {
     if (item.content.type === 'mandate') {
-      restOfTerm(item);
+      const holder = restOfTerm(item);
+      if (holder) own(i, holder);
       return;
     }
     const m = byId.get(item.content.id);
     if (!m) return;
+    own(i, m);
+    moveAt[i] = moves.get(m);
     const party = parties.get(m.party) ?? UNKNOWN_PARTY;
     const term = terms.get(m.term);
     item.content.id = `council|${m.fullName}|${m.value[0]}`;
@@ -625,12 +674,14 @@ export function councillorsChart(
     /* A little room at both ends, so the first and the last bars do not
        touch the page's edge. */
     grid: { top: GRID_TOP_PX, bottom: GRID_BOTTOM_PX, left: SIDE_PX, right: SIDE_PX, outerBoundsMode: 'none' },
+    /* `filterMode: 'none'`: a bar out of view is drawn as nothing but keeps its
+       number, which the hover's list of a person's bars goes by. */
     dataZoom: [
       /* The wheel over the chart zooms the years; a drag moves them. */
       {
         type: 'inside',
         xAxisIndex: 0,
-        filterMode: 'weakFilter',
+        filterMode: 'none',
         zoomOnMouseWheel: true,
         moveOnMouseWheel: false,
         ...zoom,
@@ -642,7 +693,7 @@ export function councillorsChart(
         type: 'slider',
         xAxisIndex: 0,
         ...zoom,
-        filterMode: 'weakFilter',
+        filterMode: 'none',
         left: SIDE_PX,
         right: SIDE_PX,
         bottom: SLIDER_BOTTOM_PX,
@@ -678,9 +729,27 @@ export function councillorsChart(
       {
         ...series,
         z: 2,
+        renderItem: (params: any, api: any) => {
+          const i = params.dataIndex;
+          const bar: any = series.renderItem(params, api);
+          if (!bar) return null;
+          /* Over the bar's fill but under its name and badge (z2 5 and up in
+             series.ts). */
+          const move = moveAt[i];
+          const el = move ? { ...bar, children: [...bar.children, ...movedPart(move, params, api)] } : bar;
+          /* Without a `focus` a bar has no others to blur: the dimming turned off. */
+          return hoverDim ? { ...dimmable(el), focus: barsOf.get(personAt[i]) ?? [i], blurScope: 'series' } : el;
+        },
+      },
+      {
+        type: 'custom',
+        id: TERMS_SERIES_ID,
+        silent: true,
+        z: 2,
+        renderItem: () => null,
         /* Each council's name over the grid, at its first sitting. No line
            down the chart: the bars of one council already end where the
-           next one's begin. */
+           next one's begin. Here and not among the bars, which a hover dims. */
         markLine: {
           silent: true,
           symbol: 'none',
@@ -702,41 +771,6 @@ export function councillorsChart(
             formatter: (p: any) => p.name,
           },
           data: data.terms.map((t) => ({ name: t.name, xAxis: t.value[0] })),
-        },
-      },
-      {
-        type: 'custom',
-        id: MOVES_SERIES_ID,
-        /* Over the bars' fill but under their names and badges (z2 5 and
-           up in series.ts): same z as the bars, a z2 between the two. Out
-           of the pointer's way, so hover and click still reach the bar. */
-        silent: true,
-        z: 2,
-        data: moves,
-        encode: { x: [1, 2], y: 0 },
-        renderItem: (params: any, api: any) => {
-          const lane = api.value(0);
-          const kind = api.value(3);
-          const bar = moveBars[params.dataIndex];
-          const start = api.coord([api.value(1), lane]);
-          const end = api.coord([api.value(2), lane]);
-          const height = api.size([0, 1])[1] * 0.8;
-          const box = { x: params.coordSys.x, y: params.coordSys.y, width: params.coordSys.width, height: params.coordSys.height };
-          const shape = echarts.graphic.clipRectByRect({ x: start[0], y: start[1] - height / 2, width: end[0] - start[0], height }, box);
-          if (!shape) return null;
-          /* Square at its start, which lies inside the bar; at its end the bar's
-             own corner, rounded where the mandate ended and square where it
-             still runs (`pastR` in series.ts), so no corner of the bar beneath
-             shows past it. */
-          const endR = bar?.ongoing ? 0 : 3;
-          const rect = {
-            type: 'rect',
-            shape: { ...shape, r: [0, endR, endR, 0] },
-            z2: 3,
-            style: { fill: kind === 0 ? stripes(INDEPENDENT_STRIPE) : groupColors[kind - 1] },
-          };
-          const text = kind === 0 || !bar ? null : darkLabel(bar, api, lane, box, shape);
-          return text ? { type: 'group', children: [rect, text] } : rect;
         },
       },
       buildCurrentDateRule(NOW_SERIES_ID),

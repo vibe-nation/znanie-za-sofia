@@ -3,9 +3,10 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import type { ECElementEvent, EChartsType } from 'echarts/core';
 import { NgxEchartsDirective } from 'ngx-echarts';
 import { catchError, of } from 'rxjs';
+import { HoverDimSwitchComponent } from '../hover-dim-switch/hover-dim-switch.component';
 import { TipDirective } from '../../directives/tip.directive';
 import { DataService } from '../../services/data.service';
-import { readHoverDim, storeHoverDim } from '../../services/hover-dim';
+import { HoverDim } from '../../services/hover-dim';
 import { sourceRefs } from '../../services/highlights';
 import { type PersonPhoto, councillorPhoto, indexPeople } from '../../services/person-photo';
 import {
@@ -42,7 +43,7 @@ interface ChairBar {
 
 /* What a press may land on without letting go of the pressed group or card. */
 const KEEPS_FOCUS =
-  '.committees-card, .committees-legend button, .committees-all, .committees-switch, .committees-canvas, .committees-name, .committees-tenures button, .detail-panel';
+  '.committees-card, .committees-legend button, .committees-all, .hover-dim-switch, .committees-canvas, .committees-name, .committees-tenures button, .detail-panel';
 
 /* What a group's share says under the mouse, as a card: the group and the
    committee, the time in full, then a line a chair with the years and the time
@@ -93,7 +94,7 @@ function spellYears({ from, to, ongoing }: ChairShare['spells'][number]): string
   templateUrl: './committees-chart.component.html',
   styleUrl: './committees-chart.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgxEchartsDirective, TipDirective],
+  imports: [HoverDimSwitchComponent, NgxEchartsDirective, TipDirective],
   host: { '(document:pointerdown)': 'onPagePress($event)', '(document:click)': 'onPageClick($event)' },
 })
 export class CommitteesChartComponent {
@@ -198,10 +199,8 @@ export class CommitteesChartComponent {
       person's own bars do the same under the pointer, within the chart. */
   protected readonly hoveredRow = signal<number | null>(null);
 
-  /** Whether the hover dims the rest: the switch beside the members' button,
-      one with the companies' chart's and kept between visits. Off, nothing
-      fades, for whoever reads the chart with the pointer. */
-  protected readonly hoverDim = signal(readHoverDim());
+  /** Whether the hover dims the rest: the switch on the line of the members' button. */
+  protected readonly hoverDim = inject(HoverDim).on;
 
   /** The rows and the chart's height: the names are written over the canvas. */
   protected readonly layout = computed(() => {
@@ -281,12 +280,6 @@ export class CommitteesChartComponent {
   protected leaveRow(): void {
     this.hoveredRow.set(null);
     this.chart?.dispatchAction({ type: 'downplay', seriesId: POSTS_SERIES_ID });
-  }
-
-  protected toggleHoverDim(): void {
-    const dims = !this.hoverDim();
-    this.hoverDim.set(dims);
-    storeHoverDim(dims);
   }
 
   protected toggleMembers(id: string): void {

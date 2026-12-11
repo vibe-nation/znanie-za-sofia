@@ -3,7 +3,9 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import type { ECElementEvent, EChartsType } from 'echarts/core';
 import { NgxEchartsDirective } from 'ngx-echarts';
 import { catchError, of } from 'rxjs';
+import { HoverDimSwitchComponent } from '../hover-dim-switch/hover-dim-switch.component';
 import { DataService } from '../../services/data.service';
+import { HoverDim } from '../../services/hover-dim';
 import { type PersonPhoto, councillorPhoto, indexPeople, initialsOf, shortNameOf } from '../../services/person-photo';
 import { readRecentSearches, storeRecentSearches, withRecentSearch } from '../../services/recent-searches';
 import type { GanttContent } from '../../services/chart/content';
@@ -31,7 +33,7 @@ const RECENT_STORAGE_KEY = 'znanie-za-sofia.recentCouncillors.v1';
 
 /* What a press may land on without letting go of the pressed party, besides the
    chart itself: the controls that work beside it, and the card of a pressed bar. */
-const KEEPS_PARTY = '.councillors-legend-bar button, .councillors-search-box, .councillors-years, .detail-panel';
+const KEEPS_PARTY = '.councillors-legend-bar button, .councillors-search-box, .councillors-years, .hover-dim-switch, .detail-panel';
 
 /* The page /obshtinski-savetnitsi: everyone who sat on the Sofia municipal council since
    2007, a bar a mandate in the colour of the list it was won on, a row a seat.
@@ -42,7 +44,7 @@ const KEEPS_PARTY = '.councillors-legend-bar button, .councillors-search-box, .c
   templateUrl: './councillors-chart.component.html',
   styleUrl: './councillors-chart.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgxEchartsDirective],
+  imports: [HoverDimSwitchComponent, NgxEchartsDirective],
   host: { '(document:pointerdown)': 'onPagePress($event)', '(document:click)': 'onPageClick($event)' },
 })
 export class CouncillorsChartComponent {
@@ -196,12 +198,6 @@ export class CouncillorsChartComponent {
   protected readonly yearsRange = computed(() =>
     this.yearsFrom() > 0 || this.yearsTo() < this.yearsMax() ? { min: this.yearsFrom(), max: this.yearsTo() } : null
   );
-  /** How many people the range takes in. */
-  protected readonly yearsCount = computed(() => {
-    const range = this.yearsRange();
-    const all = [...this.yearsOf().values()];
-    return range ? all.filter((y) => y >= range.min && y <= range.max).length : all.length;
-  });
 
   protected setYearsA(event: Event): void {
     this.yearsA.set(Number((event.target as HTMLInputElement).value));
@@ -220,6 +216,9 @@ export class CouncillorsChartComponent {
   private readonly canvas = viewChild<ElementRef<HTMLElement>>('canvas');
   private readonly input = viewChild<ElementRef<HTMLInputElement>>('searchInput');
 
+  /** Whether the hover dims the rest: the switch on the line of the search. */
+  private readonly hoverDim = inject(HoverDim).on;
+
   protected readonly options = computed(() => {
     const data = this.data();
     if (!data) return null;
@@ -228,7 +227,7 @@ export class CouncillorsChartComponent {
     this.keepWindow();
     const open = this.open();
     const lit = open && !this.pickedNames().includes(open) ? [...this.pickedNames(), open] : this.pickedNames();
-    return councillorsChart(data, this.people(), this.focusParty(), this.window, lit, this.yearsRange());
+    return councillorsChart(data, this.people(), this.focusParty(), this.window, lit, this.yearsRange(), this.hoverDim());
   });
 
   protected setQuery(event: Event): void {

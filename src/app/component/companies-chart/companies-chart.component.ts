@@ -3,8 +3,9 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import type { ECElementEvent, EChartsType } from 'echarts/core';
 import { NgxEchartsDirective } from 'ngx-echarts';
 import { catchError, of } from 'rxjs';
+import { HoverDimSwitchComponent } from '../hover-dim-switch/hover-dim-switch.component';
 import { DataService } from '../../services/data.service';
-import { readHoverDim, storeHoverDim } from '../../services/hover-dim';
+import { HoverDim } from '../../services/hover-dim';
 import type { PersonPhoto } from '../../services/person-photo';
 import type { MayorRole } from '../../services/chart/committees';
 import { COMPANIES_SERIES_ID, companiesChart, companiesLayout } from '../../services/chart/companies';
@@ -28,7 +29,7 @@ const NARROW_PX = 640;
   templateUrl: './companies-chart.component.html',
   styleUrls: ['../committees-chart/committees-chart.component.scss', './companies-chart.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgxEchartsDirective],
+  imports: [HoverDimSwitchComponent, NgxEchartsDirective],
 })
 export class CompaniesChartComponent {
   /** Portraits of whoever sat on the boards. */
@@ -51,9 +52,8 @@ export class CompaniesChartComponent {
   readonly open = signal<ReadonlySet<string>>(new Set());
   /** The row whose name is under the mouse. */
   protected readonly hoveredRow = signal<string | null>(null);
-  /** Whether the hover dims the rest: the switch beside the names' button,
-      one with the committees' chart's and kept between visits. */
-  protected readonly hoverDim = signal(readHoverDim());
+  /** Whether the hover dims the rest: the switch on the line of the names' button. */
+  protected readonly hoverDim = inject(HoverDim).on;
 
   protected readonly layout = computed(() => {
     const data = this.data();
@@ -129,12 +129,6 @@ export class CompaniesChartComponent {
       if (!next.delete(id)) next.add(id);
       return next;
     });
-  }
-
-  protected toggleHoverDim(): void {
-    const dims = !this.hoverDim();
-    this.hoverDim.set(dims);
-    storeHoverDim(dims);
   }
 
   /** A row's name fades while another's is under the mouse, where the hover dims. */

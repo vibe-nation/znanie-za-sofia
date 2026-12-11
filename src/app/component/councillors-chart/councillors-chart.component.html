@@ -178,13 +178,11 @@
 
       <!-- How long a person sat on the council, all mandates together: two
            handles on one track, from and to, in whole years. Bars outside the
-           range fade, over whatever else is lit. The track comes last, so its
-           end is the chart's. -->
+           range fade, over whatever else is lit. -->
       <div class="councillors-years" role="group" aria-label="Години в съвета">
         <span class="councillors-years-label">Години в съвета</span>
         <span class="councillors-years-value" aria-live="polite">
-          {{ yearsFrom() === yearsTo() ? yearsFrom() : yearsFrom() + ' – ' + yearsTo() }} г. · {{ yearsCount() }}
-          {{ yearsCount() === 1 ? 'човек' : 'души' }}
+          {{ yearsFrom() === yearsTo() ? yearsFrom() : yearsFrom() + ' – ' + yearsTo() }} г.
         </span>
         <!-- Always in the row, hidden while there is nothing to undo: on
              a phone it stands beside the track, and a ✕ that came and went
@@ -220,6 +218,8 @@
             (input)="setYearsB($event)" />
         </div>
       </div>
+
+      <app-hover-dim-switch class="councillors-dim" />
     </div>
 
     <div

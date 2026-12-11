@@ -5,7 +5,8 @@ import {
   INDEPENDENT_FOCUS,
   GROUP_FOCUS_PREFIX,
   FULL_WINDOW,
-  MOVES_SERIES_ID,
+  TERMS_SERIES_ID,
+  fade,
   defaultWindow,
   councillorFacts,
   councillorHits,
@@ -49,6 +50,26 @@ const data = (councillors: CouncilMandate[]): CouncillorsData => ({
 const isTerm = (d: any) => d.content.type === 'mandate';
 const barsOf = (chart: any) => chart.series[0].data.filter((d: any) => !isTerm(d));
 const termsOf = (chart: any) => chart.series[0].data.filter(isTerm);
+/* What the chart draws of a bar, on a canvas that a day is a px of, from 2019 on. */
+const DAY = 24 * 3600 * 1000;
+const dayPx = (t: number) => (t - Date.parse('2019-01-01')) / DAY;
+const drawn = (chart: any, dataIndex: number) => {
+  const [series] = chart.series;
+  const { value, itemStyle } = series.data[dataIndex];
+  return series.renderItem(
+    { dataIndex, coordSys: { x: 0, y: 0, width: 5000, height: 1000 } },
+    {
+      value: (i: number) => value[i],
+      coord: ([t, lane]: number[]) => [dayPx(t), 15 + lane * 30],
+      size: () => [0, 30],
+      visual: () => itemStyle.color,
+    }
+  );
+};
+const leaves = (el: any): any[] => (el.children ? el.children.flatMap(leaves) : [el]);
+/* The part of a bar after a move: from that day to the mandate's end. */
+const moved = (chart: any, dataIndex: number, day: string) =>
+  (drawn(chart, dataIndex).children ?? []).filter((c: any) => c.type === 'rect' && Math.abs(c.shape.x - dayPx(Date.parse(day))) < 0.01);
 
 describe('seatRows', () => {
   it('seats the larger party first, by name within a party', () => {
@@ -130,7 +151,10 @@ describe('councillors chart', () => {
   });
 
   it('marks each council’s first sitting', () => {
-    const lines = councillorsChart(d).series[0].markLine.data;
+    /* Not on the bars: the hover that dims those would dim the names too. */
+    const chart = councillorsChart(d);
+    expect(chart.series[0].markLine).toBeUndefined();
+    const lines = chart.series.find((s: any) => s.id === TERMS_SERIES_ID).markLine.data;
     expect(lines.map((l: any) => [l.name, l.xAxis])).toEqual([
       ['2019 – 2023', '2019-11-12'],
       ['2023 – 2027', '2023-11-13'],
@@ -157,9 +181,12 @@ describe('independents', () => {
     const bars = barsOf(chart);
     expect(bars.map((b: any) => b.value[9])).toEqual(['Н', 'Н', '']);
     expect(bars[0].content.status).toBe('независим от 08.02.2021 г.');
-    const stripes = chart.series.find((s: any) => s.id === MOVES_SERIES_ID);
+    const [stripes, ...more] = moved(chart, 0, '2021-02-08');
+    expect(more).toEqual([]);
     expect(stripes.silent).toBeTrue();
-    expect(stripes.data).toEqual([[0, new Date('2021-02-08').getTime(), new Date('2023-11-13').getTime(), 0]]);
+    expect(stripes.shape.x + stripes.shape.width).toBeCloseTo(dayPx(Date.parse('2023-11-13')));
+    expect(stripes.style.fill.image).toBeDefined();
+    expect(leaves(drawn(chart, 1)).some((c: any) => c.style.fill?.image)).toBeFalse();
   });
 
   it('keeps only the independents in colour under their focus', () => {
@@ -270,14 +297,52 @@ describe('council groups', () => {
     const chart = councillorsChart(d);
     expect(barsOf(chart).map((b: any) => b.value[9])).toEqual(['', 'Н', '']);
     expect(barsOf(chart)[0].content.status).toBe('Спаси София от 24.04.2025 г.');
-    const moves = chart.series.find((s: any) => s.id === MOVES_SERIES_ID).data;
-    expect(moves.map((m: any[]) => m[3])).toEqual([1, 0]);
+    const [solid] = moved(chart, 0, '2025-04-24');
+    const color = d.groups!.find((g) => g.id === 'g')!.color;
+    expect(solid.style.fill).toBe(color);
+    /* Dimmed, it is as pale as the rest and still opaque: the bar's own colour lies under it. */
+    expect(solid.blur.style).toEqual({ fill: fade(color, 0.5), opacity: 1 });
   });
 
   it('keeps only the group in colour under its focus', () => {
     const colors = barsOf(councillorsChart(d, [], GROUP_FOCUS_PREFIX + 'g')).map((b: any) => b.itemStyle.color);
     expect(colors.slice(0, 2)).toEqual(['#222222', '#222222']);
     expect(colors[2]).not.toBe('#222222');
+  });
+});
+
+describe('what the hover dims', () => {
+  const d = data([
+    mandate('А1 Middle Last', 'a', 't1', ['2019-11-12', '2023-11-13']),
+    { ...mandate('B1 Middle Last', 'b', 't1', ['2019-11-12', '2023-11-13']), independent: { from: '2021-02-08' } },
+    mandate('А1 Middle Last', 'a', 't2', ['2023-11-13', null]),
+  ]);
+  const nameAt = (chart: any, i: number) => chart.series[0].data[i].content.id.split('|')[1];
+  const all = (chart: any) => chart.series[0].data.map((_: unknown, i: number) => drawn(chart, i));
+
+  it('keeps all the mandates of a person lit, and the rest of the one that runs', () => {
+    const chart = councillorsChart(d);
+    all(chart).forEach((el: any, i: number) => {
+      const own = chart.series[0].data.flatMap((_: unknown, j: number) => (nameAt(chart, j) === nameAt(chart, i) ? [j] : []));
+      expect(el.focus).toEqual(own);
+      expect(el.blurScope).toBe('series');
+    });
+  });
+
+  it('dims every part of a bar by half, the badge’s and the stripes’ too', () => {
+    const parts = all(councillorsChart(d)).flatMap(leaves);
+    expect(parts.length).toBeGreaterThan(5);
+    expect(parts.every((c: any) => c.blur.style.opacity === (c.style.opacity ?? 1) * 0.5)).toBeTrue();
+  });
+
+  it('dims nothing with the dimming turned off', () => {
+    const els = all(councillorsChart(d, [], null, null, [], null, false));
+    expect(els.every((el: any) => el.focus === undefined && el.blurScope === undefined)).toBeTrue();
+    expect(els.flatMap(leaves).every((c: any) => c.blur === undefined)).toBeTrue();
+  });
+
+  it('keeps the years out of the bars’ numbering, which the hover goes by', () => {
+    expect(councillorsChart(d).dataZoom.every((z: any) => z.filterMode === 'none')).toBeTrue();
   });
 });
 
