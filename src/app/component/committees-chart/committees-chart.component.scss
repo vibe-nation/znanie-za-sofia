@@ -1,0 +1,94 @@
+:host {
+  display: block;
+  font-family: 'Sofia Sans', sans-serif;
+  color: var(--ink);
+}
+
+.committees {
+  padding: 2rem 0 1.5rem;
+}
+
+.committees-title {
+  margin: 0;
+  font-size: clamp(1.35rem, 3vw, 1.75rem);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+}
+
+.committees-lead {
+  margin: 0.35rem 0 0.75rem;
+  color: var(--ink-2);
+  line-height: 1.45;
+}
+
+/* The councillors' legend, whole: a dozen groups need no folding. */
+.committees-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.125rem;
+  list-style: none;
+  /* The first chip's padding taken back, so its swatch stands where the
+     heading starts. */
+  margin: 0 0 0.375rem -0.35rem;
+  padding: 0;
+}
+
+.committees-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  height: 1.5rem;
+  padding: 0 0.35rem;
+  border: 0;
+  border-radius: 0.375rem;
+  background: none;
+  font: inherit;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  color: var(--ink-2);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: opacity 120ms ease;
+
+  &:hover {
+    background: var(--surface-3);
+  }
+
+  &[aria-pressed='true'] {
+    background: var(--surface-3);
+    box-shadow: inset 0 0 0 1px var(--ink-4);
+    color: var(--ink);
+  }
+
+  &.is-dim {
+    opacity: 0.5;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: -2px;
+  }
+}
+
+.committees-swatch {
+  flex: 0 0 auto;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 2px;
+}
+
+.committees-count {
+  color: var(--ink-3);
+
+  b {
+    font-weight: 700;
+    color: var(--ink-2);
+  }
+}
+
+.committees-canvas {
+  width: 100%;
+  /* A finger drawn up or down over the chart scrolls the page. */
+  touch-action: pan-y;
+}

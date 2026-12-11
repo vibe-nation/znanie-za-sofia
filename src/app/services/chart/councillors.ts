@@ -95,7 +95,7 @@ export const GROUP_FOCUS_PREFIX = 'group:';
 /** The stripes over the part of a bar after a move: to the independents or
     to another group in the council. */
 export const MOVES_SERIES_ID = 'council-moves';
-const INDEPENDENT_STRIPE = 'rgba(255,255,255,0.55)';
+export const INDEPENDENT_STRIPE = 'rgba(255,255,255,0.55)';
 
 const ms = (iso: string | null) => (iso === null ? Date.now() : new Date(iso).getTime());
 
@@ -286,7 +286,7 @@ function darkLabel(bar: { label: string; from: number }, api: any, lane: number,
    independent. Drawn at device resolution and scaled back, as the main
    chart's hatch is, and kept thin enough for the name to read through. */
 const stripeCache = new Map<string, any>();
-function stripes(color: string): any {
+export function stripes(color: string): any {
   const dpr = typeof window === 'undefined' ? 1 : Math.max(1, Math.round(window.devicePixelRatio || 1));
   const key = `${color}|${dpr}`;
   const cached = stripeCache.get(key);

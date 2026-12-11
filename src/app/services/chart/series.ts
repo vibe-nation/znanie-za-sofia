@@ -743,7 +743,7 @@ export function buildCurrentDateLine(axisIndex = 0) {
   return result;
 }
 
-function timeRangeLabel(params: any) {
+export function timeRangeLabel(params: any) {
   const c: GanttContent | undefined = params.data?.content;
   if (!c) return '';
 

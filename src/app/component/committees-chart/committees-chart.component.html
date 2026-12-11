@@ -1,0 +1,39 @@
+@if (options(); as opts) {
+  <section class="committees" aria-labelledby="committees-title">
+    <div class="committees-head" [style.padding-inline.px]="narrow() ? SIDE_PX / 2 : SIDE_PX">
+      <h2 class="committees-title" id="committees-title">Комисии</h2>
+      <p class="committees-lead">Плътната лента е председателят, двете тънки под нея – зам.-председателите, в цвета на групата им в съвета.</p>
+
+      <!-- The groups that held a post, each with its chairs and vice-chairs:
+           a press lights one group's bars and fades the rest, a second press,
+           or a click outside the chart, shows them all again. -->
+      <ul class="committees-legend" aria-label="Групи в съвета – председатели и зам.-председатели">
+        @for (chip of chips(); track chip.id) {
+          <li>
+            <button
+              type="button"
+              class="committees-chip"
+              [class.is-dim]="focus() !== null && focus() !== chip.id"
+              [attr.aria-pressed]="focus() === chip.id"
+              [attr.aria-label]="tipOf(chip)"
+              [appTip]="tipOf(chip)"
+              (click)="toggle(chip.id)">
+              <span class="committees-swatch" [style.background]="chip.color" aria-hidden="true"></span>
+              <span>{{ chip.name }}</span>
+              <span class="committees-count"><b>{{ chip.chairs }}</b> · {{ chip.vices }}</span>
+            </button>
+          </li>
+        }
+      </ul>
+    </div>
+
+    <div
+      #canvas
+      class="committees-canvas"
+      echarts
+      [options]="opts"
+      [style.height.px]="height()"
+      (chartInit)="onChartInit($event)"
+      (chartClick)="onChartClick($event)"></div>
+  </section>
+}

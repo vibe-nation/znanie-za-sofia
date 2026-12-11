@@ -1,0 +1,357 @@
+import { humanDate } from '../utils';
+import {
+  CommitteesData,
+  CommitteePost,
+  MayorRole,
+  barLabel,
+  bodyOn,
+  committeeChips,
+  mayorStretches,
+  committeesChart,
+  committeesChartHeight,
+  postStretches,
+} from './committees';
+import { CouncillorsData, CouncilMandate, GROUP_FOCUS_PREFIX, INDEPENDENT_FOCUS, fade } from './councillors';
+
+const day = (iso: string) => Date.parse(iso);
+const person = (fullName: string, party: string, term: string, value: [string, string | null], more: Partial<CouncilMandate> = {}): CouncilMandate => ({
+  name: `${fullName.split(' ')[0]} ${fullName.split(' ').at(-1)}`,
+  fullName,
+  party,
+  list: party.toUpperCase(),
+  term,
+  value,
+  ...more,
+});
+
+const T1: [string, string] = ['2019-11-12', '2023-11-13'];
+const T2: [string, null] = ['2023-11-13', null];
+
+const council: CouncillorsData = {
+  parties: [
+    { id: 'gerb', name: 'ГЕРБ', color: '#2563eb' },
+    { id: 'ppdb', name: 'ПП–ДБ (Спаси София)', color: '#6d28d9' },
+    { id: 'rb', name: 'Реформаторски блок', color: '#0e7490' },
+    { id: 'vaz', name: 'Възраждане', color: '#3f6212' },
+  ],
+  groups: [{ id: 'spasi', name: 'Спаси София', color: '#F4B42B' }],
+  terms: [
+    { id: '2019', name: '2019 – 2023', election: '2019-10-27', value: T1 },
+    { id: '2023', name: '2023 – 2027', election: '2023-10-29', value: T2 },
+  ],
+  councillors: [
+    person('Димитър Бойков Вучев', 'gerb', '2019', T1),
+    person('Димитър Бойков Вучев', 'gerb', '2023', T2),
+    person('Севделина Георгиева Петрова', 'vaz', '2023', T2, { independent: { from: '2024-02-08' } }),
+    person('Росица Юри Николова', 'ppdb', '2023', T2, { group: { id: 'spasi', from: '2025-04-24' } }),
+    person('Стефан Марчев Марков', 'rb', '2019', T1),
+    person('Стефан Марчев Марков', 'gerb', '2023', T2),
+  ],
+};
+
+const post = (fullName: string, role: CommitteePost['role'], value: [string, string | null], more: Partial<CommitteePost> = {}): CommitteePost => ({
+  committee: 'fin',
+  role,
+  fullName,
+  value,
+  sources: [{ name: 'Решение', link: ['https://example.org/'] }],
+  ...more,
+});
+
+const data = (posts: CommitteePost[]): CommitteesData => ({
+  committees: [
+    {
+      id: 'fin',
+      label: 'Финанси и бюджет',
+      names: [
+        { name: 'Комисия по финанси', from: '2011-11-14', to: '2021-01-01' },
+        { name: 'Комисия по финанси и бюджет', from: '2021-01-01', to: null },
+      ],
+    },
+    { id: 'arch', label: 'Архитектура', names: [{ name: 'Комисия по архитектура', from: '2011-11-14', to: null }] },
+  ],
+  posts,
+  gaps: [],
+});
+
+const postsSeries = (options: any) => options.series.find((s: any) => s.id === 'committee-posts');
+
+describe('bodyOn', () => {
+  it('is the list until the councillor moves, and the group from the day of the move', () => {
+    expect(bodyOn(council, 'Росица Юри Николова', '2025-04-23')?.id).toBe('ppdb');
+    expect(bodyOn(council, 'Росица Юри Николова', '2025-04-24')?.id).toBe(GROUP_FOCUS_PREFIX + 'spasi');
+  });
+
+  it('is the independents from the day the councillor left the list', () => {
+    expect(bodyOn(council, 'Севделина Георгиева Петрова', '2024-02-07')?.id).toBe('vaz');
+    expect(bodyOn(council, 'Севделина Георгиева Петрова', '2024-02-08')?.id).toBe(INDEPENDENT_FOCUS);
+  });
+
+  it('takes the list of the mandate that day falls in', () => {
+    expect(bodyOn(council, 'Стефан Марчев Марков', '2023-11-12')?.id).toBe('rb');
+    expect(bodyOn(council, 'Стефан Марчев Марков', '2023-11-13')?.id).toBe('gerb');
+  });
+
+  it('prints a list without what stands in brackets after it', () => {
+    expect(bodyOn(council, 'Росица Юри Николова', '2024-01-01')?.name).toBe('ПП–ДБ');
+  });
+
+  it('knows nothing of someone who sat on no council that day', () => {
+    expect(bodyOn(council, 'Иван Иванов', '2024-01-01')).toBeNull();
+    expect(bodyOn(council, 'Димитър Бойков Вучев', '2010-01-01')).toBeNull();
+  });
+});
+
+describe('postStretches', () => {
+  it('is one stretch for a post whose holder stayed put', () => {
+    const [only, ...rest] = postStretches(data([post('Димитър Бойков Вучев', 'chair', ['2024-02-08', '2025-01-30'])]), council);
+    expect(rest).toEqual([]);
+    expect([only.from, only.to, only.ongoing]).toEqual([day('2024-02-08'), day('2025-01-30'), false]);
+    expect([only.row, only.lane, only.body.id]).toEqual([0, 0, 'gerb']);
+  });
+
+  it('splits a post on the day its holder changed group', () => {
+    const stretches = postStretches(data([post('Росица Юри Николова', 'vice', ['2024-02-08', '2026-01-01'])]), council);
+    expect(stretches.map((s) => [s.body.id, s.from, s.to])).toEqual([
+      ['ppdb', day('2024-02-08'), day('2025-04-24')],
+      ['group:spasi', day('2025-04-24'), day('2026-01-01')],
+    ]);
+    expect(stretches.map((s) => s.lane)).toEqual([1, 1]);
+  });
+
+  it('has no empty stretch when the post starts on the day of the move', () => {
+    const stretches = postStretches(data([post('Севделина Георгиева Петрова', 'chair', ['2024-02-08', null], { committee: 'arch' })]), council);
+    expect(stretches.map((s) => s.body.id)).toEqual([INDEPENDENT_FOCUS]);
+    expect(stretches[0].row).toBe(1);
+  });
+
+  it('runs a post without an end to today', () => {
+    const [only] = postStretches(data([post('Димитър Бойков Вучев', 'chair', ['2024-02-08', null])]), council);
+    expect(only.ongoing).toBe(true);
+    expect(Math.abs(only.to - Date.now())).toBeLessThan(60_000);
+  });
+
+  it('gives the two vice-chairs a lane each, and a successor of the same day the lane that came free', () => {
+    const stretches = postStretches(
+      data([
+        post('Димитър Бойков Вучев', 'vice', ['2024-02-08', '2025-01-30']),
+        post('Севделина Георгиева Петрова', 'vice', ['2024-02-08', null]),
+        post('Стефан Марчев Марков', 'vice', ['2025-01-30', null]),
+      ]),
+      council
+    );
+    expect(stretches.map((s) => s.lane)).toEqual([1, 2, 1]);
+  });
+
+  it('keeps the stretch of a post that is confirmed, cut to each part', () => {
+    const [list, group] = postStretches(
+      data([post('Росица Юри Николова', 'vice', ['2024-02-08', '2026-01-01'], { confirmed: ['2024-03-01', '2025-06-01'] })]),
+      council
+    );
+    expect(list.confirmed).toEqual([day('2024-03-01'), day('2025-04-24')]);
+    expect(group.confirmed).toEqual([day('2025-04-24'), day('2025-06-01')]);
+  });
+
+  it('leaves the members out', () => {
+    expect(postStretches(data([post('Димитър Бойков Вучев', 'member', ['2024-02-08', null])]), council)).toEqual([]);
+  });
+});
+
+describe('committeeChips', () => {
+  it('counts the chairs and vice-chairs of each group, the most chairs first', () => {
+    const chips = committeeChips(
+      data([
+        post('Росица Юри Николова', 'vice', ['2024-02-08', '2026-01-01']),
+        post('Димитър Бойков Вучев', 'chair', ['2024-02-08', null]),
+        post('Севделина Георгиева Петрова', 'chair', ['2024-02-08', null], { committee: 'arch' }),
+        post('Стефан Марчев Марков', 'vice', ['2024-02-08', null], { committee: 'arch' }),
+      ]),
+      council
+    );
+    expect(chips.map((c) => [c.name, c.chairs, c.vices])).toEqual([
+      ['ГЕРБ', 1, 1],
+      ['Независими', 1, 0],
+      ['ПП–ДБ', 0, 1],
+      ['Спаси София', 0, 1],
+    ]);
+  });
+
+  it('counts a person once a term on the same post', () => {
+    const twiceInATerm = [post('Димитър Бойков Вучев', 'chair', ['2024-02-08', '2024-05-01']), post('Димитър Бойков Вучев', 'chair', ['2025-01-01', null])];
+    const [once] = committeeChips(data(twiceInATerm), council);
+    expect(once.chairs).toBe(1);
+    const [twice] = committeeChips(data([...twiceInATerm, post('Димитър Бойков Вучев', 'chair', ['2020-01-01', '2021-01-01'])]), council);
+    expect(twice.chairs).toBe(2);
+  });
+});
+
+describe('barLabel', () => {
+  const width = (s: string) => s.length * 10;
+
+  it('is the surname and the party, then the surname, then nothing', () => {
+    const [s] = postStretches(data([post('Димитър Бойков Вучев', 'chair', ['2024-02-08', null])]), council);
+    expect(barLabel(s, 200, width)).toBe('Вучев · ГЕРБ');
+    expect(barLabel(s, 80, width)).toBe('Вучев');
+    expect(barLabel(s, 20, width)).toBe('');
+  });
+
+  it('calls one independent so in their own gender', () => {
+    const [s] = postStretches(data([post('Севделина Георгиева Петрова', 'chair', ['2024-02-08', null])]), council);
+    expect(barLabel(s, 500, width)).toBe('Петрова · независима');
+  });
+});
+
+const MAYORS = { 'Йорданка Асенова Фандъкова': 'gerb', 'Васил Александров Терзиев': 'ppdb' };
+const ROLES: MayorRole[] = [
+  { name: 'Управител', items: [{ name: 'Иван Иванов', value: ['2019-11-12', null] }] },
+  {
+    name: 'Кмет на София',
+    items: [
+      { name: 'Бойко Борисов', fullName: 'Бойко Методиев Борисов', value: ['2005-11-10', '2007-11-19'] },
+      {
+        name: 'Йорданка Фандъкова',
+        fullName: 'Йорданка Асенова Фандъкова',
+        value: ['2019-11-12', '2023-11-13'],
+        comment: 'Четвърти мандат.',
+        sources: [{ name: 'Клетва', link: ['https://example.org/k'] }],
+      },
+      { name: 'Васил Терзиев', fullName: 'Васил Александров Терзиев', value: ['2023-11-13', null] },
+    ],
+  },
+];
+
+describe('mayorStretches', () => {
+  const stretches = mayorStretches({ ...data([]), mayorParties: MAYORS }, council, ROLES);
+
+  it('is the mayors whose party the file knows, in its colour', () => {
+    expect(stretches.map((s) => [s.post.fullName, s.body.id, s.lane, s.ongoing])).toEqual([
+      ['Йорданка Асенова Фандъкова', 'gerb', 0, false],
+      ['Васил Александров Терзиев', 'ppdb', 0, true],
+    ]);
+  });
+
+  it('prints the mayor and the party', () => {
+    expect(stretches.map((s) => barLabel(s, 1000, (t) => t.length))).toEqual(['Фандъкова · ГЕРБ', 'Терзиев · ПП–ДБ']);
+  });
+
+  it('is none without the roles or without the parties', () => {
+    expect(mayorStretches({ ...data([]), mayorParties: MAYORS }, council, null)).toEqual([]);
+    expect(mayorStretches(data([]), council, ROLES)).toEqual([]);
+  });
+});
+
+describe('committeesChart with the mayor', () => {
+  const withMayors = { ...data([post('Димитър Бойков Вучев', 'chair', ['2020-02-08', '2021-01-01'])]), mayorParties: MAYORS };
+  const options = committeesChart(withMayors, council, [], null, null, false, ROLES);
+
+  it('puts the mayor over the committees', () => {
+    const bars = postsSeries(options).data;
+    expect(bars.map((b: any) => [b.name, b.value[0]])).toEqual([
+      ['Йорданка Фандъкова', 0],
+      ['Васил Терзиев', 0],
+      ['Димитър Вучев', 1],
+    ]);
+  });
+
+  it('tells the mayor by the office, the party, the note and the sources of roles.json', () => {
+    const { content } = postsSeries(options).data[0];
+    expect(content.group).toBe('Кмет на София');
+    expect(content.description).toBe('ГЕРБ');
+    expect(content.comment).toBe('Четвърти мандат.');
+    expect(content.sources.map((s: any) => s.name)).toEqual(['Клетва']);
+  });
+
+  it('is taller by the mayor’s row, which is lower than a committee’s', () => {
+    const without = committeesChartHeight(withMayors, false);
+    const taller = committeesChartHeight(withMayors, false, ROLES) - without;
+    expect(taller).toBeGreaterThan(0);
+    expect(taller).toBeLessThan(without - committeesChartHeight({ ...withMayors, committees: withMayors.committees.slice(1) }, false));
+  });
+
+  it('does not count the mayor among the chairs', () => {
+    expect(committeeChips(withMayors, council).map((c) => [c.name, c.chairs])).toEqual([['ГЕРБ', 1]]);
+  });
+});
+
+describe('committeesChart', () => {
+  const posts = [
+    post('Димитър Бойков Вучев', 'chair', ['2024-02-08', null]),
+    post('Росица Юри Николова', 'vice', ['2020-06-01', '2020-07-01']),
+    post('Росица Юри Николова', 'vice', ['2024-02-08', '2025-01-01'], { confirmed: ['2024-03-01', '2025-01-01'], comment: 'Бележка.' }),
+  ];
+
+  it('tells each bar by its person, post, committee, party, dates and sources', () => {
+    const [chair] = postsSeries(committeesChart(data(posts), council)).data;
+    expect(chair.content.name).toBe('Димитър Вучев');
+    expect(chair.content.group).toBe('Председател · Комисия по финанси и бюджет');
+    expect(chair.content.description).toBe('ГЕРБ');
+    expect(chair.content.from).toBe(day('2024-02-08'));
+    expect(chair.content.sources.length).toBe(1);
+    expect(chair.itemStyle.color).toBe('#2563eb');
+  });
+
+  it('gives both parts of a split post its whole time, and says which part is whose', () => {
+    const { data: bars } = postsSeries(committeesChart(data([post('Росица Юри Николова', 'vice', ['2024-02-08', '2026-01-01'])]), council));
+    expect(bars.map((b: any) => [b.content.from, b.content.to])).toEqual([
+      [day('2024-02-08'), day('2026-01-01')],
+      [day('2024-02-08'), day('2026-01-01')],
+    ]);
+    expect(bars.map((b: any) => b.content.description)).toEqual([`ПП–ДБ до ${humanDate('2025-04-24')}`, `Спаси София от ${humanDate('2025-04-24')}`]);
+    expect(new Set(bars.map((b: any) => b.content.id)).size).toBe(2);
+    expect(bars.map((b: any) => b.value.slice(1))).toEqual([
+      [day('2024-02-08'), day('2025-04-24')],
+      [day('2025-04-24'), day('2026-01-01')],
+    ]);
+  });
+
+  it('says of an independent whose list they were elected on', () => {
+    const [bar] = postsSeries(committeesChart(data([post('Севделина Георгиева Петрова', 'chair', ['2024-02-08', null])]), council)).data;
+    expect(bar.content.description).toBe('Независима, избрана от листата на Възраждане');
+  });
+
+  it('leaves out a post held by nobody on the council that day', () => {
+    /* Росица Николова was not yet elected in 2020. */
+    expect(postsSeries(committeesChart(data(posts), council)).data.length).toBe(2);
+  });
+
+  it('says from when an unconfirmed post is confirmed, after the note it has', () => {
+    const vice = postsSeries(committeesChart(data(posts), council)).data[1];
+    expect(vice.content.comment).toBe(`Бележка. Потвърдено от ${humanDate('2024-03-01')}; точното начало не е известно.`);
+  });
+
+  it('names the committee as it was called when the bar starts', () => {
+    const [bar] = postsSeries(committeesChart(data([post('Димитър Бойков Вучев', 'chair', ['2020-01-01', '2021-06-01'])]), council)).data;
+    expect(bar.content.group).toBe('Председател · Комисия по финанси');
+  });
+
+  it('fades every group but the pressed one', () => {
+    const { data: bars } = postsSeries(committeesChart(data(posts), council, [], 'ppdb'));
+    expect(bars.map((b: any) => b.itemStyle.color)).toEqual([fade('#2563eb'), '#6d28d9']);
+  });
+
+  it('opens on the last two terms on a phone, and on all of them elsewhere', () => {
+    const wide = committeesChart(data(posts), council);
+    expect([wide.dataZoom[0].start, wide.dataZoom[0].end]).toEqual([0, 100]);
+    const narrow = committeesChart(data(posts), council, [], null, null, true);
+    expect(narrow.dataZoom.every((z: any) => z.type === 'slider')).toBe(true);
+  });
+
+  it('puts a gap of a vice-chair in the lane that came free', () => {
+    const held = [post('Димитър Бойков Вучев', 'vice', ['2024-02-08', null]), post('Стефан Марчев Марков', 'vice', ['2024-02-08', '2025-01-30'])];
+    const gaps = [{ committee: 'fin', role: 'vice' as const, value: ['2025-01-30', null] as [string, null] }];
+    const options = committeesChart({ ...data(held), gaps }, council);
+    const [gap] = options.series.find((s: any) => s.id === 'committee-gaps').data;
+    expect(gap[3]).toBe(2);
+    const { formatter } = options.series.find((s: any) => s.id === 'committee-gaps').tooltip;
+    expect(formatter({ value: gap })).toContain('Няма данни кой е бил зам.-председател');
+  });
+
+  it('leaves the wheel to the page', () => {
+    const inside = committeesChart(data(posts), council).dataZoom.filter((z: any) => z.type === 'inside');
+    expect(inside.map((z: any) => z.zoomLock)).toEqual([true]);
+  });
+
+  it('gives a phone taller rows, for the names over the bars', () => {
+    expect(committeesChartHeight(data([]), true)).toBeGreaterThan(committeesChartHeight(data([]), false));
+  });
+});

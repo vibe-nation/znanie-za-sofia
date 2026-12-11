@@ -8,6 +8,7 @@ import { CanvasRenderer } from 'echarts/renderers';
 import { catchError, forkJoin, map, of } from 'rxjs';
 import { NavigationComponent } from '../../component/navigation/navigation.component';
 import { CouncillorsChartComponent } from '../../component/councillors-chart/councillors-chart.component';
+import { CommitteesChartComponent } from '../../component/committees-chart/committees-chart.component';
 import { DetailCardBodyComponent } from '../../component/detail-card-body/detail-card-body.component';
 import type { PersonEntry } from '../../models';
 import type { GanttContent } from '../../services/chart/content';
@@ -23,18 +24,19 @@ import { breadcrumbs } from '../event-page/event-page.component';
 echarts.use([CustomChart, GridComponent, TooltipComponent, MarkLineComponent, DataZoomComponent, CanvasRenderer]);
 
 const DESCRIPTION =
-  'Всички общински съветници в Столичния общински съвет от 1995 г. насам: по един ред за всяко място в съвета, в цвета на листата, от която е избран съветникът.';
+  'Всички общински съветници в Столичния общински съвет от 1995 г. насам: по един ред за всяко място в съвета, в цвета на листата, от която е избран съветникът. Председателите и зам.-председателите на постоянните комисии от 2011 г. насам.';
 
 /**
  * `/obshtinski-savetnitsi`: everyone who sat on the Sofia municipal council,
- * the chart of `CouncillorsChartComponent`. The build writes the heading to
- * HTML; the chart is drawn in the browser only (`@defer`), which also keeps
- * ECharts out of the page's first download. A pressed bar opens its card in
- * the same side panel as on the timeline.
+ * the chart of `CouncillorsChartComponent`, and under it who chaired the
+ * council's committees, `CommitteesChartComponent`. The build writes the
+ * heading to HTML; the charts are drawn in the browser only (`@defer`), which
+ * also keeps ECharts out of the page's first download. A pressed bar opens its
+ * card in the same side panel as on the timeline.
  */
 @Component({
   selector: 'app-councillors-page',
-  imports: [NavigationComponent, CouncillorsChartComponent, DetailCardBodyComponent],
+  imports: [NavigationComponent, CouncillorsChartComponent, CommitteesChartComponent, DetailCardBodyComponent],
   providers: [provideEchartsCore({ echarts })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:keydown.escape)': 'close()' },
@@ -46,6 +48,7 @@ const DESCRIPTION =
       <h1 class="pg-title" [style.margin-left.px]="SIDE_PX">Общински съветници</h1>
       @defer (on idle) {
         <app-councillors-chart [people]="people()" [open]="openCouncillor()" (picked)="open($event)" />
+        <app-committees-chart [people]="people()" (picked)="open($event)" />
       } @placeholder {
         <p class="pg-lead" [style.margin-left.px]="SIDE_PX">Столичен общински съвет от 1995 г. насам.</p>
       }
