@@ -1,0 +1,732 @@
+[
+  {
+    "name": "Албена Александрова Кръстева",
+    "photo": "assets/councillors/albena-krasteva.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/803131/%D0%90%D0%BB%D0%B1%D0%B5%D0%BD%D0%B0+%D0%90%D0%BB%D0%B5%D0%BA%D1%81%D0%B0%D0%BD%D0%B4%D1%80%D0%BE%D0%B2%D0%B0+%D0%9A%D1%80%D1%8A%D1%81%D1%82%D0%B5%D0%B2%D0%B0.jpg/95d214a7-bbe5-4369-81c5-b384ebcd2da8"
+  },
+  {
+    "name": "Александър Атанасов Александров",
+    "photo": "assets/councillors/aleksandar-aleksandrov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/d/guest/aleksand-r-aleksandrov"
+  },
+  {
+    "name": "Александър Стайков Марков",
+    "photo": "assets/councillors/aleksandar-markov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/d/guest/aleksand-r-markov"
+  },
+  {
+    "name": "Альоша Маков Даков",
+    "photo": "assets/councillors/alyosha-dakov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/803131/%D0%90%D0%BB%D1%8C%D0%BE%D1%88%D0%B0+%D0%9C%D0%B0%D0%BA%D0%BE%D0%B2+%D0%94%D0%B0%D0%BA%D0%BE%D0%B2.jpg/2d73deec-52c9-4f2f-9d96-e7e674e3a870"
+  },
+  {
+    "name": "Анатоли Благоев Илиев",
+    "photo": "assets/councillors/anatoli-iliev.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/22176/%D0%90%D0%BD%D0%B0%D1%82%D0%BE%D0%BB%D0%B8+%D0%91%D0%BB%D0%B0%D0%B3%D0%BE%D0%B5%D0%B2+%D0%98%D0%BB%D0%B8%D0%B5%D0%B2/a20b3f79-36ec-43b8-bfad-ec1b39c47a3b"
+  },
+  {
+    "name": "Андрей Зографски",
+    "photo": "assets/councillors/andrey-zografski.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1650397/%D0%90%D0%BD%D0%B4%D1%80%D0%B5%D0%B9+%D0%97%D0%BE%D0%B3%D1%80%D0%B0%D1%84%D1%81%D0%BA%D0%B8.jpg/4cda3a7e-0973-6501-dd88-6dda59095e4a"
+  },
+  {
+    "name": "Андрей Мирчев Иванов",
+    "photo": "assets/councillors/andrey-ivanov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/22176/%D0%90%D0%BD%D0%B4%D1%80%D0%B5%D0%B9+%D0%9C%D0%B8%D1%80%D1%87%D0%B5%D0%B2+%D0%98%D0%B2%D0%B0%D0%BD%D0%BE%D0%B2/39ea486f-314f-4bcd-905f-141955a317f1"
+  },
+  {
+    "name": "Анета Маринова Григорова",
+    "photo": "assets/councillors/aneta-grigorova.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/22176/%D0%90%D0%BD%D0%B5%D1%82%D0%B0+%D0%9C%D0%B0%D1%80%D0%B8%D0%BD%D0%BE%D0%B2%D0%B0+%D0%93%D1%80%D0%B8%D0%B3%D0%BE%D1%80%D0%BE%D0%B2%D0%B0/005c156d-8129-4e70-8363-80a6ea5c0962"
+  },
+  {
+    "name": "Анна Илиева Стойкова",
+    "photo": "assets/councillors/anna-stoykova.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1651481/%D0%90%D0%BD%D0%BD%D0%B0+%D0%A1%D1%82%D0%BE%D0%B9%D0%BA%D0%BE%D0%B2%D0%B0.jpg/17a35844-e615-9d61-40f5-7926cc313956"
+  },
+  {
+    "name": "Антон Гаро Хекимян",
+    "photo": "assets/councillors/anton-hekimyan.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1651481/%D0%90%D0%BD%D1%82%D0%BE%D0%BD+%D0%A5%D0%B5%D0%BA%D0%B8%D0%BC%D1%8F%D0%BD.jpg/b062b537-4a57-69b5-1d85-0395367574a9"
+  },
+  {
+    "name": "Антон Господинов Койчев",
+    "photo": "assets/councillors/anton-koychev.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1651481/%D0%90%D0%BD%D1%82%D0%BE%D0%BD+%D0%9A%D0%BE%D0%B9%D1%87%D0%B5%D0%B2.jpg/fe417625-ad74-caf8-e022-059f5b34a541"
+  },
+  {
+    "name": "Асен Иванов Николов",
+    "photo": "assets/councillors/asen-nikolov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/803131/%D0%90%D1%81%D0%B5%D0%BD+%D0%98%D0%B2%D0%B0%D0%BD%D0%BE%D0%B2+%D0%9D%D0%B8%D0%BA%D0%BE%D0%BB%D0%BE%D0%B2.jpg/40d1f4cf-e32b-4d60-9346-255ee08695ed"
+  },
+  {
+    "name": "Ася Тодорова Тодорова",
+    "photo": "assets/councillors/asya-todorova.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1651242/%D0%90%D1%81%D1%8F+%D0%A2%D0%BE%D0%B4%D0%BE%D1%80%D0%BE%D0%B2%D0%B0.jpg/18d3fa3c-2c83-dd93-ba7e-3ff41646d4c6"
+  },
+  {
+    "name": "Благовест Георгиев Георгиев",
+    "photo": "assets/councillors/blagovest-georgiev.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1650397/%D0%91%D0%BB%D0%B0%D0%B3%D0%BE%D0%B2%D0%B5%D1%81%D1%82+%D0%93%D0%B5%D0%BE%D1%80%D0%B3%D0%B8%D0%B5%D0%B2.jpg/c21eb75b-9860-2ce7-49d6-0c952854c476"
+  },
+  {
+    "name": "Благовеста Атанасова Кенарова",
+    "photo": "assets/councillors/blagovesta-kenarova.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1650397/%D0%91%D0%BB%D0%B0%D0%B3%D0%BE%D0%B2%D0%B5%D1%81%D1%82%D0%B0+%D0%9A%D0%B5%D0%BD%D0%B0%D1%80%D0%BE%D0%B2%D0%B0.jpg/9380ae33-6f87-f556-8f70-e0b5123f91cc"
+  },
+  {
+    "name": "Бойко Георгиев Димитров",
+    "photo": "assets/councillors/boyko-dimitrov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1650397/%D0%91%D0%BE%D0%B9%D0%BA%D0%BE+%D0%94%D0%B8%D0%BC%D0%B8%D1%82%D1%80%D0%BE%D0%B2.jpg/cdc8ae46-0f7b-c5c6-67bd-4a052511bc8a"
+  },
+  {
+    "name": "Бонка Сергеева Василева",
+    "photo": "assets/councillors/bonka-vasileva.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1650397/%D0%91%D0%BE%D0%BD%D0%BA%D0%B0+%D0%92%D0%B0%D1%81%D0%B8%D0%BB%D0%B5%D0%B2%D0%B0.jpg/4815c78a-5e09-3c9e-645a-d94f72ae0eeb"
+  },
+  {
+    "name": "Борис Бориславов Бонев",
+    "photo": "assets/councillors/boris-bonev.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1650397/%D0%91%D0%BE%D1%80%D0%B8%D1%81+%D0%91%D0%BE%D0%BD%D0%B5%D0%B2.jpg/607bf723-7d36-e146-3029-3f3a8a070112"
+  },
+  {
+    "name": "Борис Петров Петров",
+    "photo": "assets/councillors/boris-petrov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/803131/%D0%91%D0%BE%D1%80%D0%B8%D1%81+%D0%9F%D0%B5%D1%82%D1%80%D0%BE%D0%B2+%D0%9F%D0%B5%D1%82%D1%80%D0%BE%D0%B2.jpg/d871f125-7383-4f5d-a447-27c7795731ef"
+  },
+  {
+    "name": "Борис Силвестриев Милчев",
+    "photo": "assets/councillors/boris-milchev.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/790515/%D0%91%D0%BE%D1%80%D0%B8%D1%81+%D0%9C%D0%B8%D0%BB%D1%87%D0%B5%D0%B2.jpg/78429444-b436-4ae1-a0fa-31c04a7f9254"
+  },
+  {
+    "name": "Борис Цветков Цветков",
+    "photo": "assets/councillors/boris-tsvetkov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/22176/%D0%91%D0%BE%D1%80%D0%B8%D1%81+%D0%A6%D0%B2%D0%B5%D1%82%D0%BA%D0%BE%D0%B2+%D0%A6%D0%B2%D0%B5%D1%82%D0%BA%D0%BE%D0%B2+-+%D0%B7%D0%BF+%D0%BD%D0%B0+%D0%90%D1%80%D1%85%D0%B8%D1%82%D0%B5%D0%BA%D1%82%D1%83%D1%80%D0%B0+%D0%B8+%D0%B6%D0%B8%D0%BB%D0%B8%D1%88%D0%BD%D0%B0+%D0%BF%D0%BE%D0%BB%D0%B8%D1%82%D0%B8%D0%BA%D0%B0/42ba1712-7abf-45c1-8151-402b24e4ac95"
+  },
+  {
+    "name": "Борислав Александров Игнатов",
+    "photo": "assets/councillors/borislav-ignatov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/803131/%D0%91%D0%BE%D1%80%D0%B8%D1%81%D0%BB%D0%B0%D0%B2+%D0%90%D0%BB%D0%B5%D0%BA%D1%81%D0%B0%D0%BD%D0%B4%D1%80%D0%BE%D0%B2+%D0%98%D0%B3%D0%BD%D0%B0%D1%82%D0%BE%D0%B2.jpg/51b40861-d39e-45dd-82de-3d420f8262d8"
+  },
+  {
+    "name": "Борислав Иванов Бориславов",
+    "photo": "assets/councillors/borislav-borislavov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/803131/%D0%91%D0%BE%D1%80%D0%B8%D1%81%D0%BB%D0%B0%D0%B2+%D0%98%D0%B2%D0%B0%D0%BD%D0%BE%D0%B2+%D0%91%D0%BE%D1%80%D0%B8%D1%81%D0%BB%D0%B0%D0%B2%D0%BE%D0%B2.jpg/18334b84-9389-4413-8178-09f2069fab81"
+  },
+  {
+    "name": "Борислав Иванов Борисов",
+    "photo": "assets/councillors/borislav-ivanov-borisov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/22176/%D0%91%D0%BE%D1%80%D0%B8%D1%81%D0%BB%D0%B0%D0%B2+%D0%98%D0%B2%D0%B0%D0%BD%D0%BE%D0%B2+%D0%91%D0%BE%D1%80%D0%B8%D1%81%D0%BE%D0%B2/33f302df-ed88-4e48-9221-d823cf0f150b"
+  },
+  {
+    "name": "Борислав Любомиров Иванов",
+    "photo": "assets/councillors/borislav-ivanov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/789991/%D0%91%D0%BE%D1%80%D0%B8%D1%81%D0%BB%D0%B0%D0%B2+%D0%9B%D1%8E%D0%B1%D0%BE%D0%BC%D0%B8%D1%80%D0%BE%D0%B2+%D0%98%D0%B2%D0%B0%D0%BD%D0%BE%D0%B2.jpg/b839871d-32ec-4704-88fc-88a7de2f04d2"
+  },
+  {
+    "name": "Ботьо Генчев Ботев",
+    "photo": "assets/councillors/botyo-botev.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/803131/%D0%91%D0%BE%D1%82%D1%8C%D0%BE+%D0%93%D0%B5%D0%BD%D1%87%D0%B5%D0%B2+%D0%91%D0%BE%D1%82%D0%B5%D0%B2.jpg/2aa8a564-877a-4696-b5da-33ff685b9c1c"
+  },
+  {
+    "name": "Валя Николчова Чилова",
+    "photo": "assets/councillors/valya-chilova.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/22176/%D0%92%D0%B0%D0%BB%D1%8F+%D0%9D%D0%B8%D0%BA%D0%BE%D0%BB%D1%87%D0%BE%D0%B2%D0%B0+%D0%A7%D0%B8%D0%BB%D0%BE%D0%B2%D0%B0/961a1a6b-884f-4cd6-b837-d48f84f1cedf"
+  },
+  {
+    "name": "Ваня Лазарова Тагарева",
+    "photo": "assets/councillors/vanya-tagareva.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1651481/B%D0%B0%D0%BD%D1%8F+%D0%A2%D0%B0%D0%B3%D0%B0%D1%80%D0%B5%D0%B2%D0%B0.jpg/889b65c5-9f54-3528-ab87-ce4ec189f458"
+  },
+  {
+    "name": "Ваня Руменова Григорова",
+    "photo": "assets/councillors/vanya-grigorova.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1651052/%D0%92%D0%B0%D0%BD%D1%8F+%D0%93%D1%80%D0%B8%D0%B3%D0%BE%D1%80%D0%BE%D0%B2%D0%B0.jpg/d3bbc743-c08b-8ad2-ec72-16a80d6c1790"
+  },
+  {
+    "name": "Васил Стайков Драганов",
+    "photo": "assets/councillors/vasil-draganov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1651781/%D0%92%D0%B0%D1%81%D0%B8%D0%BB+%D0%94%D1%80%D0%B0%D0%B3%D0%B0%D0%BD%D0%BE%D0%B2.jpg/2e3bb028-42a0-75fb-46b6-9979439f40e6"
+  },
+  {
+    "name": "Васко Любомиров Тодоров",
+    "photo": "assets/councillors/vasko-todorov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/803131/%D0%92%D0%B0%D1%81%D0%BA%D0%BE+%D0%9B%D1%8E%D0%B1%D0%BE%D0%BC%D0%B8%D1%80%D0%BE%D0%B2+%D0%A2%D0%BE%D0%B4%D0%BE%D1%80%D0%BE%D0%B2.jpg/893af411-a3f7-4737-9922-72958249a868"
+  },
+  {
+    "name": "Венетка Методиева Серафимова",
+    "photo": "assets/councillors/venetka-serafimova.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/22176/%D0%92%D0%B5%D0%BD%D0%B5%D1%82%D0%BA%D0%B0+%D0%9C%D0%B5%D1%82%D0%BE%D0%B4%D0%B8%D0%B5%D0%B2%D0%B0+%D0%A1%D0%B5%D1%80%D0%B0%D1%84%D0%B8%D0%BC%D0%BE%D0%B2%D0%B0/fb1ea74a-4a01-4bda-9734-b7a4c7bf5cab"
+  },
+  {
+    "name": "Венци Венциславов Стойчев",
+    "photo": "assets/councillors/ventsi-stoychev.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1651781/%D0%92%D0%B5%D0%BD%D1%86%D0%B8+%D0%A1%D1%82%D0%BE%D0%B9%D1%87%D0%B5%D0%B2.jpg/f2324c9b-71c8-be89-b2b7-0102caae91ca"
+  },
+  {
+    "name": "Венцислав Емилов Мицов",
+    "photo": "assets/councillors/ventsislav-mitsov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/22176/%D0%92%D0%B5%D0%BD%D1%86%D0%B8%D1%81%D0%BB%D0%B0%D0%B2+%D0%95%D0%BC%D0%B8%D0%BB%D0%BE%D0%B2+%D0%9C%D0%B8%D1%86%D0%BE%D0%B2/31b77724-a2f7-43ab-b5ad-84849a1d2b05"
+  },
+  {
+    "name": "Веселин Йорданов Калановски",
+    "photo": "assets/councillors/veselin-kalanovski.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1650397/%D0%92%D0%B5%D1%81%D0%B5%D0%BB%D0%B8%D0%BD+%D0%9A%D0%B0%D0%BB%D0%B0%D0%BD%D0%BE%D0%B2%D1%81%D0%BA%D0%B8-2.jpg/4376e6a3-1dc5-0a46-833b-927a790b6788"
+  },
+  {
+    "name": "Веселин Христов Милев",
+    "photo": "assets/councillors/veselin-milev.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/803131/%D0%92%D0%B5%D1%81%D0%B5%D0%BB%D0%B8%D0%BD+%D0%A5%D1%80%D0%B8%D1%81%D1%82%D0%BE%D0%B2+%D0%9C%D0%B8%D0%BB%D0%B5%D0%B2.jpg/0adccf85-acc5-434b-baae-1f819c9cfb04"
+  },
+  {
+    "name": "Вили Младенов Лилков",
+    "photo": "assets/councillors/vili-lilkov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1651306/%D0%92%D0%B8%D0%BB%D0%B8+%D0%9B%D0%B8%D0%BB%D0%BA%D0%BE%D0%B2.jpg/96e16a61-9438-5767-90e3-94b16abccba4"
+  },
+  {
+    "name": "Виолета Стаменова Тодорова",
+    "photo": "assets/councillors/violeta-todorova.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/22176/%D0%92%D0%B8%D0%BE%D0%BB%D0%B5%D1%82%D0%B0+%D0%A1%D1%82%D0%B0%D0%BC%D0%B5%D0%BD%D0%BE%D0%B2%D0%B0+%D0%A2%D0%BE%D0%B4%D0%BE%D1%80%D0%BE%D0%B2%D0%B0/d38f884e-940b-4462-bb19-a2e34cdaf0d1"
+  },
+  {
+    "name": "Владимир Веселинов Митов",
+    "photo": "assets/councillors/vladimir-mitov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/803131/%D0%92%D0%BB%D0%B0%D0%B4%D0%B8%D0%BC%D0%B8%D1%80+%D0%92%D0%B5%D1%81%D0%B5%D0%BB%D0%B8%D0%BD%D0%BE%D0%B2+%D0%9C%D0%B8%D1%82%D0%BE%D0%B2.jpg/4f358d79-0ee4-4a6b-b338-a0c31f5c511a"
+  },
+  {
+    "name": "Владимир Димитров Данев",
+    "photo": "assets/councillors/vladimir-danev.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/803131/%D0%92%D0%BB%D0%B0%D0%B4%D0%B8%D0%BC%D0%B8%D1%80+%D0%94%D0%B8%D0%BC%D0%B8%D1%82%D1%80%D0%BE%D0%B2+%D0%94%D0%B0%D0%BD%D0%B5%D0%B2.jpg/a685697a-8244-46c8-9b4f-82bd397bbe6e"
+  },
+  {
+    "name": "Владислав Панчев Панев",
+    "photo": "assets/councillors/vladislav-panev.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/803131/%D0%92%D0%BB%D0%B0%D0%B4%D0%B8%D1%81%D0%BB%D0%B0%D0%B2+%D0%9F%D0%B0%D0%BD%D1%87%D0%B5%D0%B2+%D0%9F%D0%B0%D0%BD%D0%B5%D0%B2.jpg/2ab803a5-8b91-499b-9763-2cc6523db162"
+  },
+  {
+    "name": "Войслав Георгиев Тодоров",
+    "photo": "assets/councillors/voyslav-todorov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1651052/%D0%92%D0%BE%D0%B9%D1%81%D0%BB%D0%B0%D0%B2+%D0%A2%D0%BE%D0%B4%D0%BE%D1%80%D0%BE%D0%B2.jpg/ea427e9a-9c33-e60b-95f0-88fdeeb8e74d"
+  },
+  {
+    "name": "Волен Николов Сидеров",
+    "photo": "assets/councillors/volen-siderov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/803131/%D0%92%D0%BE%D0%BB%D0%B5%D0%BD+%D0%9D%D0%B8%D0%BA%D0%BE%D0%BB%D0%BE%D0%B2+%D0%A1%D0%B8%D0%B4%D0%B5%D1%80%D0%BE%D0%B2.jpg/82b2f6db-e4e6-4a05-b683-cfbfc03dfaa4"
+  },
+  {
+    "name": "Георги Валентинов Георгиев",
+    "photo": "assets/councillors/georgi-georgiev.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1651481/%D0%93%D0%B5%D0%BE%D1%80%D0%B3%D0%B8+%D0%93%D0%B5%D0%BE%D1%80%D0%B3%D0%B8%D0%B5%D0%B2.jpg/1c253147-dc27-ff7b-6691-f77d08866080"
+  },
+  {
+    "name": "Гергин Александров Борисов",
+    "photo": "assets/councillors/gergin-borisov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1650397/%D0%93%D0%B5%D1%80%D0%B3%D0%B8%D0%BD+%D0%91%D0%BE%D1%80%D0%B8%D1%81%D0%BE%D0%B2.jpg/2a4fe975-686c-55a8-5926-2dcacca1e6ee"
+  },
+  {
+    "name": "Грети Иванова Стефанова",
+    "photo": "assets/councillors/greti-stefanova.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1650397/%D0%93%D1%80%D0%B5%D1%82%D0%B8+%D0%A1%D1%82%D0%B5%D1%84%D0%B0%D0%BD%D0%BE%D0%B2%D0%B0-2.jpg/e375a140-4496-b73e-a4ca-ff44854bd85f"
+  },
+  {
+    "name": "Деян Николаев Николов",
+    "photo": "assets/councillors/deyan-nikolov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1651781/%D0%94%D0%B5%D1%8F%D0%BD+%D0%9D%D0%B8%D0%BA%D0%BE%D0%BB%D0%BE%D0%B2.jpg/3f2f13c3-3abb-8513-4dd6-2af6cd9e7a5d"
+  },
+  {
+    "name": "Диана Нинова Тонова",
+    "photo": "assets/councillors/diana-tonova.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1651052/%D0%94%D0%B8%D0%B0%D0%BD%D0%B0+%D0%A2%D0%BE%D0%BD%D0%BE%D0%B2%D0%B0.jpg/206a8c10-6893-0e95-e5f7-38af129f15f7"
+  },
+  {
+    "name": "Димитър Бойков Вучев",
+    "photo": "assets/councillors/dimitar-vuchev.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1651481/%D0%94%D0%B8%D0%BC%D0%B8%D1%82%D1%8A%D1%80+%D0%92%D1%83%D1%87%D0%B5%D0%B2.jpg/a19a14ff-737d-19d1-5140-8f85e9997d1f"
+  },
+  {
+    "name": "Димитър Борисов Антов",
+    "photo": "assets/councillors/dimitar-antov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/803131/%D0%94%D0%B8%D0%BC%D0%B8%D1%82%D1%8A%D1%80+%D0%91%D0%BE%D1%80%D0%B8%D1%81%D0%BE%D0%B2+%D0%90%D0%BD%D1%82%D0%BE%D0%B2.jpg/37c4aaa7-e961-434c-81f8-71fcc6080308"
+  },
+  {
+    "name": "Димитър Иванов Данаилов",
+    "photo": "assets/councillors/dimitar-danailov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1651242/%D0%94%D0%B8%D0%BC%D0%B8%D1%82%D1%8A%D1%80+%D0%94%D0%B0%D0%BD%D0%B0%D0%B8%D0%BB%D0%BE%D0%B2.jpg/b5cafaa8-251d-0dc4-e344-df39b4c61042"
+  },
+  {
+    "name": "Димитър Петров Шалъфов",
+    "photo": "assets/councillors/dimitar-shalafov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1650397/%D0%94%D0%B8%D0%BC%D0%B8%D1%82%D1%8A%D1%80+%D0%A8%D0%B0%D0%BB%D1%8A%D1%84%D0%BE%D0%B2.jpg/1082f293-90a5-5201-add0-6855b92b8d76"
+  },
+  {
+    "name": "Димитър Първанов Димитров",
+    "photo": "assets/councillors/dimitar-dimitrov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1650397/%D0%94%D0%B8%D0%BC%D0%B8%D1%82%D1%8A%D1%80+%D0%94%D0%B8%D0%BC%D0%B8%D1%82%D1%80%D0%BE%D0%B2.jpg/8f87a51f-9e38-a994-fd34-ad156cb8578f"
+  },
+  {
+    "name": "Димитър Христов Петров",
+    "photo": "assets/councillors/dimitar-petrov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1650397/%D0%94%D0%B8%D0%BC%D0%B8%D1%82%D1%8A%D1%80+%D0%9F%D0%B5%D1%82%D1%80%D0%BE%D0%B2.jpg/ac0f4fb9-4047-0877-8a7a-0722c354530c"
+  },
+  {
+    "name": "Диян Величков Стаматов",
+    "photo": "assets/councillors/diyan-stamatov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1651481/%D0%94%D0%B8%D1%8F%D0%BD+%D0%A1%D1%82%D0%B0%D0%BC%D0%B0%D1%82%D0%BE%D0%B2.jpg/95486f72-f342-4e26-cde6-a680b9a597a6"
+  },
+  {
+    "name": "Драгомир Иванов Драгомиров",
+    "photo": "assets/councillors/dragomir-dragomirov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1650397/%D0%94%D1%80%D0%B0%D0%B3%D0%BE%D0%BC%D0%B8%D1%80+%D0%98%D0%B2%D0%B0%D0%BD%D0%BE%D0%B2.jpg/9689962b-a1a0-cc70-2c44-7dd138b0bb46"
+  },
+  {
+    "name": "Драгомир Христов Младенов",
+    "photo": "assets/councillors/dragomir-mladenov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1651481/%D0%94%D1%80%D0%B0%D0%B3%D0%BE%D0%BC%D0%B8%D1%80+%D0%9C%D0%BB%D0%B0%D0%B4%D0%B5%D0%BD%D0%BE%D0%B2.jpg/b9c9244f-2b05-a5ae-cf66-fcb10b68f4ca"
+  },
+  {
+    "name": "Екатерина Евлогиева Йорданова",
+    "photo": "assets/councillors/ekaterina-yordanova.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1651481/%D0%95%D0%BA%D0%B0%D1%82%D0%B5%D1%80%D0%B8%D0%BD%D0%B0+%D0%99%D0%BE%D1%80%D0%B4%D0%B0%D0%BD%D0%BE%D0%B2%D0%B0-2023.jpg/2ba765bf-ec78-65f2-52bb-454ac7b800d3"
+  },
+  {
+    "name": "Елен Стойчев Герджиков",
+    "photo": "assets/councillors/elen-gerdzhikov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/789124/%D0%95%D0%BB%D0%B5%D0%BD+%D0%A1%D1%82%D0%BE%D0%B9%D1%87%D0%B5%D0%B2+%D0%93%D0%B5%D1%80%D0%B4%D0%B6%D0%B8%D0%BA%D0%BE%D0%B2.jpg/5fa5b8f2-8213-48f4-bdd6-7cd9f80cd1c1"
+  },
+  {
+    "name": "Емил Александров Димитров",
+    "photo": "assets/councillors/emil-dimitrov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1651781/%D0%95%D0%BC%D0%B8%D0%BB+%D0%94%D0%B8%D0%BC%D0%B8%D1%82%D1%80%D0%BE%D0%B2-2023.jpg/bcbf09e1-9c27-afa2-d3a4-314846b41ea0"
+  },
+  {
+    "name": "Емилия Божидарова Ангелова",
+    "photo": "assets/councillors/emiliya-angelova.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1650397/%D0%95%D0%BC%D0%B8%D0%BB%D0%B8%D1%8F+%D0%90%D0%BD%D0%B3%D0%B5%D0%BB%D0%BE%D0%B2%D0%B0.jpg/12777779-e00b-c5f9-0fcf-ff683b575cbc"
+  },
+  {
+    "name": "Еньо Енев Савов",
+    "photo": "assets/councillors/enyo-savov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1651052/%D0%95%D0%BD%D1%8C%D0%BE+%D0%A1%D0%B0%D0%B2%D0%BE%D0%B2.jpeg/bee56a89-90fb-261d-241c-8230d7011c78"
+  },
+  {
+    "name": "Живка Стоянова Новкова",
+    "photo": "assets/councillors/zhivka-novkova.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/22176/%D0%96%D0%B8%D0%B2%D0%BA%D0%B0+%D0%A1%D1%82%D0%BE%D1%8F%D0%BD%D0%BE%D0%B2%D0%B0+%D0%9D%D0%BE%D0%B2%D0%BA%D0%BE%D0%B2%D0%B0/341093e6-f1e5-44ac-9423-02d23f808789"
+  },
+  {
+    "name": "Зафир Кирилов Зарков",
+    "photo": "assets/councillors/zafir-zarkov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/803131/%D0%97%D0%B0%D1%84%D0%B8%D1%80+%D0%9A%D0%B8%D1%80%D0%B8%D0%BB%D0%BE%D0%B2+%D0%97%D0%B0%D1%80%D0%BA%D0%BE%D0%B2.jpg/27fd3a63-49b0-49b6-8860-19fecb970f25"
+  },
+  {
+    "name": "Ивайло Йорданов Костадинов",
+    "photo": "assets/councillors/ivaylo-kostadinov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1651781/%D0%98%D0%B2%D0%B0%D0%B9%D0%BB%D0%BE+%D0%9A%D0%BE%D1%81%D1%82%D0%B0%D0%B4%D0%B8%D0%BD%D0%BE%D0%B2.jpg/0500c817-fed3-59cf-bb0c-eca5dab1cfdf"
+  },
+  {
+    "name": "Ивайло Тодоров Петков",
+    "photo": "assets/councillors/ivaylo-petkov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/803131/%D0%98%D0%B2%D0%B0%D0%B9%D0%BB%D0%BE+%D0%A2%D0%BE%D0%B4%D0%BE%D1%80%D0%BE%D0%B2+%D0%9F%D0%B5%D1%82%D0%BA%D0%BE%D0%B2.jpg/9a93a57c-ed0d-4a9e-a118-653a681b653c"
+  },
+  {
+    "name": "Ивайло Христов Йонков",
+    "photo": "assets/councillors/ivaylo-yonkov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1651306/%D0%98%D0%B2%D0%B0%D0%B9%D0%BB%D0%BE+%D0%99%D0%BE%D0%BD%D0%BA%D0%BE%D0%B2.jpg/08961a51-d5b7-58ab-c84a-bf1d988260cf"
+  },
+  {
+    "name": "Иван Велков Велков",
+    "photo": "assets/councillors/ivan-velkov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/22176/%D0%98%D0%B2%D0%B0%D0%BD+%D0%92%D0%B5%D0%BB%D0%BA%D0%BE%D0%B2+%D0%92%D0%B5%D0%BB%D0%BA%D0%BE%D0%B2/4fd65977-ca36-4a3c-b57b-7cb4efb0f896"
+  },
+  {
+    "name": "Иван Георгиев Сотиров",
+    "photo": "assets/councillors/ivan-sotirov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1651306/%D0%98%D0%B2%D0%B0%D0%BD+%D0%A1%D0%BE%D1%82%D0%B8%D1%80%D0%BE%D0%B2.jpg/d4d11471-933b-d01a-a81b-730e67916d72"
+  },
+  {
+    "name": "Иван Илиев Илиев",
+    "photo": "assets/councillors/ivan-iliev.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/22176/%D0%98%D0%B2%D0%B0%D0%BD+%D0%98%D0%BB%D0%B8%D0%B5%D0%B2+%D0%98%D0%BB%D0%B8%D0%B5%D0%B2/12da5cd2-8d06-4e55-83d4-15e0c84397e2"
+  },
+  {
+    "name": "Иван Кирилов Кирилов",
+    "photo": "assets/councillors/ivan-kirilov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1651052/%D0%98%D0%B2%D0%B0%D0%BD+%D0%9A%D0%B8%D1%80%D0%B8%D0%BB%D0%BE%D0%B2.jpg/5328fea6-ac2b-9988-a149-4560a67bec14"
+  },
+  {
+    "name": "Иван Максимов Пешев",
+    "photo": "assets/councillors/ivan-peshev.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1651052/%D0%98%D0%B2%D0%B0%D0%BD+%D0%9F%D0%B5%D1%88%D0%B5%D0%B2-2.jpg/7b3befcd-6823-b7a9-5fe3-290a3c959a40"
+  },
+  {
+    "name": "Иван Митьов Виделов",
+    "photo": "assets/councillors/ivan-videlov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1651052/%D0%98%D0%B2%D0%B0%D0%BD+%D0%92%D0%B8%D0%B4%D0%B5%D0%BB%D0%BE%D0%B2-2.jpg/1418d24a-d70e-1108-e601-c446c16d79a9"
+  },
+  {
+    "name": "Иван Михайлов Алексиев",
+    "photo": "assets/councillors/ivan-aleksiev.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1651889/%D0%98%D0%B2%D0%B0%D0%BD+%D0%90%D0%BB%D0%B5%D0%BA%D1%81%D0%B8%D0%B5%D0%B2.jpg/22bf54f4-eb18-427f-64b1-1bfe5a3c199f"
+  },
+  {
+    "name": "Иван Николаев Мечков",
+    "photo": "assets/councillors/ivan-mechkov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/803131/%D0%98%D0%B2%D0%B0%D0%BD+%D0%9D%D0%B8%D0%BA%D0%BE%D0%BB%D0%B0%D0%B5%D0%B2+%D0%9C%D0%B5%D1%87%D0%BA%D0%BE%D0%B2.jpg/f6ae0e4e-479d-4494-8396-55b67882006d"
+  },
+  {
+    "name": "Иван Янчов Таков",
+    "photo": "assets/councillors/ivan-takov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1651052/%D0%98%D0%B2%D0%B0%D0%BD+%D0%A2%D0%B0%D0%BA%D0%BE%D0%B2.jpg/d3f83dea-b547-e1be-8837-0e0a0fd0eaf2"
+  },
+  {
+    "name": "Ивелина Кирилова Джартова",
+    "photo": "assets/councillors/ivelina-dzhartova.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/22176/%D0%98%D0%B2%D0%B5%D0%BB%D0%B8%D0%BD%D0%B0+%D0%9A%D0%B8%D1%80%D0%B8%D0%BB%D0%BE%D0%B2%D0%B0+%D0%94%D0%B6%D0%B0%D1%80%D1%82%D0%BE%D0%B2%D0%B0/99840fdf-62fe-4c41-99e3-27e3a9060c2a"
+  },
+  {
+    "name": "Иветка Тодорова Петрова",
+    "photo": "assets/councillors/ivetka-petrova.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/22176/%D0%98%D0%B2%D0%B5%D1%82%D0%BA%D0%B0+%D0%A2%D0%BE%D0%B4%D0%BE%D1%80%D0%BE%D0%B2%D0%B0+%D0%9F%D0%B5%D1%82%D1%80%D0%BE%D0%B2%D0%B0/5a646536-79a6-48f2-9529-d4d0bbac4cb3"
+  },
+  {
+    "name": "Иво Николаев Божков",
+    "photo": "assets/councillors/ivo-bozhkov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/803131/%D0%98%D0%B2%D0%BE+%D0%9D%D0%B8%D0%BA%D0%BE%D0%BB%D0%B0%D0%B5%D0%B2+%D0%91%D0%BE%D0%B6%D0%BA%D0%BE%D0%B2.jpg/e2ee90c1-b322-479c-9b32-48dbde4c77c1"
+  },
+  {
+    "name": "Иво Спасов Петров",
+    "photo": "assets/councillors/ivo-petrov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/803131/%D0%98%D0%B2%D0%BE+%D0%A1%D0%BF%D0%B0%D1%81%D0%BE%D0%B2+%D0%9F%D0%B5%D1%82%D1%80%D0%BE%D0%B2.jpg/5fec882b-f09e-4c81-bc6a-4b50418cb155"
+  },
+  {
+    "name": "Ирена Тодорова Анастасова",
+    "photo": "assets/councillors/irena-anastasova.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/22176/%D0%98%D1%80%D0%B5%D0%BD%D0%B0+%D0%A2%D0%BE%D0%B4%D0%BE%D1%80%D0%BE%D0%B2%D0%B0+%D0%90%D0%BD%D0%B0%D1%81%D1%82%D0%B0%D1%81%D0%BE%D0%B2%D0%B0/ec15db60-1fcb-4287-a0ec-33163879e583"
+  },
+  {
+    "name": "Ирина Иванова Йорданова-Колева",
+    "photo": "assets/councillors/irina-yordanova-koleva.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/22176/%D0%98%D1%80%D0%B8%D0%BD%D0%B0+%D0%98%D0%B2%D0%B0%D0%BD%D0%BE%D0%B2%D0%B0+%D0%99%D0%BE%D1%80%D0%B4%D0%B0%D0%BD%D0%BE%D0%B2%D0%B0/63cee7bc-f590-4df2-b5b9-fae9b264a52c"
+  },
+  {
+    "name": "Искра Иванова Ангелова",
+    "photo": "assets/councillors/iskra-angelova.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/22176/%D0%98%D1%81%D0%BA%D1%80%D0%B0+%D0%98%D0%B2%D0%B0%D0%BD%D0%BE%D0%B2%D0%B0+%D0%90%D0%BD%D0%B3%D0%B5%D0%BB%D0%BE%D0%B2%D0%B0/ad9594b1-fc1b-4118-9b03-104d33dd3731"
+  },
+  {
+    "name": "Йоанна Николова Драгнева",
+    "photo": "assets/councillors/yoanna-dragneva.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/22176/%D0%99%D0%BE%D0%B0%D0%BD%D0%BD%D0%B0+%D0%9D%D0%B8%D0%BA%D0%BE%D0%BB%D0%BE%D0%B2%D0%B0+%D0%94%D1%80%D0%B0%D0%B3%D0%BD%D0%B5%D0%B2%D0%B0/368bcc28-cf75-434e-a7e7-5cdc055e7a9a"
+  },
+  {
+    "name": "Йордан Валентинов Тодоров",
+    "photo": "assets/councillors/yordan-todorov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1651481/%D0%99%D0%BE%D1%80%D0%B4%D0%B0%D0%BD+%D0%A2%D0%BE%D0%B4%D0%BE%D1%80%D0%BE%D0%B2.jpg/6e3f9497-967c-3dfc-9a33-c85da4acc270"
+  },
+  {
+    "name": "Йордан Димитров Господинов",
+    "photo": "assets/councillors/yordan-gospodinov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/22176/%D0%99%D0%BE%D1%80%D0%B4%D0%B0%D0%BD+%D0%94%D0%B8%D0%BC%D0%B8%D1%82%D1%80%D0%BE%D0%B2+%D0%93%D0%BE%D1%81%D0%BF%D0%BE%D0%B4%D0%B8%D0%BD%D0%BE%D0%B2/f4c8e357-11b8-499a-a9ad-9ea5b6e0b9ae"
+  },
+  {
+    "name": "Калоян Драгомиров Паргов",
+    "photo": "assets/councillors/kaloyan-pargov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/803131/%D0%9A%D0%B0%D0%BB%D0%BE%D1%8F%D0%BD+%D0%94%D1%80%D0%B0%D0%B3%D0%BE%D0%BC%D0%B8%D1%80%D0%BE%D0%B2+%D0%9F%D0%B0%D1%80%D0%B3%D0%BE%D0%B2.jpg/f709e9b8-8c16-4c8f-a2ed-3ceead45237a"
+  },
+  {
+    "name": "Карлос Арналдо Контрера",
+    "photo": "assets/councillors/karlos-kontrera.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1651873/%D0%9A%D0%B0%D1%80%D0%BB%D0%BE%D1%81+%D0%9A%D0%BE%D0%BD%D1%82%D1%80%D0%B5%D1%80%D0%B0.jpg/4906bc6d-14a9-d413-6a23-a3c85eb717ea"
+  },
+  {
+    "name": "Красимир Рангелов Гълъбов",
+    "photo": "assets/councillors/krasimir-galabov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1651781/%D0%9A%D1%80%D0%B0%D1%81%D0%B8%D0%BC%D0%B8%D1%80+%D0%93%D1%8A%D0%BB%D1%8A%D0%B1%D0%BE%D0%B2.jpg/ef384c00-35f7-c225-de4e-cb81cc883d4c"
+  },
+  {
+    "name": "Лорита Георгиева Радева",
+    "photo": "assets/councillors/lorita-radeva.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1651481/%D0%9B%D0%BE%D1%80%D0%B8%D1%82%D0%B0+%D0%A0%D0%B0%D0%B4%D0%B5%D0%B2%D0%B0.jpg/8acf39de-0591-ff71-132f-207754c4c97a"
+  },
+  {
+    "name": "Любомир Михайлов Минчев",
+    "photo": "assets/councillors/lyubomir-minchev.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1651481/%D0%9B%D1%8E%D0%B1%D0%BE%D0%BC%D0%B8%D1%80+%D0%9C%D0%B8%D0%BD%D1%87%D0%B5%D0%B2.jpg/6ae754ab-099e-eb53-40f1-8f88bc4d4e07"
+  },
+  {
+    "name": "Любомир Петров Георгиев",
+    "photo": "assets/councillors/lyubomir-georgiev.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/803131/%D0%9B%D1%8E%D0%B1%D0%BE%D0%BC%D0%B8%D1%80+%D0%9F%D0%B5%D1%82%D1%80%D0%BE%D0%B2+%D0%93%D0%B5%D0%BE%D1%80%D0%B3%D0%B8%D0%B5%D0%B2.jpg/b5caf440-7f53-4da1-8d3e-6c2a7e246970"
+  },
+  {
+    "name": "Малина Едрева Одоен",
+    "photo": "assets/councillors/malina-odoen.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/789499/edreva+2.jpg/a6e71607-0c39-4615-9923-f95cc571c242"
+  },
+  {
+    "name": "Марин Борисов Стоянов",
+    "photo": "assets/councillors/marin-stoyanov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/22176/%D0%9C%D0%B0%D1%80%D0%B8%D0%BD+%D0%91%D0%BE%D1%80%D0%B8%D1%81%D0%BE%D0%B2+%D0%A1%D1%82%D0%BE%D1%8F%D0%BD%D0%BE%D0%B2/4c4bcfe4-0a12-4617-8a97-6adf25c22c14"
+  },
+  {
+    "name": "Марта Руменова Георгиева",
+    "photo": "assets/councillors/marta-georgieva.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1650397/%D0%9C%D0%B0%D1%80%D1%82%D0%B0+%D0%93%D0%B5%D0%BE%D1%80%D0%B3%D0%B8%D0%B5%D0%B2%D0%B0.jpg/57bd7925-8f44-4eaf-f5f4-80abf0e04d7f"
+  },
+  {
+    "name": "Методи Орлинов Лалов",
+    "photo": "assets/councillors/metodi-lalov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/803131/%D0%9C%D0%B5%D1%82%D0%BE%D0%B4%D0%B8+%D0%9E%D1%80%D0%BB%D0%B8%D0%BD%D0%BE%D0%B2+%D0%9B%D0%B0%D0%BB%D0%BE%D0%B2.jpg/207933ad-0a31-42df-b020-6c00a3017c4c"
+  },
+  {
+    "name": "Миглена Буянова Атанасова",
+    "photo": "assets/councillors/miglena-atanasova.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/790515/%D0%9C%D0%B8%D0%B3%D0%BB%D0%B5%D0%BD%D0%B0+%D0%91%D1%83%D1%8F%D0%BD%D0%BE%D0%B2%D0%B0+%D0%90%D1%82%D0%B0%D0%BD%D0%B0%D1%81%D0%BE%D0%B2%D0%B0.jpg/817c6735-686e-427b-be0c-d574c5dea499"
+  },
+  {
+    "name": "Миглена Георгиева Горанова",
+    "photo": "assets/councillors/miglena-goranova.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/22176/%D0%9C%D0%B8%D0%B3%D0%BB%D0%B5%D0%BD%D0%B0+%D0%93%D0%B5%D0%BE%D1%80%D0%B3%D0%B8%D0%B5%D0%B2%D0%B0+%D0%93%D0%BE%D1%80%D0%B0%D0%BD%D0%BE%D0%B2%D0%B0/0b9a6816-cf19-4c7d-a60e-b02ba08d12e5"
+  },
+  {
+    "name": "Милка Христова Христова",
+    "photo": "assets/councillors/milka-hristova.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/803131/%D0%9C%D0%B8%D0%BB%D0%BA%D0%B0+%D0%A5%D1%80%D0%B8%D1%81%D1%82%D0%BE%D0%B2%D0%B0+%D0%A5%D1%80%D0%B8%D1%81%D1%82%D0%BE%D0%B2%D0%B0.jpg/7b3448c9-5c35-4a4a-9def-e9f1539975c8"
+  },
+  {
+    "name": "Мирослав Ласло Боршош",
+    "photo": "assets/councillors/miroslav-borshosh.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1651481/%D0%9C%D0%B8%D1%80%D0%BE%D1%81%D0%BB%D0%B0%D0%B2+%D0%91%D0%BE%D1%80%D1%88%D0%BE%D1%88.jpg/4c3f8bad-8bba-e543-f0c2-bc677c8c1e1b"
+  },
+  {
+    "name": "Мита Дончева Георгиева",
+    "photo": "assets/councillors/mita-georgieva.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/22176/%D0%9C%D0%B8%D1%82%D0%B0+%D0%94%D0%BE%D0%BD%D1%87%D0%B5%D0%B2%D0%B0+%D0%93%D0%B5%D0%BE%D1%80%D0%B3%D0%B8%D0%B5%D0%B2%D0%B0/619fb1e1-b4ad-466a-9e5d-3db540dd4025"
+  },
+  {
+    "name": "Михаил Владимиров Владов",
+    "photo": "assets/councillors/mihail-vladov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/22176/%D0%9C%D0%B8%D1%85%D0%B0%D0%B8%D0%BB+%D0%92%D0%BB%D0%B0%D0%B4%D0%B8%D0%BC%D0%B8%D1%80%D0%BE%D0%B2+%D0%92%D0%BB%D0%B0%D0%B4%D0%BE%D0%B2/e3969808-ad2d-424d-b963-549033006502"
+  },
+  {
+    "name": "Михаил Детелинов Паргов",
+    "photo": "assets/councillors/mihail-pargov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/803131/%D0%9C%D0%B8%D1%85%D0%B0%D0%B8%D0%BB+%D0%94%D0%B5%D1%82%D0%B5%D0%BB%D0%B8%D0%BD%D0%BE%D0%B2+%D0%9F%D0%B0%D1%80%D0%B3%D0%BE%D0%B2.jpg/ed80abee-1cab-4cce-a160-2071482cb3f9"
+  },
+  {
+    "name": "Михаил Иванов Петров",
+    "photo": "assets/councillors/mihail-petrov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/803131/%D0%9C%D0%B8%D1%85%D0%B0%D0%B8%D0%BB+%D0%98%D0%B2%D0%B0%D0%BD%D0%BE%D0%B2+%D0%9F%D0%B5%D1%82%D1%80%D0%BE%D0%B2.jpg/ef9c6be5-90f9-4ff6-8099-a6cf42d83849"
+  },
+  {
+    "name": "Михаил Иванов Ставрев",
+    "photo": "assets/councillors/mihail-stavrev.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/803131/%D0%9C%D0%B8%D1%85%D0%B0%D0%B8%D0%BB+%D0%98%D0%B2%D0%B0%D0%BD%D0%BE%D0%B2+%D0%A1%D1%82%D0%B0%D0%B2%D1%80%D0%B5%D0%B2.jpg/dfb50a63-dce0-4485-8574-366fe3b0db4b"
+  },
+  {
+    "name": "Николай Асенов Стойнев",
+    "photo": "assets/councillors/nikolay-stoynev.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/803131/%D0%9D%D0%B8%D0%BA%D0%BE%D0%BB%D0%B0%D0%B9+%D0%90%D1%81%D0%B5%D0%BD%D0%BE%D0%B2+%D0%A1%D1%82%D0%BE%D0%B9%D0%BD%D0%B5%D0%B2.jpg/cf876125-bc6c-4661-9a5e-97585c190e5b"
+  },
+  {
+    "name": "Николай Вельов Велчев",
+    "photo": "assets/councillors/nikolay-velchev.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1651052/%D0%9D%D0%B8%D0%BA%D0%BE%D0%BB%D0%B0%D0%B9+%D0%92%D0%B5%D0%BB%D1%87%D0%B5%D0%B2.jpg/160aeb7c-2a98-4902-75dd-8353222fe5e9"
+  },
+  {
+    "name": "Николай Милчев Николов",
+    "photo": "assets/councillors/nikolay-nikolov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/803131/%D0%9D%D0%B8%D0%BA%D0%BE%D0%BB%D0%B0%D0%B9+%D0%9C%D0%B8%D0%BB%D1%87%D0%B5%D0%B2+%D0%9D%D0%B8%D0%BA%D0%BE%D0%BB%D0%BE%D0%B2.jpg/09895fbc-7f0c-4fee-a76e-c1da1925bece"
+  },
+  {
+    "name": "Николай Янков Пехливанов",
+    "photo": "assets/councillors/nikolay-pehlivanov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/21367/%D0%9D%D0%B8%D0%BA%D0%BE%D0%BB%D0%B0%D0%B9+%D0%AF%D0%BD%D0%BA%D0%BE%D0%B2+%D0%9F%D0%B5%D1%85%D0%BB%D0%B8%D0%B2%D0%B0%D0%BD%D0%BE%D0%B2+-+2015/3243fdd4-b43d-4fde-832f-083657a93f16"
+  },
+  {
+    "name": "Нина Вълчева Чанева",
+    "photo": "assets/councillors/nina-chaneva.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/22176/%D0%9D%D0%B8%D0%BD%D0%B0+%D0%92%D1%8A%D0%BB%D1%87%D0%B5%D0%B2%D0%B0+%D0%A7%D0%B0%D0%BD%D0%B5%D0%B2%D0%B0/c396524b-af1d-4480-957f-75cfc11a1ab4"
+  },
+  {
+    "name": "Орлин Вилхелм Иванов",
+    "photo": "assets/councillors/orlin-ivanov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/22176/%D0%9E%D1%80%D0%BB%D0%B8%D0%BD+%D0%92%D0%B8%D0%BB%D1%85%D0%B5%D0%BB%D0%BC+%D0%98%D0%B2%D0%B0%D0%BD%D0%BE%D0%B2/17f792d4-6fbb-4097-8181-995decba6ca8"
+  },
+  {
+    "name": "Орлин Иванов Алексиев",
+    "photo": "assets/councillors/orlin-aleksiev.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/22176/%D0%9E%D1%80%D0%BB%D0%B8%D0%BD+%D0%98%D0%B2%D0%B0%D0%BD%D0%BE%D0%B2+%D0%90%D0%BB%D0%B5%D0%BA%D1%81%D0%B8%D0%B5%D0%B2/0217f019-acb8-4bfa-87df-931528fa6a89"
+  },
+  {
+    "name": "Пеню Витанов Пенев",
+    "photo": "assets/councillors/penyu-penev.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/790515/%D0%9F%D0%B5%D0%BD%D1%8C%D0%BE+%D0%9F%D0%B5%D0%BD%D0%B5%D0%B2+-+2021-2023.jpg/5f24a658-47ba-4215-afa2-1199cb77f1a1"
+  },
+  {
+    "name": "Петко Емилов Димитров",
+    "photo": "assets/councillors/petko-dimitrov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/803131/%D0%9F%D0%B5%D1%82%D0%BA%D0%BE+%D0%95%D0%BC%D0%B8%D0%BB%D0%BE%D0%B2+%D0%94%D0%B8%D0%BC%D0%B8%D1%82%D1%80%D0%BE%D0%B2.jpg/0bcfbb2c-4c57-4a11-8fba-9b31ff406489"
+  },
+  {
+    "name": "Пламен Иванов Данаилов",
+    "photo": "assets/councillors/plamen-danailov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1651242/%D0%9F%D0%BB%D0%B0%D0%BC%D0%B5%D0%BD+%D0%94%D0%B0%D0%BD%D0%B0%D0%B8%D0%BB%D0%BE%D0%B2.jpg/8fb2e8bb-40c1-1180-4428-f8db6332c4c2"
+  },
+  {
+    "name": "Пламена Стаменова Терзирадева-Велкова",
+    "photo": "assets/councillors/plamena-terziradeva-velkova.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1650397/%D0%9F%D0%BB%D0%B0%D0%BC%D0%B5%D0%BD%D0%B0+%D0%A2%D0%B5%D1%80%D0%B7%D0%B8%D1%80%D0%B0%D0%B4%D0%B5%D0%B2%D0%B0.jpg/2bb45cc5-1f47-026b-2645-c2b5ab4fc7d5"
+  },
+  {
+    "name": "Прошко Начев Прошков",
+    "photo": "assets/councillors/proshko-proshkov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1651481/%D0%9F%D1%80%D0%BE%D1%88%D0%BA%D0%BE+%D0%9F%D1%80%D0%BE%D1%88%D0%BA%D0%BE%D0%B2.jpg/d2ce3918-47e5-12dd-0a05-7c0b43169f48"
+  },
+  {
+    "name": "Радослав Игнатов Абрашев",
+    "photo": "assets/councillors/radoslav-abrashev.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/803131/%D0%A0%D0%B0%D0%B4%D0%BE%D1%81%D0%BB%D0%B0%D0%B2+%D0%98%D0%B3%D0%BD%D0%B0%D1%82%D0%BE%D0%B2+%D0%90%D0%B1%D1%80%D0%B0%D1%88%D0%B5%D0%B2.jpg/e2450bf4-a44e-463d-a983-665de24a9898"
+  },
+  {
+    "name": "Радослав Йончев Влахов",
+    "photo": "assets/councillors/radoslav-vlahov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/803131/%D0%A0%D0%B0%D0%B4%D0%BE%D1%81%D0%BB%D0%B0%D0%B2+%D0%99%D0%BE%D0%BD%D1%87%D0%B5%D0%B2+%D0%92%D0%BB%D0%B0%D1%85%D0%BE%D0%B2.jpg/1f04c905-e072-497d-b251-f333a63355a1"
+  },
+  {
+    "name": "Росица Юри Николова",
+    "photo": "assets/councillors/rositsa-nikolova.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1650397/%D0%A0%D0%BE%D1%81%D0%B8%D1%86%D0%B0+%D0%9D%D0%B8%D0%BA%D0%BE%D0%BB%D0%BE%D0%B2%D0%B0.jpg/7d5ff199-24f6-1995-a5cc-4725c505aa98"
+  },
+  {
+    "name": "Румен Атанасов Русев",
+    "photo": "assets/councillors/rumen-rusev.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/790515/%D0%A0%D1%83%D0%BC%D0%B5%D0%BD+%D0%90%D1%82%D0%B0%D0%BD%D0%B0%D1%81%D0%BE%D0%B2+%D0%A0%D1%83%D1%81%D0%B5%D0%B2.jpg/e68c9232-8939-4e5f-a23b-6ea78fdb7631"
+  },
+  {
+    "name": "Румен Стенли Александров",
+    "photo": "assets/councillors/rumen-aleksandrov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1651481/%D0%A0%D1%83%D0%BC%D0%B5%D0%BD+%D0%90%D0%BB%D0%B5%D0%BA%D1%81%D0%B0%D0%BD%D0%B4%D1%80%D0%BE%D0%B2-1.jpg/1811438d-3933-1b5b-9e98-963ba6f6ff30"
+  },
+  {
+    "name": "Саад Таммам Алуани",
+    "photo": "assets/councillors/saad-aluani.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1650397/%D0%A1%D0%B0%D0%B0%D0%B4+%D0%90%D0%BB%D1%83%D0%B0%D0%BD%D0%B8.jpg/5ea38761-2f7f-d7bd-45e5-7953f26b3279"
+  },
+  {
+    "name": "Светослав Емилов Витков",
+    "photo": "assets/councillors/svetoslav-vitkov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/22176/%D0%A1%D0%B2%D0%B5%D1%82%D0%BE%D1%81%D0%BB%D0%B0%D0%B2+%D0%95%D0%BC%D0%B8%D0%BB%D0%BE%D0%B2+%D0%92%D0%B8%D1%82%D0%BA%D0%BE%D0%B2/4ae27795-34c8-4be2-8a2e-043149b819d0"
+  },
+  {
+    "name": "Севделина Георгиева Петрова",
+    "photo": "assets/councillors/sevdelina-petrova.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1651781/%D0%A1%D0%B5%D0%B2%D0%B4%D0%B5%D0%BB%D0%B8%D0%BD%D0%B0+%D0%9F%D0%B5%D1%82%D1%80%D0%BE%D0%B2%D0%B0.jpg/83b0febe-b033-eefb-5344-231fecb6b76c"
+  },
+  {
+    "name": "Силвия Георгиева Дойчинова",
+    "photo": "assets/councillors/silviya-doychinova.jpg",
+    "photoSource": "https://council.sofia.bg/documents/d/guest/silvia-georgieva-dojcinova-1"
+  },
+  {
+    "name": "Силвия Тошкова Христова",
+    "photo": "assets/councillors/silviya-hristova.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/803131/%D0%A1%D0%B8%D0%BB%D0%B2%D0%B8%D1%8F+%D0%A2%D0%BE%D1%88%D0%BA%D0%BE%D0%B2%D0%B0+%D0%A5%D1%80%D0%B8%D1%81%D1%82%D0%BE%D0%B2%D0%B0.jpg/e8be1b02-6828-40b4-bab3-a47a6db6b16c"
+  },
+  {
+    "name": "Симеон Борисов Ставрев",
+    "photo": "assets/councillors/simeon-stavrev.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1650397/%D0%A1%D0%B8%D0%BC%D0%B5%D0%BE%D0%BD+%D0%A1%D1%82%D0%B0%D0%B2%D1%80%D0%B5%D0%B2-1.jpg/e38481dc-69da-f268-1efe-ec73a40b5a2f"
+  },
+  {
+    "name": "Симеон Младенов Колев",
+    "photo": "assets/councillors/simeon-kolev.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/803131/%D0%A1%D0%B8%D0%BC%D0%B5%D0%BE%D0%BD+%D0%9C%D0%BB%D0%B0%D0%B4%D0%B5%D0%BD%D0%BE%D0%B2+%D0%9A%D0%BE%D0%BB%D0%B5%D0%B2.jpg/42f0fae6-1d07-42ce-8e65-9283f3f98781"
+  },
+  {
+    "name": "Симеон Славчев Славчев",
+    "photo": "assets/councillors/simeon-slavchev.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/22176/%D0%A1%D0%B8%D0%BC%D0%B5%D0%BE%D0%BD+%D0%A1%D0%BB%D0%B0%D0%B2%D1%87%D0%B5%D0%B2+-+new/92d02d5b-50ca-4b28-80d5-b67ac98ea9ab"
+  },
+  {
+    "name": "Станил Станиславов Станилов",
+    "photo": "assets/councillors/stanil-stanilov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/22176/Stanil+Stanilov.jpg/e0d886fc-942c-4ad6-8242-2adbff94992a"
+  },
+  {
+    "name": "Станислав Чавдаров Младенов",
+    "photo": "assets/councillors/stanislav-mladenov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1651052/%D0%A1%D1%82%D0%B0%D0%BD%D0%B8%D1%81%D0%BB%D0%B0%D0%B2+%D0%9C%D0%BB%D0%B0%D0%B4%D0%B5%D0%BD%D0%BE%D0%B2.jpg/807dd5ef-9d00-623d-1cc3-c6f0c4a24e2d"
+  },
+  {
+    "name": "Станчо Цветанов Станков",
+    "photo": "assets/councillors/stancho-stankov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/22176/%D0%A1%D1%82%D0%B0%D0%BD%D1%87%D0%BE+%D0%A6%D0%B2%D0%B5%D1%82%D0%B0%D0%BD%D0%BE%D0%B2+%D0%A1%D1%82%D0%B0%D0%BD%D0%BA%D0%BE%D0%B2/fdba47cd-6ae5-4266-88e3-e0711affc8bd"
+  },
+  {
+    "name": "Стефан Атанасов Спасов",
+    "photo": "assets/councillors/stefan-spasov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1650397/%D0%A1%D1%82%D0%B5%D1%84%D0%B0%D0%BD+%D0%A1%D0%BF%D0%B0%D1%81%D0%BE%D0%B2.jpg/abd6c748-3a48-1142-532c-6a709ce8b4a9"
+  },
+  {
+    "name": "Стефан Марчев Марков",
+    "photo": "assets/councillors/stefan-markov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1651481/%D0%A1%D1%82%D0%B5%D1%84%D0%B0%D0%BD+%D0%9C%D0%B0%D1%80%D0%BA%D0%BE%D0%B2-1.jpg/fc223d11-7b0f-b6da-1a12-7c17d14623c2"
+  },
+  {
+    "name": "Стоян Илиев Александров",
+    "photo": "assets/councillors/stoyan-aleksandrov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/22176/%D0%A1%D1%82%D0%BE%D1%8F%D0%BD+%D0%98%D0%BB%D0%B8%D0%B5%D0%B2+%D0%90%D0%BB%D0%B5%D0%BA%D1%81%D0%B0%D0%BD%D0%B4%D1%80%D0%BE%D0%B2/1846851d-2fde-439b-85d1-67c0d3a8f53e"
+  },
+  {
+    "name": "Татяна Николова Георгиева",
+    "photo": "assets/councillors/tatyana-georgieva.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1651481/%D0%A2%D0%B0%D1%82%D1%8F%D0%BD%D0%B0+%D0%93%D0%B5%D0%BE%D1%80%D0%B3%D0%B8%D0%B5%D0%B2%D0%B0.jpg/500d792e-2343-038f-34ef-5a5a2b8b9fda"
+  },
+  {
+    "name": "Тодор Николов Цанев",
+    "photo": "assets/councillors/todor-tsanev.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/22176/%D0%A2%D0%BE%D0%B4%D0%BE%D1%80+%D0%9D%D0%B8%D0%BA%D0%BE%D0%BB%D0%BE%D0%B2+%D0%A6%D0%B0%D0%BD%D0%B5%D0%B2/4e959d70-5f05-4a14-b34d-e9ccce926176"
+  },
+  {
+    "name": "Тома Георгиев Белев",
+    "photo": "assets/councillors/toma-belev.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/803131/%D0%A2%D0%BE%D0%BC%D0%B0+%D0%93%D0%B5%D0%BE%D1%80%D0%B3%D0%B8%D0%B5%D0%B2+%D0%91%D0%B5%D0%BB%D0%B5%D0%B2.jpg/2d593713-a23a-403b-ac5a-89db53f4a2b6"
+  },
+  {
+    "name": "Трайчо Димитров Трайков",
+    "photo": "assets/councillors/traycho-traykov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/22176/%D0%A2%D1%80%D0%B0%D0%B9%D1%87%D0%BE+%D0%94%D0%B8%D0%BC%D0%B8%D1%82%D1%80%D0%BE%D0%B2+%D0%A2%D1%80%D0%B0%D0%B9%D0%BA%D0%BE%D0%B2/4226696e-0d8c-4e38-9d58-cc1a1784c207"
+  },
+  {
+    "name": "Христиан Иванов Петров",
+    "photo": "assets/councillors/hristian-petrov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/803131/%D0%A5%D1%80%D0%B8%D1%81%D1%82%D0%B8%D0%B0%D0%BD+%D0%98%D0%B2%D0%B0%D0%BD%D0%BE%D0%B2+%D0%9F%D0%B5%D1%82%D1%80%D0%BE%D0%B2.jpg/54020784-08a2-46f7-833c-6d3323800d67"
+  },
+  {
+    "name": "Христо Веселинов Гадев",
+    "photo": "assets/councillors/hristo-gadev.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1651781/%D0%A5%D1%80%D0%B8%D1%81%D1%82%D0%BE+%D0%93%D0%B0%D0%B4%D0%B5%D0%B2.jpg/f05e336b-7516-3c4d-35e1-33b83cf4f56c?t=1733302301012&version=1.0"
+  },
+  {
+    "name": "Христо Николаев Копаранов",
+    "photo": "assets/councillors/hristo-koparanov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1650397/%D0%A5%D1%80%D0%B8%D1%81%D1%82%D0%BE+%D0%9A%D0%BE%D0%BF%D0%B0%D1%80%D0%B0%D0%BD%D0%BE%D0%B2.jpg/4dae4e6c-e2e3-4028-94d1-9ea94f9a0179"
+  },
+  {
+    "name": "Цветелина Калинова Симеонова-Заркин",
+    "photo": "assets/councillors/tsvetelina-simeonova-zarkin.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1650397/%D0%A6%D0%B2%D0%B5%D1%82%D0%B5%D0%BB%D0%B8%D0%BD%D0%B0+%D0%A1%D0%B8%D0%BC%D0%B5%D0%BE%D0%BD%D0%BE%D0%B2%D0%B0-%D0%97%D0%B0%D1%80%D0%BA%D0%B8%D0%BD.jpg/8661706f-d262-e801-aaef-b46bd312dffc"
+  },
+  {
+    "name": "Цветомир Илиев Петров",
+    "photo": "assets/councillors/tsvetomir-petrov.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/1650397/%D0%A6%D0%B2%D0%B5%D1%82%D0%BE%D0%BC%D0%B8%D1%80+%D0%9F%D0%B5%D1%82%D1%80%D0%BE%D0%B2.jpg/53d1f784-3ad4-55fe-8fcc-0a567bfa5fb8"
+  },
+  {
+    "name": "Яна Веселинова Тодоранова",
+    "photo": "assets/councillors/yana-todoranova.jpg",
+    "photoSource": "https://council.sofia.bg/documents/20182/803131/%D0%AF%D0%BD%D0%B0+%D0%92%D0%B5%D1%81%D0%B5%D0%BB%D0%B8%D0%BD%D0%BE%D0%B2%D0%B0+%D0%A2%D0%BE%D0%B4%D0%BE%D1%80%D0%B0%D0%BD%D0%BE%D0%B2%D0%B0.jpg/82904bfc-4e11-42cb-bac3-c623ed81e5fa"
+  }
+]

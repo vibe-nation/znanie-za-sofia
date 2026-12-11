@@ -4,7 +4,7 @@ import type { ECElementEvent, EChartsType } from 'echarts/core';
 import { NgxEchartsDirective } from 'ngx-echarts';
 import { catchError, of } from 'rxjs';
 import { DataService } from '../../services/data.service';
-import { type PersonPhoto, exactNameKey, indexPeople, initialsOf, shortNameOf } from '../../services/person-photo';
+import { type PersonPhoto, councillorPhoto, indexPeople, initialsOf, shortNameOf } from '../../services/person-photo';
 import { readRecentSearches, storeRecentSearches, withRecentSearch } from '../../services/recent-searches';
 import type { GanttContent } from '../../services/chart/content';
 import {
@@ -157,7 +157,7 @@ export class CouncillorsChartComponent {
     const picked = new Set(this.pickedNames());
     return (this.listsRecent() ? this.recentHits() : this.allHits()).slice(0, MAX_SUGGESTIONS).map((hit) => ({
       ...hit,
-      photo: photos.get(exactNameKey(hit.name))?.photo,
+      photo: councillorPhoto(photos, hit),
       initials: initialsOf(hit.name),
       selected: picked.has(hit.fullName),
     }));
@@ -170,7 +170,7 @@ export class CouncillorsChartComponent {
     const photos = indexPeople(this.people());
     return this.pickedNames().map((fullName) => {
       const name = data.councillors.find((m) => m.fullName === fullName)?.name ?? fullName;
-      return { fullName, name, short: shortNameOf(name), photo: photos.get(exactNameKey(name))?.photo, initials: initialsOf(name) };
+      return { fullName, name, short: shortNameOf(name), photo: councillorPhoto(photos, { name, fullName }), initials: initialsOf(name) };
     });
   });
 

@@ -3,7 +3,7 @@ import { SIDE_PX } from './councillors-layout';
 import { buildGanttChart } from './series';
 import { buildGanttCategories } from './utils';
 import type { GanttItem } from './content';
-import type { PersonPhoto } from '../person-photo';
+import { type PersonPhoto, councillorPhoto, indexPeople } from '../person-photo';
 import type { Source } from '../../models';
 import { textMatchesQuery } from '../name-query';
 
@@ -522,6 +522,7 @@ export function councillorsChart(
 
   const series = buildGanttChart(groups, 0, 10, COUNCILLORS_SERIES_ID, people);
   const careerYears = yearsInCouncil(data);
+  const photos = indexPeople(people);
   /* The row keys out, the party and the council in: the tooltip and the card
      print `group` over the name. */
   series.data.forEach((item: GanttItem) => {
@@ -532,6 +533,8 @@ export function councillorsChart(
     item.content.id = `council|${m.fullName}|${m.value[0]}`;
     item.content.group = [party.name, term ? `СОС ${term.name}` : ''].filter(Boolean).join(' · ');
     item.content.title = m.fullName;
+    /* buildGanttChart looked the portrait up by the short name alone. */
+    item.content.photo = councillorPhoto(photos, m);
     /* The status rides on every moved bar, badged or not: the series keeps
        only a badged one's, and a move to a group has no badge. */
     const moved = moveStatus(m, councilGroups);

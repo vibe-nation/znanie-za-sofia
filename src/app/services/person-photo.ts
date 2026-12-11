@@ -5,6 +5,8 @@ export interface PersonPhoto {
   name: string;
   photo: string;
   matcher: RegExp;
+  /** The three names, when the file gives them: they tell namesakes apart. */
+  fullName?: string;
   /** ISO `YYYY-MM-DD`, when `persons.json` gives it. */
   dateOfBirth?: string;
 }
@@ -43,6 +45,7 @@ export function toPersonRoster(persons: readonly PersonEntry[]): PersonPhoto[] {
       name: entry.name,
       photo: entry.photo,
       matcher: buildMatcher([entry.fullName, entry.name, ...(entry.aliases ?? [])]),
+      ...(entry.fullName ? { fullName: entry.fullName } : {}),
       ...(entry.dateOfBirth ? { dateOfBirth: entry.dateOfBirth } : {}),
     });
   }
@@ -99,6 +102,20 @@ export function indexPeople(people: readonly PersonPhoto[]): PersonIndex {
     if (!index.has(key)) index.set(key, person);
   }
   return index;
+}
+
+/**
+ * A councillor's portrait. Their three names are tried first: councillors share
+ * the short ones with each other and with the people of the timeline, so a
+ * portrait kept under `fullName` (`councillor-photos.json`) is surely theirs.
+ * One found by the short name is left out where its own three names differ.
+ */
+export function councillorPhoto(index: PersonIndex, councillor: { name: string; fullName: string }): string | undefined {
+  const own = index.get(exactNameKey(councillor.fullName));
+  if (own) return own.photo;
+  const namesake = index.get(exactNameKey(councillor.name));
+  const another = namesake?.fullName && exactNameKey(namesake.fullName) !== exactNameKey(councillor.fullName);
+  return another ? undefined : namesake?.photo;
 }
 
 /** Monogram shown in place of a portrait for people we have no photo of. */

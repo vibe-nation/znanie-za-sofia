@@ -5,7 +5,7 @@ import * as echarts from 'echarts/core';
 import { CustomChart } from 'echarts/charts';
 import { DataZoomComponent, GridComponent, MarkLineComponent, TooltipComponent } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
-import { catchError, map, of } from 'rxjs';
+import { catchError, forkJoin, map, of } from 'rxjs';
 import { NavigationComponent } from '../../component/navigation/navigation.component';
 import { CouncillorsChartComponent } from '../../component/councillors-chart/councillors-chart.component';
 import { DetailCardBodyComponent } from '../../component/detail-card-body/detail-card-body.component';
@@ -64,14 +64,12 @@ const DESCRIPTION =
 export class CouncillorsPageComponent {
   protected readonly SIDE_PX = SIDE_PX;
 
-  /** Portraits, for the councillors who have one in persons.json. */
+  private readonly dataService = inject(DataService);
+
+  /** Portraits: the council's own, by the councillor's three names, then those
+      of persons.json. */
   readonly people = toSignal(
-    inject(DataService)
-      .getData<PersonEntry[]>('persons.json')
-      .pipe(
-        map((persons) => toPersonRoster(persons)),
-        catchError(() => of([]))
-      ),
+    forkJoin([this.portraits('councillor-photos.json'), this.portraits('persons.json')]).pipe(map((lists) => toPersonRoster(lists.flat()))),
     { initialValue: [] }
   );
 
@@ -100,6 +98,11 @@ export class CouncillorsPageComponent {
         ],
       },
     });
+  }
+
+  /* A list that does not load leaves its people without a portrait, no more. */
+  private portraits(file: string) {
+    return this.dataService.getData<PersonEntry[]>(file).pipe(catchError(() => of<PersonEntry[]>([])));
   }
 
   /** A second press on the open bar closes its card, as on the timeline. */

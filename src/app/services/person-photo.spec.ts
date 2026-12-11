@@ -1,5 +1,5 @@
 import { PersonEntry } from '../models';
-import { exactNameKey, indexPeople, personByExactName, personByName, shortNameOf, toPersonRoster } from './person-photo';
+import { councillorPhoto, exactNameKey, indexPeople, personByExactName, personByName, shortNameOf, toPersonRoster } from './person-photo';
 
 const registry: PersonEntry[] = [
   { name: 'Йорданка Фандъкова', fullName: 'Йорданка Асенова Фандъкова', photo: 'assets/persons/yordanka-fandakova.jpg', aliases: ['Yordanka Fandakova'] },
@@ -79,6 +79,42 @@ describe('indexPeople', () => {
 
     expect(index.get(exactNameKey('Бойко Борисов'))?.photo).toBe(personByExactName('Бойко Борисов', twice)?.photo);
     expect(index.get(exactNameKey('Бойко Борисов'))?.photo).toBe('assets/persons/boyko-borisov.jpg');
+  });
+});
+
+describe('councillorPhoto', () => {
+  const index = indexPeople(
+    toPersonRoster([
+      { name: 'Николай Милчев Николов', photo: 'assets/councillors/nikolay-milchev-nikolov.jpg' },
+      { name: 'Александър Атанасов Александров', photo: 'assets/councillors/aleksandar-aleksandrov.jpg' },
+      { name: 'Александър Александров', photo: 'assets/persons/aleksandar-aleksandrov.jpg' },
+    ])
+  );
+
+  it('keeps apart councillors who share the short name', () => {
+    expect(councillorPhoto(index, { name: 'Николай Николов', fullName: 'Николай Милчев Николов' })).toBe('assets/councillors/nikolay-milchev-nikolov.jpg');
+    expect(councillorPhoto(index, { name: 'Николай Николов', fullName: 'Николай Симеонов Николов' })).toBeUndefined();
+  });
+
+  it('takes the three names before the short one, which falls back', () => {
+    expect(councillorPhoto(index, { name: 'Александър Александров', fullName: 'Александър Атанасов Александров' })).toBe(
+      'assets/councillors/aleksandar-aleksandrov.jpg'
+    );
+    expect(councillorPhoto(index, { name: 'Александър Александров', fullName: 'Александър Друг Александров' })).toBe(
+      'assets/persons/aleksandar-aleksandrov.jpg'
+    );
+  });
+});
+
+describe('councillorPhoto of a namesake', () => {
+  const index = indexPeople(toPersonRoster([{ name: 'Атанас Атанасов', fullName: 'Атанас Ангелов Атанасов', photo: 'assets/persons/atanas-atanasov.jpg' }]));
+
+  it('leaves out a portrait whose three names are another person’s', () => {
+    expect(councillorPhoto(index, { name: 'Атанас Атанасов', fullName: 'Атанас Петров Атанасов' })).toBeUndefined();
+  });
+
+  it('takes it for the person of those three names', () => {
+    expect(councillorPhoto(index, { name: 'Атанас Атанасов', fullName: 'Атанас Ангелов Атанасов' })).toBe('assets/persons/atanas-atanasov.jpg');
   });
 });
 
