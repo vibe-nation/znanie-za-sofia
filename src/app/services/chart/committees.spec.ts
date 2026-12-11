@@ -7,10 +7,13 @@ import {
   barLabel,
   bodyOn,
   committeeChips,
+  currentChairs,
   mayorStretches,
+  orderByParty,
   memberStretches,
   committeesChart,
   committeesLayout,
+  electionOf,
   postStretches,
 } from './committees';
 import { CouncillorsData, CouncilMandate, GROUP_FOCUS_PREFIX, INDEPENDENT_FOCUS, fade } from './councillors';
@@ -287,6 +290,109 @@ describe('committeesChart with the mayor', () => {
   });
 });
 
+describe('the sources of a post', () => {
+  it('carry what the decision says of that post, and of no other', () => {
+    const [chair, vice] = postStretches(
+      data([
+        post('Димитър Бойков Вучев', 'chair', ['2024-02-08', null], { quotes: { r1: '2.1. Димитър Вучев - председател' } }),
+        post('Стефан Марчев Марков', 'vice', ['2024-02-08', null]),
+      ]),
+      council
+    );
+    expect(chair.sources.map((s) => s.quote)).toEqual(['2.1. Димитър Вучев - председател']);
+    expect(vice.sources.length).toBe(1);
+    expect(vice.sources[0].quote).toBeUndefined();
+  });
+});
+
+describe('electionOf', () => {
+  const voted: CommitteesData = {
+    ...data([]),
+    sources: { r1: { name: 'Решение № 4', link: ['x'], date: '2024-02-08' } },
+    elections: {
+      r1: {
+        decision: 'Решение № 4 от 08.02.2024 г.',
+        link: 'x',
+        notes: ['С едно гласуване.'],
+        ballots: [
+          ['Анна', 'За', 'ГЕРБ'],
+          ['Боян', 'Не гласува', 'БСП'],
+          ['Вера', 'За', 'БСП'],
+        ],
+      },
+    },
+    voteColors: { ГЕРБ: '#2563eb' },
+  };
+
+  it('is the roll call of the decision the post began with', () => {
+    const card = electionOf(voted, post('Димитър Бойков Вучев', 'chair', ['2024-02-08', null]));
+    expect(card?.decision).toBe('Решение № 4 от 08.02.2024 г.');
+    expect(card?.sides.map((s) => [s.vote, s.count, s.parties.map((p) => p.party)])).toEqual([
+      ['За', 2, ['БСП', 'ГЕРБ']],
+      ['Не гласува', 1, ['БСП']],
+    ]);
+  });
+
+  it('is none of a post that began later, or whose vote is not known', () => {
+    expect(electionOf(voted, post('Димитър Бойков Вучев', 'member', ['2025-01-30', null]))).toBeUndefined();
+    expect(electionOf(voted, post('Димитър Бойков Вучев', 'chair', ['2024-02-08', null], { sources: ['r2'] }))).toBeUndefined();
+    expect(electionOf(data([]), post('Димитър Бойков Вучев', 'chair', ['2024-02-08', null]))).toBeUndefined();
+  });
+});
+
+describe('currentChairs', () => {
+  const chairs = (posts: CommitteePost[]) =>
+    Object.fromEntries([...currentChairs(data(posts), council)].map(([id, { name, bodies }]) => [id, [name, ...bodies.map((b) => b.name)]]));
+
+  it('is who chairs a committee today, with the group they sit for', () => {
+    expect(
+      chairs([
+        post('Стефан Марчев Марков', 'chair', ['2024-02-08', '2025-01-30']),
+        post('Димитър Бойков Вучев', 'chair', ['2025-01-30', null]),
+        post('Стефан Марчев Марков', 'vice', ['2025-01-30', null]),
+      ])
+    ).toEqual({ fin: ['Димитър Вучев', 'ГЕРБ'] });
+  });
+
+  it('says of an independent that they are one, then the list they were elected on', () => {
+    expect(chairs([post('Севделина Георгиева Петрова', 'chair', ['2024-02-08', null])])).toEqual({
+      fin: ['Севделина Петрова', 'Независима', 'Възраждане'],
+    });
+  });
+
+  it('says of one who moved to another group the one they are in', () => {
+    expect(chairs([post('Росица Юри Николова', 'chair', ['2024-02-08', null])])).toEqual({ fin: ['Росица Николова', 'Спаси София'] });
+  });
+
+  it('has none for a committee whose chair’s time is over', () => {
+    expect(chairs([post('Димитър Бойков Вучев', 'chair', ['2024-02-08', '2025-01-30'])])).toEqual({});
+  });
+});
+
+describe('orderByParty', () => {
+  const body = (id: string) => ({ id, name: id, color: '#000' });
+  const card = (id: string, ...parties: string[]) => ({ id, chair: parties.length ? { name: id, fullName: id, bodies: parties.map(body) } : undefined });
+
+  it('goes by the parties’ own order, the independents before ПП–ДБ, and puts last who has no chair', () => {
+    const cards = [
+      card('a', INDEPENDENT_FOCUS, 'vaz'),
+      card('b', 'ppdb'),
+      card('c'),
+      card('d', 'itn'),
+      card('e', INDEPENDENT_FOCUS, 'bsp'),
+      card('f', 'bsp'),
+      card('g', 'gerb'),
+      card('h', 'gerb'),
+    ];
+    expect(orderByParty(cards).map((c) => c.id)).toEqual(['g', 'h', 'f', 'd', 'a', 'e', 'b', 'c']);
+  });
+
+  it('puts a party the order does not name after those it does, its cards together', () => {
+    const cards = [card('a', 'x'), card('b', 'y'), card('c', 'x'), card('d', 'ppdb')];
+    expect(orderByParty(cards).map((c) => c.id)).toEqual(['d', 'a', 'c', 'b']);
+  });
+});
+
 describe('memberStretches', () => {
   it('is the members alone, each in a lane under the vice-chairs', () => {
     const stretches = memberStretches(
@@ -395,10 +501,12 @@ describe('a pressed bar', () => {
     post('Росица Юри Николова', 'vice', ['2024-02-08', null]),
     post('Димитър Бойков Вучев', 'chair', ['2024-02-08', null], { committee: 'arch' }),
   ];
-  const draw = (selected: string | null, i: number) => {
-    const options = committeesChart(data(posts), council, { selected });
+  const draw = (selected: string | null, i: number, committee: string | null = null) => {
+    const options = committeesChart(data(posts), council, { selected, committee });
     const params = { dataIndex: i, coordSys: { x: 0, y: 0, width: 1000, height: 1000 } };
-    const x = (t: number) => ((t - Date.parse('2019-01-01')) / (Date.now() - Date.parse('2019-01-01'))) * 1000;
+    /* One „now“ for the whole bar: a millisecond between two reads of the clock would part its ends. */
+    const now = Date.now();
+    const x = (t: number) => ((t - Date.parse('2019-01-01')) / (now - Date.parse('2019-01-01'))) * 1000;
     return postsSeries(options).renderItem(params, { coord: ([t]: number[]) => [x(t), 0], visual: () => '#2563eb' }).children[0].style;
   };
   const ids = postsSeries(committeesChart(data(posts), council)).data.map((b: any) => b.content.id);
@@ -415,6 +523,11 @@ describe('a pressed bar', () => {
     /* 0 and 3 are Вучев’s; 1 and 2 Николова’s, before and after her move. */
     expect([0, 1, 2, 3].map((i) => draw(ids[0], i).opacity ?? 1)).toEqual([1, 0.4, 0.4, 1]);
     expect([0, 1, 2, 3].map((i) => draw(null, i).opacity ?? 1)).toEqual([1, 1, 1, 1]);
+  });
+
+  it('keeps the chosen committee’s bars and dims the rest, unless a person’s card is open', () => {
+    expect([0, 1, 2, 3].map((i) => draw(null, i, 'fin').opacity ?? 1)).toEqual([1, 1, 1, 0.4]);
+    expect([0, 1, 2, 3].map((i) => draw(ids[0], i, 'fin').opacity ?? 1)).toEqual([1, 0.4, 0.4, 1]);
   });
 
   it('rings the pressed bar alone', () => {

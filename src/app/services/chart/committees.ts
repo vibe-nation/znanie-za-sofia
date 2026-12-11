@@ -1,12 +1,13 @@
 import * as echarts from 'echarts/core';
 import type { Source } from '../../models';
+import { type Ballot, voteSides } from '../council-vote';
 import { councillorPhoto, indexPeople, type PersonPhoto } from '../person-photo';
 import { humanDate } from '../utils';
 import { personOfBar } from './bar-person';
 import { GROUP_FOCUS_PREFIX, INDEPENDENT_FOCUS, INDEPENDENT_STRIPE, fade, stripes } from './councillors';
 import type { CouncilMandate, CouncillorsData, ZoomWindow } from './councillors';
 import { SIDE_PX } from './councillors-layout';
-import type { GanttContent } from './content';
+import type { ElectionCard, GanttContent } from './content';
 import { timeRangeLabel } from './series';
 import { needsDarkText } from './utils';
 
@@ -23,6 +24,9 @@ export interface Committee {
   id: string;
   /** The short name at the left of its row. */
   label: string;
+  /** What it does, in a sentence or two, and what bears that out: its card
+      over the chart, with the numbered chips after the text. */
+  about?: { text: string; sources: Source[] };
   /** Its full names, one after the other; the last one's end is `null` while
       the committee exists. */
   names: { name: string; from: string; to: string | null }[];
@@ -43,6 +47,8 @@ export interface CommitteePost {
   comment?: string;
   /** Keys of `CommitteesData.sources`: one decision elects many. */
   sources?: string[];
+  /** What a source says of this very post, in its own words, by its key. */
+  quotes?: Record<string, string>;
 }
 
 /** A stretch in which nobody found who held the post: „няма данни“. A post
@@ -53,11 +59,28 @@ export interface CommitteeGap {
   value: [string, string | null];
 }
 
+/** How the council voted on a decision that elects people to posts. */
+export interface CommitteeElection {
+  /** „Решение № 4 от 08.02.2024 г.“ */
+  decision: string;
+  link: string;
+  /** The protocol, at the page of the vote. */
+  voteLink?: string;
+  notes: string[];
+  /** The roll call, where the protocol has one: name, vote, group on the day. */
+  ballots?: [string, Ballot, string][];
+}
+
 export interface CommitteesData {
   committees: Committee[];
   posts: CommitteePost[];
   gaps?: CommitteeGap[];
   sources?: Record<string, Source>;
+  /** The votes on the decisions of `sources`, by the same keys: those the
+      council publishes the protocols of, since 2024. */
+  elections?: Record<string, CommitteeElection>;
+  /** The colour of each group of the ballots. */
+  voteColors?: Record<string, string>;
   /** Whose candidate each mayor was, `CouncilParty.id` by the three names:
       all that roles.json, where the mayors are, does not say. */
   mayorParties?: Record<string, string>;
@@ -245,7 +268,11 @@ function stretchesOf(data: CommitteesData, council: CouncillorsData, laneOf: (in
     const moves = [mandate.independent?.from, mandate.group?.from].filter((d): d is string => !!d && d > start && (end === null || d < end));
     const days = [start, ...moves.sort(), end];
     const sure = post.confirmed ?? post.value;
-    const sources = (post.sources ?? []).flatMap((key) => data.sources?.[key] ?? []);
+    const sources = (post.sources ?? []).flatMap((key) => {
+      const source = data.sources?.[key];
+      const quote = post.quotes?.[key];
+      return source ? [quote ? { ...source, quote } : source] : [];
+    });
     return days.slice(0, -1).flatMap((day, part) => {
       const body = bodyOf(council, mandate, day!);
       if (!body) return [];
@@ -262,6 +289,42 @@ function stretchesOf(data: CommitteesData, council: CouncillorsData, laneOf: (in
 export function postStretches(data: CommitteesData, council: CouncillorsData): PostStretch[] {
   const lanes = lanesOf([...data.posts, ...(data.gaps ?? [])]);
   return stretchesOf(data, council, (i) => (data.posts[i].role === 'member' ? undefined : lanes[i]));
+}
+
+/** Who chairs a committee today, and for whom: the group they sit for or, of
+    an independent, „Независим“ and then the list they were elected on. */
+export interface CurrentChair {
+  name: string;
+  /** The three names, which the portraits are kept by. */
+  fullName: string;
+  bodies: CouncilBody[];
+}
+
+/** The chairs of today, by `Committee.id`; a committee without one is not there. */
+export function currentChairs(data: CommitteesData, council: CouncillorsData): Map<string, CurrentChair> {
+  const chairs = new Map<string, CurrentChair>();
+  for (const { post, body, mandate, ongoing } of postStretches(data, council)) {
+    if (post.role !== 'chair' || !ongoing) continue;
+    const list = body.id === INDEPENDENT_FOCUS ? partyBody(council, mandate.party) : null;
+    const now = body.id === INDEPENDENT_FOCUS ? { ...body, name: post.fullName.endsWith('а') ? 'Независима' : 'Независим' } : body;
+    chairs.set(post.committee, { name: mandate.name, fullName: post.fullName, bodies: list ? [now, list] : [now] });
+  }
+  return chairs;
+}
+
+/* The order of the parties in the cards over the chart, set by hand. */
+const PARTY_ORDER = ['gerb', 'bsp', 'itn', INDEPENDENT_FOCUS, 'ppdb'];
+
+/**
+ * The committees by the party of who chairs them today: in `PARTY_ORDER`, then
+ * the parties it does not name, and last those without a chair. Those of one
+ * party stay in the order they came in.
+ */
+export function orderByParty<T extends { chair?: CurrentChair }>(cards: readonly T[]): T[] {
+  const partyOf = ({ chair }: T) => chair?.bodies[0].id;
+  const others = [...new Set(cards.map(partyOf))].filter((id) => id !== undefined && !PARTY_ORDER.includes(id));
+  const order = [...PARTY_ORDER, ...others, undefined];
+  return [...cards].sort((a, b) => order.indexOf(partyOf(a)) - order.indexOf(partyOf(b)));
 }
 
 /** The members' posts, of those who neither chair nor are vice-chairs. */
@@ -297,6 +360,25 @@ export function mayorStretches(data: Pick<CommitteesData, 'mayorParties'>, counc
       },
     ];
   });
+}
+
+/* One vote elected a hundred people, so its sides are counted once. */
+const cards = new WeakMap<CommitteeElection, ElectionCard>();
+
+/** Who voted how for someone's election to a post, as the card says it. None of
+    a post that did not begin with the decision it rests on (a chair's time as
+    a member after), or whose vote is not known. */
+export function electionOf(data: CommitteesData, post: CommitteePost): ElectionCard | undefined {
+  const key = post.sources?.[0];
+  const election = key ? data.elections?.[key] : undefined;
+  if (!key || !election || data.sources?.[key]?.date !== post.value[0]) return undefined;
+  let card = cards.get(election);
+  if (!card) {
+    const { ballots = [], ...rest } = election;
+    card = { ...rest, sides: voteSides({ votes: ballots.map(([name, vote, party]) => ({ name, vote, party })), colors: data.voteColors }) };
+    cards.set(election, card);
+  }
+  return card;
 }
 
 /** One chip of the legend: a group and the posts it held. */
@@ -351,6 +433,9 @@ export interface CommitteesView {
   /** The id of the bar whose card is open, this chart's or the councillors':
       its person's bars stay, the rest are dimmed. */
   selected?: string | null;
+  /** The id of the committee whose card is pressed: its bars stay, the rest
+      are dimmed, while no person's card is open. */
+  committee?: string | null;
 }
 
 /** A row of the chart: where it stands, in px from the canvas' top, and where
@@ -461,7 +546,7 @@ function laneBox(top: number, lane: number): { y: number; height: number } {
  * page's to write, where `committeesLayout` says.
  */
 export function committeesChart(data: CommitteesData, council: CouncillorsData, view: CommitteesView = {}): any {
-  const { people = [], focus = null, window = null, narrow = false, roles = null, open, selected = null } = view;
+  const { people = [], focus = null, window = null, narrow = false, roles = null, open, selected = null, committee: chosen = null } = view;
   const posts = postStretches(data, council);
   const gaps = data.gaps ?? [];
   const gapLanes = lanesOf([...data.posts, ...gaps]).slice(data.posts.length);
@@ -510,6 +595,7 @@ export function committeesChart(data: CommitteesData, council: CouncillorsData, 
       to: period[1],
       info: '',
       photo: councillorPhoto(photos, mandate),
+      election: electionOf(data, post),
     };
     return { content, name: mandate.name, value: [index.get(s.row)!, from, to], itemStyle: { color: lit(s) ? body.color : fade(body.color) } };
   });
@@ -646,7 +732,7 @@ export function committeesChart(data: CommitteesData, council: CouncillorsData, 
              rest are dimmed: as a click does on the timeline (series.ts). */
           const pressed = bars[params.dataIndex].content.id === selected;
           const related = !pressed && s.post.fullName === person;
-          const dimmed = person !== null && !pressed && !related;
+          const dimmed = person !== null ? !pressed && !related : chosen !== null && s.post.committee !== chosen;
           const grown = (box: any) => box && (pressed ? { ...box, y: box.y - PRESSED_GROWTH_PX, height: box.height + 2 * PRESSED_GROWTH_PX } : box);
           const whole = grown(clip(params, api, s.row, s.lane, s.from, s.to));
           if (!whole) return null;

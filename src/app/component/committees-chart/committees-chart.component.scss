@@ -22,6 +22,233 @@
   line-height: 1.45;
 }
 
+/* What each committee does: a card each, dressed as the timeline's
+   statements are (`.gov-retro-card`). */
+.committees-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: 0.75rem;
+  list-style: none;
+  margin: 0.9rem 0 1.75rem;
+  padding: 0;
+
+  /* A row drawn sideways, the next card showing at the edge of the screen:
+     one under another, they would put the chart two screens down. The row
+     runs to the screen's edges, over the head's own padding. */
+  &.is-narrow {
+    display: flex;
+    gap: 0.625rem;
+    margin-inline: -20px;
+    padding-inline: 20px;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: 20px;
+  }
+}
+
+.committees-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 0.8rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+
+  &:hover {
+    border-color: var(--ink-5);
+  }
+
+  /* The one lit in the chart: the ink rim of the timeline's chosen statement. */
+  &.is-picked {
+    border-color: var(--ink);
+    box-shadow: 0 0 0 1px var(--ink);
+  }
+
+  .is-narrow > & {
+    flex: 0 0 min(17rem, 82%);
+    scroll-snap-align: start;
+  }
+}
+
+/* The card as one button, under the chips of its sources. */
+.committees-card-pick {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+}
+
+.committees-card-name {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.committees-about {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+
+/* At the card's foot, so that the chairs of a row of cards stand in line. */
+.committees-chair {
+  margin-top: auto;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--ink);
+
+  /* The rule keeps its distance from the text in the tallest card too. */
+  &::before {
+    content: '';
+    display: block;
+    margin: 0.7rem 0;
+    border-top: 1px solid var(--border-soft);
+  }
+}
+
+/* The portrait, and beside it the name over the party: one button, over the
+   card's own. */
+.committees-chair-pick {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 0.6rem;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0.5rem;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover .committees-chair-name {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  &:hover .committees-chair-photo {
+    box-shadow: 0 0 0 2px var(--ink);
+  }
+
+  /* The one whose card is open: the ring of the timeline's lit portraits. */
+  &[aria-pressed='true'] .committees-chair-photo {
+    box-shadow:
+      0 0 0 2px var(--surface),
+      0 0 0 4px var(--ink);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 3px;
+  }
+}
+
+.committees-chair-photo {
+  grid-row: 1 / span 2;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: var(--surface-3);
+  box-shadow: 0 0 0 1px rgba(15, 17, 21, 0.1);
+  object-fit: cover;
+  object-position: center 12%;
+}
+
+.committees-chair-name {
+  grid-column: -2;
+  align-self: end;
+}
+
+/* Beside the portrait, or at the card's edge where there is none. */
+.committees-chair-party {
+  grid-column: -2;
+  align-self: start;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 0.65rem;
+  font-size: 0.8125rem;
+  color: var(--ink-3);
+}
+
+.committees-chair-body {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+/* The sources: the chips of the timeline's cards (`.gov-ref`). */
+.committees-refs {
+  margin-left: 0.3rem;
+  white-space: nowrap;
+}
+
+.committees-ref {
+  position: relative;
+  /* Over the card's own button. */
+  z-index: 2;
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.15rem;
+  height: 1.15rem;
+  padding: 0 0.25rem;
+  border-radius: 999px;
+  background: var(--surface-3);
+  box-shadow: inset 0 0 0 1px var(--border);
+  color: var(--ink-3);
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1;
+  text-decoration: none;
+  vertical-align: 0.1em;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+
+  & + & {
+    margin-left: 0.2rem;
+  }
+
+  /* A small thing to hit with a finger: the link reaches a little past it. */
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -0.35rem -0.1rem;
+  }
+
+  &:hover,
+  &:focus-visible {
+    background: var(--ink);
+    box-shadow: none;
+    color: var(--surface);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+}
+
 /* The councillors' legend, whole: a dozen groups need no folding. */
 .committees-legend {
   display: flex;

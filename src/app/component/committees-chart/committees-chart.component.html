@@ -2,6 +2,49 @@
   <section class="committees" aria-labelledby="committees-title">
     <div class="committees-head" [style.padding-inline.px]="narrow() ? SIDE_PX / 2 : SIDE_PX">
       <h2 class="committees-title" id="committees-title">Комисии</h2>
+
+      <!-- What each committee does, a card each, with its sources as numbered
+           chips. The word joiner keeps the first chip on the line of the
+           last word. On a phone the cards stand in one row, drawn sideways. -->
+      <ul class="committees-cards" [class.is-narrow]="narrow()" aria-label="Какво прави всяка комисия">
+        @for (card of cards(); track card.id) {
+          <li class="committees-card" [class.is-picked]="pickedCard() === card.id">
+            <!-- Laid over the card, so the sources stay links of their own, above it. -->
+            <button
+              type="button"
+              class="committees-card-pick"
+              [attr.aria-pressed]="pickedCard() === card.id"
+              [attr.aria-label]="card.label + ' – членовете в графиката'"
+              (click)="pickCard(card.id)"></button>
+            <h3 class="committees-card-name">{{ card.label }}</h3>
+            <p class="committees-about">{{ card.text }}<span class="committees-refs">&#8288;@for (ref of card.refs; track ref.no) {<a class="committees-ref" [href]="ref.href" target="_blank" rel="noopener" [appTip]="ref.tip ?? ref.label" [attr.aria-label]="'Източник ' + ref.no + ': ' + ref.label">{{ ref.no }}</a>}</span></p>
+            <!-- Who chairs it today and for whom; of an independent, that they
+                 are one, and the list they were elected on. -->
+            @if (card.chair; as chair) {
+              <div class="committees-chair">
+                <!-- A press opens the chair's bar, as a press on the bar does. -->
+                <button
+                  type="button"
+                  class="committees-chair-pick"
+                  [attr.aria-label]="'Председател: ' + chair.name"
+                  [attr.aria-pressed]="isChairOpen(card.id, chair)"
+                  (click)="pickChair(card.id, chair)">
+                  @if (card.photo) {
+                    <img class="committees-chair-photo" [src]="card.photo" alt="" loading="lazy" width="44" height="44" />
+                  }
+                  <b class="committees-chair-name">{{ chair.name }}</b>
+                  <span class="committees-chair-party">
+                    @for (body of chair.bodies; track body.id) {
+                      <span class="committees-chair-body"><span class="committees-swatch" [style.background]="body.color" aria-hidden="true"></span>{{ body.name }}</span>
+                    }
+                  </span>
+                </button>
+              </div>
+            }
+          </li>
+        }
+      </ul>
+
       <p class="committees-lead">
         Плътната лента е председателят, двете тънки под нея – зам.-председателите, в цвета на групата им в съвета. Натисни комисия за членовете ѝ.
       </p>
@@ -54,7 +97,7 @@
             [style.left.px]="row.nameLeft"
             [attr.aria-expanded]="open().has(row.id)"
             [attr.aria-label]="row.label + ' – членове'"
-            [class.is-dim]="hoveredRow() !== null && hoveredRow() !== row.row"
+            [class.is-dim]="isDim(row)"
             (pointerenter)="hoverRow($event, row.row)"
             (pointerleave)="leaveRow()"
             (click)="toggleMembers(row.id)">
@@ -67,7 +110,7 @@
           <span
             class="committees-name"
             [class.is-narrow]="narrow()"
-            [class.is-dim]="hoveredRow() !== null && hoveredRow() !== row.row"
+            [class.is-dim]="isDim(row)"
             [style.top.px]="row.nameMiddle"
             [style.left.px]="row.nameLeft"
             (pointerenter)="hoverRow($event, row.row)"

@@ -123,7 +123,8 @@ export interface DetailContent {
       councillor's years and councils (`councillorFacts`). */
   facts?: { label: string; value: string }[];
   /** Who put the person on the post — the management of a municipal company
-      (`services/chart/companies.ts`). */
+      (`services/chart/companies.ts`), or of a council committee
+      (`services/chart/committees.ts`). */
   election?: ElectionCard;
 }
 

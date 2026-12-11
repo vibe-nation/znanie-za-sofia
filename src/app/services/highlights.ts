@@ -137,13 +137,16 @@ export interface SourceRef {
   tip?: () => string;
 }
 
-/** A statement's sources as the band's chips take them: the link, its hover text and its number from one. */
-export const highlightRefs = ({ sources = [] }: Highlight): SourceRef[] =>
+/** A text's sources as its chips take them: the link, its hover text and its number from one. */
+export const sourceRefs = (sources: readonly Source[]): SourceRef[] =>
   sources.map((source, i) => {
     const label = sourceLabel(source);
     const { quote } = source;
     return { href: source.link[0], label, no: i + 1, ...(quote ? { tip: () => quoteTipHtml(quote, label) } : {}) };
   });
+
+/** A statement's sources as the band's chips take them. */
+export const highlightRefs = ({ sources = [] }: Highlight): SourceRef[] => sourceRefs(sources);
 
 /** What a source's link says on hover: its title, then who published it and when. */
 export function sourceLabel({ name, media, date }: Source): string {

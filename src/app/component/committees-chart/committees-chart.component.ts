@@ -5,15 +5,20 @@ import { NgxEchartsDirective } from 'ngx-echarts';
 import { catchError, of } from 'rxjs';
 import { TipDirective } from '../../directives/tip.directive';
 import { DataService } from '../../services/data.service';
-import type { PersonPhoto } from '../../services/person-photo';
+import { sourceRefs } from '../../services/highlights';
+import { type PersonPhoto, councillorPhoto, indexPeople } from '../../services/person-photo';
 import {
   type CommitteeChip,
   type CommitteesData,
+  type CommitteesRow,
+  type CurrentChair,
   type MayorRole,
   POSTS_SERIES_ID,
   committeeChips,
   committeesChart,
   committeesLayout,
+  currentChairs,
+  orderByParty,
 } from '../../services/chart/committees';
 import type { GanttContent } from '../../services/chart/content';
 import type { CouncillorsData, ZoomWindow } from '../../services/chart/councillors';
@@ -23,8 +28,8 @@ import { SIDE_PX } from '../../services/chart/councillors-layout';
    own width, not the window's: the open card takes part of the page. */
 const NARROW_PX = 640;
 
-/* What a press may land on without letting go of the pressed group. */
-const KEEPS_FOCUS = '.committees-legend button, .committees-all, .committees-canvas, .committees-name, .detail-panel';
+/* What a press may land on without letting go of the pressed group or card. */
+const KEEPS_FOCUS = '.committees-card, .committees-legend button, .committees-all, .committees-canvas, .committees-name, .detail-panel';
 
 /* The second chart of /obshtinski-savetnitsi: which group had the chair and
    the vice-chairs of each standing committee of the municipal council, under
@@ -69,8 +74,24 @@ export class CommitteesChartComponent {
     return data && council ? committeeChips(data, council) : [];
   });
 
+  /** The cards over the chart: what each committee does and who chairs it today, by the chair's party. */
+  protected readonly cards = computed(() => {
+    const data = this.data();
+    const council = this.council();
+    if (!data || !council) return [];
+    const chairs = currentChairs(data, council);
+    const photos = indexPeople(this.people());
+    const cards = data.committees.flatMap(({ id, label, about }) =>
+      about ? [{ id, label, text: about.text, refs: sourceRefs(about.sources), chair: chairs.get(id) }] : []
+    );
+    return orderByParty(cards).map((card) => ({ ...card, photo: card.chair && councillorPhoto(photos, card.chair) }));
+  });
+
   /** The committees whose members are shown, by id. */
   readonly open = signal<ReadonlySet<string>>(new Set());
+
+  /** The committee whose card is pressed, by id: its bars stay lit and the rest are dimmed. */
+  protected readonly pickedCard = signal<string | null>(null);
 
   /** The row whose name is under the mouse: its bars stay, the rest dim. A
       person's own bars do the same under the pointer, within the chart. */
@@ -113,6 +134,7 @@ export class CommitteesChartComponent {
       roles: this.roles(),
       open: this.open(),
       selected: this.selected(),
+      committee: this.pickedCard(),
     });
   });
 
@@ -161,11 +183,62 @@ export class CommitteesChartComponent {
       if (!next.delete(id)) next.add(id);
       return next;
     });
+    this.dropShutCard();
+  }
+
+  /* A card whose members were shut from the chart is no longer pressed. */
+  private dropShutCard(): void {
+    const id = this.pickedCard();
+    if (id && !this.open().has(id)) this.pickedCard.set(null);
+  }
+
+  /* A press on a card opens the committee's members in the chart and dims the
+     other committees; a press on another moves to it, and a second one on the
+     same puts the chart back. */
+  protected pickCard(id: string): void {
+    const was = this.pickedCard();
+    this.leaveRow();
+    this.open.update((open) => {
+      const next = new Set(open);
+      if (was) next.delete(was);
+      if (was !== id) next.add(id);
+      return next;
+    });
+    this.pickedCard.set(was === id ? null : id);
+  }
+
+  /** The row's name fades while another's is under the mouse, or another's card is pressed. */
+  protected isDim({ id, row }: CommitteesRow): boolean {
+    const hovered = this.hoveredRow();
+    return hovered !== null ? hovered !== row : this.pickedCard() !== null && this.pickedCard() !== id;
   }
 
   protected toggleAll(): void {
     const all = this.layout().rows.flatMap((row) => (row.id && row.members ? [row.id] : []));
     this.open.set(new Set(this.allOpen() ? [] : all));
+    this.dropShutCard();
+  }
+
+  /* The bars of the chairs, by committee and person: of a post in two parts,
+     or of two in two terms, the last. */
+  private readonly chairBars = computed(() => {
+    const bars = new Map<string, GanttContent>();
+    const series = this.options()?.series.find((s: { id: string }) => s.id === POSTS_SERIES_ID);
+    for (const { content } of (series?.data ?? []) as { content?: GanttContent }[]) {
+      const [, committee, role, fullName] = content?.id?.split('|') ?? [];
+      if (content && role === 'chair') bars.set(`${committee}|${fullName}`, content);
+    }
+    return bars;
+  });
+
+  protected isChairOpen(committee: string, { fullName }: CurrentChair): boolean {
+    const id = this.chairBars().get(`${committee}|${fullName}`)?.id;
+    return id !== undefined && id === this.selected();
+  }
+
+  protected pickChair(committee: string, { fullName }: CurrentChair): void {
+    const content = this.chairBars().get(`${committee}|${fullName}`);
+    if (content) this.picked.emit(content);
   }
 
   protected onChartInit(chart: EChartsType): void {
@@ -177,7 +250,8 @@ export class CommitteesChartComponent {
     if (content) this.picked.emit(content);
   }
 
-  /* A click outside the chart lets go of the pressed group. Both ends of the
+  /* A click outside the chart lets go of the pressed group and the pressed
+     card, whose members stay open. Both ends of the
      click have to be outside: a drag of the years let go past the chart's edge
      is a click on the page too. */
   private pressedOutside = false;
@@ -187,7 +261,10 @@ export class CommitteesChartComponent {
   }
 
   protected onPageClick(event: Event): void {
-    if (this.focus() !== null && this.pressedOutside && this.isOutside(event)) this.focus.set(null);
+    if (this.pressedOutside && this.isOutside(event)) {
+      this.focus.set(null);
+      this.pickedCard.set(null);
+    }
     this.pressedOutside = false;
   }
 
