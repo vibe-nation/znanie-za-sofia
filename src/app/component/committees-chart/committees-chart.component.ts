@@ -26,12 +26,18 @@ import {
 import type { GanttContent } from '../../services/chart/content';
 import type { CouncillorsData, ZoomWindow } from '../../services/chart/councillors';
 import { SIDE_PX } from '../../services/chart/councillors-layout';
-import { escapeHtml } from '../../services/chart/series';
+import { escapeHtml, timeRangeLabel } from '../../services/chart/series';
 import { durationParts, fullDuration } from '../../services/utils';
 
 /* Narrower than this the committees' names go over their bars. The chart's
    own width, not the window's: the open card takes part of the page. */
 const NARROW_PX = 640;
+
+/* A chair's bar, as its tooltip reads it: the card's content and the bar's colour. */
+interface ChairBar {
+  content: GanttContent;
+  itemStyle?: { color: string };
+}
 
 /* What a press may land on without letting go of the pressed group or card. */
 const KEEPS_FOCUS =
@@ -135,7 +141,13 @@ export class CommitteesChartComponent {
     const cards = data.committees.flatMap(({ id, label, about }) =>
       about ? [{ id, label, text: about.text, refs: sourceRefs(about.sources), chair: chairs.get(id) }] : []
     );
-    return cards.map((card) => ({ ...card, photo: card.chair && councillorPhoto(photos, card.chair) }));
+    return cards.map((card) => ({
+      ...card,
+      photo: card.chair && councillorPhoto(photos, card.chair),
+      /* Built when shown, and here rather than in the template, where each
+         check would make another function of it. */
+      tip: () => this.chairTip(card.id, card.chair),
+    }));
   });
 
   /** Under the chart: how long each group held the chair of each committee,
@@ -317,23 +329,28 @@ export class CommitteesChartComponent {
   /* The bars of the chairs, by committee and person: of a post in two parts,
      or of two in two terms, the last. */
   private readonly chairBars = computed(() => {
-    const bars = new Map<string, GanttContent>();
+    const bars = new Map<string, ChairBar>();
     const series = this.options()?.series.find((s: { id: string }) => s.id === POSTS_SERIES_ID);
-    for (const { content } of (series?.data ?? []) as { content?: GanttContent }[]) {
+    for (const { content, itemStyle } of (series?.data ?? []) as Partial<ChairBar>[]) {
       const [, committee, role, fullName] = content?.id?.split('|') ?? [];
-      if (content && role === 'chair') bars.set(`${committee}|${fullName}`, content);
+      if (content && role === 'chair') bars.set(`${committee}|${fullName}`, { content, itemStyle });
     }
     return bars;
   });
 
   protected isChairOpen(committee: string, { fullName }: CurrentChair): boolean {
-    const id = this.chairBars().get(`${committee}|${fullName}`)?.id;
+    const id = this.chairBars().get(`${committee}|${fullName}`)?.content.id;
     return id !== undefined && id === this.selected();
   }
 
   protected pickChair(committee: string, { fullName }: CurrentChair): void {
-    const content = this.chairBars().get(`${committee}|${fullName}`);
-    if (content) this.picked.emit(content);
+    const bar = this.chairBars().get(`${committee}|${fullName}`);
+    if (bar) this.picked.emit(bar.content);
+  }
+
+  /* The tooltip of the chair's bar, for their portrait and name in the card. */
+  private chairTip(committee: string, chair: CurrentChair | undefined): string {
+    return timeRangeLabel({ data: this.chairBars().get(`${committee}|${chair?.fullName}`) });
   }
 
   protected onChartInit(chart: EChartsType): void {

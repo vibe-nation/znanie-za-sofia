@@ -23,6 +23,7 @@ const GAP = 10;
  *  destroyed. It wears the global `.app-tip` shell (styles.scss). */
 @Directive({
   selector: '[appTip]',
+  exportAs: 'appTip',
   host: {
     '(mouseenter)': 'show()',
     '(mouseleave)': 'hide()',

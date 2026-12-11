@@ -1,7 +1,7 @@
 @if (options(); as opts) {
   <section class="committees" aria-labelledby="committees-title">
     <div class="committees-head" [style.padding-inline.px]="narrow() ? SIDE_PX / 2 : SIDE_PX">
-      <h2 class="committees-title" id="committees-title">Комисии</h2>
+      <h2 class="committees-title" id="committees-title">Комисии мандат 2023–2027</h2>
 
       <!-- What each committee does, a card each, with its sources as numbered
            chips. The word joiner keeps the first chip on the line of the
@@ -22,13 +22,16 @@
                  are one, and the list they were elected on. -->
             @if (card.chair; as chair) {
               <div class="committees-chair">
-                <!-- A press opens the chair's bar, as a press on the bar does. -->
+                <!-- As of the chair's bar: its tooltip under the mouse, and a
+                     press opens its card, which the tooltip makes way for. -->
                 <button
                   type="button"
                   class="committees-chair-pick"
+                  #tip="appTip"
+                  [appTip]="card.tip"
                   [attr.aria-label]="'Председател: ' + chair.name"
                   [attr.aria-pressed]="isChairOpen(card.id, chair)"
-                  (click)="pickChair(card.id, chair)">
+                  (click)="tip.hide(); pickChair(card.id, chair)">
                   @if (card.photo) {
                     <img class="committees-chair-photo" [src]="card.photo" alt="" loading="lazy" width="44" height="44" />
                   }
@@ -45,9 +48,7 @@
         }
       </ul>
 
-      <p class="committees-lead">
-        Плътната лента е председателят, двете тънки под нея – зам.-председателите, в цвета на групата им в съвета. Натисни комисия за членовете ѝ.
-      </p>
+      <h2 class="committees-title">Комисии 2011–2027</h2>
 
       <!-- The groups that held a post, each with its chairs and vice-chairs:
            a press lights one group's bars and the cards of the committees it

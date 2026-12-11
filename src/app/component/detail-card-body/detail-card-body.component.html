@@ -177,7 +177,14 @@
     }
 
     @if (content().description) {
-      <p class="dcb-description">{{ content().description }}</p>
+      @let said = description();
+      <p class="dcb-description">
+        {{ said.before }}
+        @if (said.logo; as logo) {
+          <img class="dcb-description-logo" [src]="logo.src" [alt]="logo.name" [style.width.px]="logo.width" [style.height.px]="logo.height" />
+        }
+        {{ said.after }}
+      </p>
     }
 
     @if (content().comment) {
@@ -232,7 +239,7 @@
           </p>
         }
         @for (side of election.sides; track side.vote) {
-          <div class="dcb-election-side" [style.border-left-color]="sideColors[side.vote]">
+          <div class="dcb-election-side">
             <p class="dcb-election-vote" [style.color]="sideInk[side.vote]">
               <b>{{ side.count }}</b> {{ side.vote.toLowerCase() }}
             </p>

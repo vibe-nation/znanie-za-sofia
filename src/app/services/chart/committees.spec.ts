@@ -397,6 +397,12 @@ describe('electionOf', () => {
     ]);
   });
 
+  it('is of the posts that began when a returned decision came into force', () => {
+    const returned = { ...voted, elections: { r1: { ...voted.elections!['r1'], inForce: '2024-02-22' } } };
+    expect(electionOf(returned, post('Димитър Бойков Вучев', 'chair', ['2024-02-22', null]))?.decision).toBe('Решение № 4 от 08.02.2024 г.');
+    expect(electionOf(returned, post('Димитър Бойков Вучев', 'chair', ['2024-02-08', null]))).toBeUndefined();
+  });
+
   it('is none of a post that began later, or whose vote is not known', () => {
     expect(electionOf(voted, post('Димитър Бойков Вучев', 'member', ['2025-01-30', null]))).toBeUndefined();
     expect(electionOf(voted, post('Димитър Бойков Вучев', 'chair', ['2024-02-08', null], { sources: ['r2'] }))).toBeUndefined();
@@ -677,7 +683,7 @@ describe('the rest of the term', () => {
     const sourced = { ...council, terms: council.terms.map((t) => ({ ...t, sources })) };
     const [{ content }] = postsSeries(committeesChart(data([chair]), sourced)).terms;
     expect(content.name).toBe('Мандат');
-    expect(content.groupRows).toEqual(['Комисия по финанси и бюджет', 'Председател']);
+    expect(content.groupRows).toEqual(['Председател', 'Комисия по финанси и бюджет']);
     expect(content.period).toEqual([day('2023-11-13'), end]);
     expect(content.comment).toContain('Краят е прогноза');
     expect(content.sources).toEqual([{ name: 'Съвет', link: ['https://example.org/s'] }]);
@@ -726,6 +732,35 @@ describe('committeesChart with members', () => {
     expect(bars.map((b: any) => b.content.group)).toEqual(['Председател на Комисия по финанси и бюджет', 'Член на Комисия по финанси и бюджет']);
   });
 
+  it('grows the vice-chairs’ bars of an open committee to take their names, over its members', () => {
+    const vice = post('Росица Юри Николова', 'vice', ['2024-02-08', '2025-01-01']);
+    const draw = (open: string[]) => {
+      const series = postsSeries(committeesChart(data([...posts, vice]), council, { open: new Set(open) }));
+      const x = (t: number) => (t - Date.parse('2019-01-01')) / 1e8;
+      const [chair, its, member] = series.data.map((_: any, dataIndex: number) => {
+        const params = { dataIndex, coordSys: { x: 0, y: 0, width: 5000, height: 1000 } };
+        const { children } = series.renderItem(params, { coord: ([t]: number[]) => [x(t), 0], visual: () => '#2563eb' });
+        return { ...children[0].shape, text: children.find((c: any) => c.type === 'text')?.style.text };
+      });
+      return { chair, its, member };
+    };
+    const shut = draw([]);
+    const open = draw(['fin']);
+    expect(shut.its.text).toBeUndefined();
+    expect(open.its.text).toBe('Росица Николова · ПП–ДБ');
+    expect(open.its.height).toBeGreaterThan(shut.its.height);
+    expect(open.chair.y).toBe(shut.chair.y);
+    /* Clear of the lane of the second vice-chair, which is empty here. */
+    expect(open.member.y).toBeGreaterThan(open.its.y + 2 * open.its.height);
+    /* Another committee's being open changes nothing here. */
+    expect(draw(['arch']).its.height).toBe(shut.its.height);
+  });
+
+  it('leaves a committee’s name where it was when it opens, under the pointer that opened it', () => {
+    const middle = (open: string[]) => committeesLayout(data(posts), council, { open: new Set(open) }).rows[0].nameMiddle;
+    expect(middle(['fin'])).toBe(middle([]));
+  });
+
   it('does not count the members in the legend', () => {
     expect(committeeChips(data(posts), council).map((c) => [c.name, c.chairs, c.vices])).toEqual([['ГЕРБ', 1, 0]]);
   });
@@ -743,7 +778,7 @@ describe('committeesChart', () => {
     expect(chair.content.name).toBe('Димитър Вучев');
     expect(chair.content.group).toBe('Председател на Комисия по финанси и бюджет');
     expect(chair.content.description).toBe('ГЕРБ');
-    expect(chair.content.groupRows).toEqual(['Комисия по финанси и бюджет', 'Председател']);
+    expect(chair.content.groupRows).toEqual(['Председател', 'Комисия по финанси и бюджет']);
     expect(chair.content.bylineBelow).toBeUndefined();
     expect(chair.content.bylineLogo).toEqual(jasmine.objectContaining({ name: 'ГЕРБ', src: 'assets/parties/gerb.svg' }));
     expect(chair.content.from).toBe(day('2024-02-08'));
@@ -767,8 +802,11 @@ describe('committeesChart', () => {
 
   it('says of an independent whose list they were elected on', () => {
     const [bar] = postsSeries(committeesChart(data([post('Севделина Георгиева Петрова', 'chair', ['2024-02-08', null])]), council)).data;
-    expect(bar.content.description).toBe('Независима, избрана от листата на Възраждане');
-    expect(bar.content.bylineLogo).toBeUndefined();
+    /* The day she left the list, though the post began with it. */
+    expect(bar.content.description).toBe(`Независима от ${humanDate('2024-02-08')}, избрана от листата на Възраждане`);
+    expect(bar.content.byline).toBe(`Независима от ${humanDate('2024-02-08')}`);
+    expect(bar.content.bylineElected).toBe('Избрана от листата на Възраждане');
+    expect(bar.content.bylineLogo).toEqual(jasmine.objectContaining({ name: 'Възраждане', src: 'assets/parties/vazrazhdane.png' }));
     expect(bar.content.bylineBelow).toBeTrue();
   });
 

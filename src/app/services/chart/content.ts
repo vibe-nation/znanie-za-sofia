@@ -100,16 +100,20 @@ export interface DetailContent {
   type?: string;
   info?: string;
   description?: string;
-  /** What `group` says in one line, for the tooltip to set in two: the body
-      the post is in, and the post under it. */
-  groupRows?: [body: string, post: string];
+  /** What `group` says in one line, for the tooltip to set in two: the post,
+      and under it the body it is in. */
+  groupRows?: [post: string, body: string];
   /** A few words on whose the bar is (a councillor's group), which the tooltip
       sets after the name; the card has them in `description`. */
   byline?: string;
   /** The byline stands in a row of its own under the name: an independent's,
       which says whose list they were elected on, is too long to follow it. */
   bylineBelow?: true;
-  /** The logo the tooltip draws for the name (`name`) the byline begins with. */
+  /** Of an independent, a row under the byline: the list they were elected on
+      („Избрана от листата на БСП“). */
+  bylineElected?: string;
+  /** The logo the tooltip draws for the name (`name`) the byline begins with,
+      or `bylineElected` ends with. */
   bylineLogo?: PartyLogo & { name: string };
   comment?: string;
   sources?: Source[];

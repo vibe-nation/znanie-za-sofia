@@ -770,9 +770,19 @@ export function buildCurrentDateRule(id: string): any {
    tooltip is measured right before the image loads. */
 function bylineHtml(byline: string, logo: GanttContent['bylineLogo']): string {
   if (!logo || !byline.startsWith(logo.name)) return ` · ${escapeHtml(byline)}`;
-  const { src, name, width, height } = logo;
-  const image = `<img src="${escapeHtml(src)}" alt="${escapeHtml(name)}" style="display:inline-block;vertical-align:middle;margin-left:6px;width:${width}px;height:${height}px;max-width:none;" />`;
-  return ` ${image}${escapeHtml(byline.slice(logo.name.length))}`;
+  return ` ${logoHtml(logo)}${escapeHtml(byline.slice(logo.name.length))}`;
+}
+
+function logoHtml({ src, name, width, height }: NonNullable<GanttContent['bylineLogo']>): string {
+  return `<img src="${escapeHtml(src)}" alt="${escapeHtml(name)}" style="display:inline-block;vertical-align:middle;margin-left:6px;width:${width}px;height:${height}px;max-width:none;" />`;
+}
+
+/* The list an independent was elected on, in a row under the byline: the
+   list's logo for its name, as after a name, where there is one. */
+function electedHtml(elected: string | undefined, logo: GanttContent['bylineLogo']): string {
+  if (!elected) return '';
+  const text = logo && elected.endsWith(logo.name) ? `${escapeHtml(elected.slice(0, -logo.name.length).trimEnd())}${logoHtml(logo)}` : escapeHtml(elected);
+  return `<div style="margin-top:4px;font-size:13px;font-weight:500;color:#4b5563;">${text}</div>`;
 }
 
 export function timeRangeLabel(params: any) {
@@ -791,9 +801,13 @@ export function timeRangeLabel(params: any) {
   const title = escapeHtml(rawTitle);
   /* A byline stands after the name, or under it; a description that only repeats it is left out. */
   const byline = c.byline && !c.bylineBelow ? `<span style="font-weight:600;color:#4b5563;">${bylineHtml(c.byline, c.bylineLogo)}</span>` : '';
-  const bylineRow = c.byline && c.bylineBelow ? `<div style="margin-top:2px;font-size:13px;font-weight:600;color:#4b5563;">${escapeHtml(c.byline)}</div>` : '';
+  const bylineRow =
+    c.byline && c.bylineBelow
+      ? `<div style="margin-top:2px;font-size:13px;font-weight:600;color:#4b5563;">${escapeHtml(c.byline)}</div>${electedHtml(c.bylineElected, c.bylineLogo)}`
+      : '';
+  /* An independent's description is the byline and the row of their list, in one sentence. */
   const desc =
-    c.description && c.description !== c.byline
+    c.description && c.description !== c.byline && !c.bylineElected
       ? `<div style="color:#4b5563;font-size:13px;margin-top:10px;line-height:1.5;">${escapeHtml(c.description)}</div>`
       : '';
   const comment = c.comment ? `<div style="color:#4b5563;font-size:13px;font-style:italic;margin-top:8px;line-height:1.5;">${escapeHtml(c.comment)}</div>` : '';
@@ -801,7 +815,7 @@ export function timeRangeLabel(params: any) {
   /* Only people we have a portrait of get one — no initials fallback, so the tooltip
      for the many people without a photo keeps its original shape. */
   const portrait = c.photo
-    ? `<img src="${escapeHtml(c.photo)}" alt="" aria-hidden="true" style="width:28px;height:28px;border-radius:50%;object-fit:cover;object-position:center 30%;flex:0 0 auto;background:#f4f5f7;" />`
+    ? `<img src="${escapeHtml(c.photo)}" alt="" aria-hidden="true" style="width:72px;height:72px;border-radius:50%;object-fit:cover;object-position:center 30%;flex:0 0 auto;background:#f4f5f7;" />`
     : '';
 
   /* A badged bar's status stands at the right of the role, apart from it,
@@ -810,13 +824,13 @@ export function timeRangeLabel(params: any) {
   const groupText = status
     ? `<div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-size:15px;font-weight:700;color:#4b5563;"><span>${escapeHtml(c.group)}</span>${status}</div>`
     : c.groupRows
-      ? `<div style="font-size:15px;font-weight:700;color:#0f1115;">${escapeHtml(c.groupRows[0])}</div><div style="margin-top:2px;font-size:15px;font-weight:600;color:#0f1115;">${escapeHtml(c.groupRows[1])}</div>`
+      ? `<div style="font-size:15px;font-weight:600;color:#0f1115;">${escapeHtml(c.groupRows[0])}</div><div style="margin-top:2px;font-size:15px;font-weight:700;color:#0f1115;">${escapeHtml(c.groupRows[1])}</div>`
       : `<div style="font-size:15px;font-weight:700;color:#4b5563;">${escapeHtml(c.group)}</div>`;
   const groupLine = !c.group || c.group === rawTitle ? '' : `<div style="margin-bottom:8px;">${groupText}</div>`;
 
   return `<div style="font-family:'Sofia Sans',sans-serif;max-width:420px;min-width:220px;border-left:4px solid ${fill};padding:14px 16px;white-space:normal;word-wrap:break-word;">
     ${groupLine}
-    <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
       ${portrait}
       <div style="font-size:16px;font-weight:700;color:#0f1115;line-height:1.25;">${title}${byline}${bylineRow}</div>
     </div>
@@ -870,15 +884,15 @@ export function councilSeatsHtml(seats: readonly SeatGroup[] | undefined): strin
 /** Who elected them, as the tooltip sums it up: the council's decision and,
     where its roll call is published, the vote as a strip by side, with a tick
     at half of the seats, and under it a box a side, „за“ beside the rest, each
-    listing the groups that voted so, a group a line: who was for and who
-    against is what one looks for first. The names are the card's. The tooltip
+    listing the groups that voted so, a group a line, with no rule between the
+    sides. The names are the card's. The tooltip
     is raw html, outside Angular's style scoping, so it takes the global
     `.vote-tally*` classes of styles.scss. Empty for a bar without an election. */
 export function electionHtml(election: ElectionCard | undefined): string {
   if (!election) return '';
   const { decision, sides, onBoard, notes } = election;
   const line = (text: string) => `<div style="color:#4b5563;font-size:13px;line-height:1.5;">${text}</div>`;
-  const head = decision ? `<div style="font-size:13px;font-weight:700;color:#0f1115;">Избор · ${escapeHtml(decision)}</div>` : '';
+  const head = decision ? `<div style="font-size:14px;font-weight:700;color:#0f1115;">Избор · ${escapeHtml(decision)}</div>` : '';
   const total = sides.reduce((sum, side) => sum + side.count, 0);
   const shade = (side: VoteSide) => `background:${VOTE_SIDE_COLORS[side.vote]};`;
   const blocks = sides.map((side) => `<span class="council-seat" style="width:${((side.count / total) * 100).toFixed(3)}%;${shade(side)}"></span>`).join('');
@@ -889,7 +903,7 @@ export function electionHtml(election: ElectionCard | undefined): string {
           `<li class="vote-tally-row"><span class="vote-tally-dot" style="background:${escapeHtml(p.color)};"></span><span class="vote-tally-party">${escapeHtml(p.party)}</span><b class="vote-tally-count">${p.people.length}<span class="vote-tally-of">/${p.of}</span></b></li>`
       )
       .join('');
-    return `<div class="vote-tally-side" style="border-top-color:${VOTE_SIDE_COLORS[side.vote]};"><div class="vote-tally-head" style="color:${VOTE_SIDE_INK[side.vote]};"><b>${side.count}</b> ${escapeHtml(side.vote.toLowerCase())}</div><ul class="vote-tally-list">${groups}</ul></div>`;
+    return `<div class="vote-tally-side"><div class="vote-tally-head" style="color:${VOTE_SIDE_INK[side.vote]};"><b>${side.count}</b> ${escapeHtml(side.vote.toLowerCase())}</div><ul class="vote-tally-list">${groups}</ul></div>`;
   });
   /* The first side, „за“ wherever someone voted so, has the left column and
      the rest share the right one, which keeps the tooltip short: the sides

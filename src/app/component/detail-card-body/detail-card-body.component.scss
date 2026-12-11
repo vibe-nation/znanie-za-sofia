@@ -569,6 +569,15 @@
   }
 }
 
+/* The party's logo for its name in the description, as in the tooltip.
+   Sized inline, over the reset's `height: auto`. */
+.dcb-description-logo {
+  display: inline-block;
+  max-width: none;
+  margin: 0 0.15rem;
+  vertical-align: middle;
+}
+
 /* ───── Who elected them ───── */
 .dcb-election {
   margin-top: 1.25rem;
@@ -580,9 +589,17 @@
   margin: 0;
 }
 
+/* The decision and the protocol are the section's way to its sources:
+   underlined, so they are seen as links among the notes around them. */
+.dcb-election-decision a,
+.dcb-election-note a {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
 .dcb-election-note {
   margin: 0.35rem 0 0;
-  color: var(--dcb-ink-3);
 }
 
 .dcb-election-strip {
@@ -605,12 +622,13 @@
   }
 }
 
-/* A side of the vote: a line down its left in the side's colour holds its
-   groups together down a long list of names. */
+/* A side of the vote: its count in the side's colour heads it, and a hairline
+   and air part it from the side before. No line down its left: the colour of
+   the head is enough to tell the sides apart. */
 .dcb-election-side {
-  margin-top: 1rem;
-  padding-left: 0.75rem;
-  border-left: 3px solid transparent;
+  margin-top: 1.1rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--dcb-rule);
 
   ul {
     margin: 0;
@@ -619,34 +637,44 @@
   }
 
   li {
-    padding: 0.3rem 0;
+    padding: 0.4rem 0;
   }
 }
 
 .dcb-election-vote {
-  margin: 0 0 0.15rem;
+  margin: 0 0 0.25rem;
   font-weight: 700;
   line-height: 1.2;
 
   b {
-    font-size: 1.35rem;
+    font-size: 1.5rem;
     font-weight: 800;
     font-variant-numeric: tabular-nums;
   }
 }
 
-/* The group, its dot before it and its count at the line's end. */
+/* The group, its square before it, as in the tooltip, and its count at the
+   line's end. */
 .dcb-election-party {
   display: flex;
   align-items: center;
 
+  .dcb-seat-dot {
+    width: 10px;
+    height: 10px;
+    margin-right: 0.5rem;
+    border-radius: 2px;
+  }
+
   b {
-    flex: 1;
     min-width: 0;
+    font-weight: 700;
   }
 }
 
 .dcb-election-count {
+  margin-left: auto;
+  padding-left: 0.5rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -657,10 +685,11 @@
   color: var(--dcb-ink-3);
 }
 
-/* Under the group's name, in line with it rather than with its dot. */
+/* Under the group's name, in line with it rather than with its square. */
 .dcb-election-names {
   display: block;
-  margin-left: calc(9px + 0.45rem);
-  font-size: 0.85rem;
-  line-height: 1.4;
+  margin-top: 0.1rem;
+  margin-left: calc(10px + 0.5rem);
+  font-size: 0.9rem;
+  line-height: 1.45;
 }

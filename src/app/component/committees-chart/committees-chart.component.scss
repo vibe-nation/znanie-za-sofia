@@ -16,12 +16,6 @@
   letter-spacing: -0.015em;
 }
 
-.committees-lead {
-  margin: 0.35rem 0 0.75rem;
-  color: var(--ink-2);
-  line-height: 1.45;
-}
-
 /* What each committee does: a card each, dressed as the timeline's
    statements are (`.gov-retro-card`). */
 .committees-cards {
@@ -263,7 +257,7 @@
   list-style: none;
   /* The first chip's padding taken back, so its swatch stands where the
      heading starts. */
-  margin: 0 0 0.375rem -0.35rem;
+  margin: 0.75rem 0 0.375rem -0.35rem;
   padding: 0;
 }
 

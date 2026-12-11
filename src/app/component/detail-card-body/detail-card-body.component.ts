@@ -117,6 +117,17 @@ export class DetailCardBodyComponent {
   readonly sideColors = VOTE_SIDE_COLORS;
   readonly sideInk = VOTE_SIDE_INK;
 
+  /* The description around the name of the party it begins or ends with,
+     which the party's logo stands for, as in the tooltip: „ГЕРБ до 24 април
+     2025 г.“, „Независим …, избран от листата на БСП“. Whole in `before`
+     where there is no logo, or its name is elsewhere. */
+  readonly description = computed(() => {
+    const { description = '', bylineLogo: logo } = this.content() ?? {};
+    if (logo && description.startsWith(logo.name)) return { before: '', logo, after: description.slice(logo.name.length) };
+    if (logo && description.endsWith(logo.name)) return { before: description.slice(0, -logo.name.length), logo, after: '' };
+    return { before: description, logo: undefined, after: '' };
+  });
+
   /* What a charts.json line measures, from its own Markdown file. A line with
      no file shows no section; anything that is not a line asks for none. */
   private readonly metricFile = httpResource.text(() => {

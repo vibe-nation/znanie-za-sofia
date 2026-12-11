@@ -72,19 +72,19 @@ describe('buildGanttChart tooltip', () => {
     expect(head('Независим').text).toContain('Иван Иванов · Независим');
   });
 
-  it('sets the post in a row under the body it is in, where it is told both', () => {
+  it('sets the post in a row over the body it is in, where it is told both', () => {
     const html = buildGanttChart([], 0, 1, 'gantt-x').tooltip.formatter({
       data: {
         content: {
           group: 'Председател на Комисия по финанси',
-          groupRows: ['Комисия по финанси', 'Председател'],
+          groupRows: ['Председател', 'Комисия по финанси'],
           name: 'Иван Иванов',
           from: new Date('2013-06-14').getTime(),
           to: new Date('2014-06-14').getTime(),
         },
       },
     });
-    expect(html).toMatch(/>Комисия по финанси<\/div><div [^>]*>Председател<\/div>/);
+    expect(html).toMatch(/>Председател<\/div><div [^>]*>Комисия по финанси<\/div>/);
     expect(html).not.toContain('Председател на');
   });
 
@@ -102,6 +102,30 @@ describe('buildGanttChart tooltip', () => {
       },
     });
     expect(html).toMatch(/Иван Иванов<div [^>]*>Независим, избран от листата на БСП<\/div>/);
+  });
+
+  it('draws the logo of the list an independent was elected on, in a row under the byline', () => {
+    const box = document.createElement('div');
+    box.innerHTML = buildGanttChart([], 0, 1, 'gantt-x').tooltip.formatter({
+      data: {
+        content: {
+          group: 'Председател',
+          name: 'Иван Иванов',
+          byline: 'Независим от 12 юни 2025 г.',
+          bylineBelow: true,
+          description: 'Независим от 12 юни 2025 г., избран от листата на БСП',
+          bylineElected: 'Избран от листата на БСП',
+          bylineLogo: { name: 'БСП', src: 'assets/parties/bsp.png', width: 20, height: 28 },
+          from: new Date('2013-06-14').getTime(),
+          to: new Date('2014-06-14').getTime(),
+        },
+      },
+    });
+    expect(box.querySelector('img')?.alt).toBe('БСП');
+    expect(box.textContent).toContain('Независим от 12 юни 2025 г.');
+    /* The description says the same in one sentence, and is left out. */
+    expect(box.textContent).not.toContain('избран от листата');
+    expect(box.textContent).toMatch(/Избран от листата на\s*$|Избран от листата на(?!\s*БСП)/);
   });
 });
 
