@@ -50,24 +50,29 @@
 
       <h2 class="committees-title">Комисии 2011–2027</h2>
 
-      <!-- The groups that held a post, each with its chairs and vice-chairs:
-           a press lights one group's bars and the cards of the committees it
-           chairs today and fades the rest, a second press, or a click outside
-           the chart, shows them all again. -->
+      <!-- The groups that held a post, each with its chairs and vice-chairs,
+           a box each, the two joined: the chairs on the group's colour, the
+           vice-chairs on a pale wash of it; a group that never chaired gets the first one
+           hollow. The card under the mouse says which is which. A press lights
+           one group's bars and the cards of the committees it chairs today
+           and fades the rest, a second press, or a click outside the chart,
+           shows them all again. -->
       <ul class="committees-legend" aria-label="Групи в съвета – председатели и зам.-председатели">
         @for (chip of chips(); track chip.id) {
           <li>
             <button
               type="button"
-              class="committees-chip"
+              class="committees-chip committees-chip--posts"
               [class.is-dim]="focus() !== null && focus() !== chip.id"
               [attr.aria-pressed]="focus() === chip.id"
-              [attr.aria-label]="tipOf(chip)"
-              [appTip]="tipOf(chip)"
+              [attr.aria-label]="labelOf(chip)"
+              [appTip]="chip.tip"
               (click)="toggle(chip.id)">
-              <span class="committees-swatch" [style.background]="chip.color" aria-hidden="true"></span>
               <span>{{ chip.name }}</span>
-              <span class="committees-count"><b>{{ chip.chairs }}</b> · {{ chip.vices }}</span>
+              <span class="committees-posts" [style.--group]="chip.color">
+                <span class="committees-chairs" [class.is-none]="!chip.chairs" [class.is-dark]="chip.dark">{{ chip.chairs }}</span>
+                <span class="committees-vices" [class.is-none]="!chip.vices">{{ chip.vices }}</span>
+              </span>
             </button>
           </li>
         }

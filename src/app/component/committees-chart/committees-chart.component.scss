@@ -253,10 +253,11 @@
 .committees-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.125rem;
+  align-items: center;
+  gap: 0.125rem 0.375rem;
   list-style: none;
-  /* The first chip's padding taken back, so its swatch stands where the
-     heading starts. */
+  /* The padding of a line's first chip taken back, so its name stands where
+     the heading starts. */
   margin: 0.75rem 0 0.375rem -0.35rem;
   padding: 0;
 }
@@ -311,6 +312,62 @@
   b {
     font-weight: 700;
     color: var(--ink-2);
+  }
+}
+
+/* A group of the legend: its name, then its posts. Without a swatch, as the
+   posts are drawn in the group's colour. */
+.committees-chip--posts {
+  gap: 0.375rem;
+  height: 1.625rem;
+  font-weight: 500;
+}
+
+/* The posts a group held, a box each, the two joined into one: the chairs on
+   the group's colour, the vice-chairs after them on a pale wash of it. */
+.committees-posts {
+  display: flex;
+}
+
+.committees-chairs,
+.committees-vices {
+  box-sizing: border-box;
+  min-width: 1.375rem;
+  height: 1.125rem;
+  padding: 0 0.25rem;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.125rem;
+  text-align: center;
+}
+
+.committees-chairs {
+  border-radius: 3px 0 0 3px;
+  background: var(--group);
+  font-weight: 700;
+  color: #fff;
+
+  &.is-dark {
+    color: #1e293b;
+  }
+
+  /* Never chaired a committee: the box's outline, empty. */
+  &.is-none {
+    background: none;
+    box-shadow: inset 0 0 0 1.5px var(--group);
+    font-weight: 600;
+    color: var(--ink-4);
+  }
+}
+
+.committees-vices {
+  border-radius: 0 3px 3px 0;
+  background: color-mix(in srgb, var(--group) 18%, var(--surface));
+  font-weight: 600;
+  color: var(--ink-2);
+
+  &.is-none {
+    color: var(--ink-5);
   }
 }
 

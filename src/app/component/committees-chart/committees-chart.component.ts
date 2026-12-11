@@ -29,6 +29,7 @@ import type { GanttContent } from '../../services/chart/content';
 import type { CouncillorsData, ZoomWindow } from '../../services/chart/councillors';
 import { SIDE_PX } from '../../services/chart/councillors-layout';
 import { escapeHtml, timeRangeLabel } from '../../services/chart/series';
+import { needsDarkText } from '../../services/chart/utils';
 import { durationParts, fullDuration } from '../../services/utils';
 
 /* Narrower than this the committees' names go over their bars. The chart's
@@ -75,6 +76,26 @@ function shareTipHtml({ color, name, of, figure, rows }: ShareTip): string {
       <div style="margin-top:2px;color:#6b7280;">${escapeHtml(of)}</div>
       <div style="margin-top:8px;font-size:17px;font-weight:800;letter-spacing:-0.01em;color:#0f1115;">${escapeHtml(figure)}</div>
       ${lines ? `<table style="margin-top:8px;padding-top:6px;border-top:1px solid #e5e7eb;border-collapse:separate;border-spacing:0;width:100%;">${lines}</table>` : ''}
+    </div>`;
+}
+
+/* What a group of the legend says under the mouse, as a card: the group, then
+   a line a post, each count in the box it has in the legend, so the card says
+   which box is which. Dressed inline, as the share's card is. */
+function chipTipHtml({ color, name, chairs, vices, dark }: CommitteeChip & { dark: boolean }): string {
+  const box =
+    'box-sizing:border-box;min-width:26px;height:21px;padding:0 5px;border-radius:3px;font-size:13px;line-height:21px;text-align:center;font-variant-numeric:tabular-nums;';
+  const group = escapeHtml(color);
+  const chairBox = chairs
+    ? `background:${group};font-weight:700;color:${dark ? '#1e293b' : '#fff'};`
+    : `box-shadow:inset 0 0 0 1.5px ${group};font-weight:600;color:#6b7280;`;
+  const viceBox = `background:color-mix(in srgb, ${group} 18%, #fff);font-weight:600;color:${vices ? '#1f2937' : '#9ca3af'};`;
+  const line = (style: string, count: number, one: string, many: string) =>
+    `<div style="display:flex;align-items:center;gap:8px;margin-top:5px;color:#1f2937;"><span style="${box}${style}">${count}</span>${count === 1 ? one : many}</div>`;
+  return `<div style="padding:11px 14px 12px;font-size:14px;line-height:1.35;">
+      <div style="margin-bottom:8px;font-weight:700;color:#0f1115;">${escapeHtml(name)}</div>
+      ${line(chairBox, chairs, 'председател', 'председатели')}
+      ${line(viceBox, vices, 'зам.-председател', 'зам.-председатели')}
     </div>`;
 }
 
@@ -130,7 +151,13 @@ export class CommitteesChartComponent {
   protected readonly chips = computed(() => {
     const data = this.data();
     const council = this.council();
-    return data && council ? committeeChips(data, council) : [];
+    if (!data || !council) return [];
+    /* `dark`: the count of the chairs stands on the group's colour, as a name
+       on a bar of the chart does, and is dark on the pale ones. */
+    return committeeChips(data, council).map((chip) => {
+      const dressed = { ...chip, dark: needsDarkText(chip.color, 1) };
+      return { ...dressed, tip: () => chipTipHtml(dressed) };
+    });
   });
 
   /** The cards over the chart: what each committee does and who chairs it today. */
@@ -254,7 +281,8 @@ export class CommitteesChartComponent {
     });
   }
 
-  protected tipOf(chip: CommitteeChip): string {
+  /* A group of the legend in words, for who does not see its card. */
+  protected labelOf(chip: CommitteeChip): string {
     return `${chip.name}: председатели – ${chip.chairs}, зам.-председатели – ${chip.vices}`;
   }
 
