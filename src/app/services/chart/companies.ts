@@ -176,7 +176,7 @@ export function companiesLayout(data: CompaniesData, { narrow = false, roles = n
   });
   const list: Pick<CompaniesRow, 'kind' | 'id' | 'label' | 'lanes'>[] = [
     ...(data.mayorParties && hasRow(roles, MAYOR) ? [{ kind: 'mayor' as const, id: 'mayor', label: MAYOR, lanes: 0 }] : []),
-    ...(hasRow(roles, MAJORITY) ? [{ kind: 'majority' as const, id: 'majority', label: 'Най-голяма група в съвета', lanes: 0 }] : []),
+    ...(hasRow(roles, MAJORITY) ? [{ kind: 'majority' as const, id: 'majority', label: 'Най-голяма група в СОС', lanes: 0 }] : []),
     ...data.companies.map(({ id, label }) => ({ kind: 'company' as const, id, label, lanes: lanes.get(id) ?? 0 })),
   ];
   const nameLine = narrow ? NAME_LINE_PX : 0;
