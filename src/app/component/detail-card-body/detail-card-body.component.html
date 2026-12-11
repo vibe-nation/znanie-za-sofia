@@ -14,7 +14,11 @@
               {{ head }}
             }
           </h3>
-          @if (roleUnderName(); as role) {
+          @if (roleRows(); as rows) {
+            <!-- A post in a council committee: the post, and the committee on a line of its own. -->
+            <p class="dcb-role">{{ rows[0] }}</p>
+            <p class="dcb-role dcb-role--body">{{ rows[1] }}</p>
+          } @else if (roleUnderName(); as role) {
             <p class="dcb-role" [class.dcb-role--tip]="!!roleTitle()" [appTip]="roleTitle()">{{ role }}</p>
           }
           @if (statusTag(); as status) {

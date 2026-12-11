@@ -100,7 +100,7 @@ export interface DetailContent {
   type?: string;
   info?: string;
   description?: string;
-  /** What `group` says in one line, for the tooltip to set in two: the post,
+  /** What `group` says in one line, for the tooltip and the card to set in two: the post,
       and under it the body it is in. */
   groupRows?: [post: string, body: string];
   /** A few words on whose the bar is (a councillor's group), which the tooltip

@@ -77,6 +77,10 @@ export class DetailCardBodyComponent {
     return !role || role === this.headName() ? '' : role;
   });
 
+  /* The office in two lines, where the bar gives it so: the post, and the body
+     it is in, whose long name ran on from the post's in one line. */
+  readonly roleRows = computed<readonly [string, string] | null>(() => (this.roleUnderName() ? (this.content().groupRows ?? null) : null));
+
   /* A badged bar's status („временно“), set apart from the role as a coloured
      tag: printed after the role in the same grey, it read as part of the
      office's name and was missed. As the data writes it, as the tooltip does. */

@@ -59,6 +59,11 @@
   line-height: 1.3;
 }
 
+/* The committee the post is in (`roleRows`): the post above it is the one that stands out. */
+.dcb-role--body {
+  font-weight: 500;
+}
+
 /* A bar's status — a temporary appointment („временно“), a councillor's move
    („Спаси София от 24.04.2025 г.“) — as an amber caption led by a short
    rule, not as a chip: it reads as a caveat on the office, in the card's own

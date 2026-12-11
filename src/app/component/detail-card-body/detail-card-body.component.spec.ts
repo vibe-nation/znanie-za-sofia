@@ -110,3 +110,34 @@ describe('DetailCardBodyComponent: the council behind its largest group', () => 
     expect(render({ id: 'x', chart: 'gantt', group: 'Кмет на София', name: 'Васил Терзиев' }).querySelector('.dcb-seats')).toBeNull();
   });
 });
+
+describe('DetailCardBodyComponent: the office under the name', () => {
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      imports: [DetailCardBodyComponent],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
+  });
+
+  function roles(content: DetailContent): (string | undefined)[] {
+    const fixture = TestBed.createComponent(DetailCardBodyComponent);
+    fixture.componentRef.setInput('content', content);
+    fixture.detectChanges();
+    return [...(fixture.nativeElement as HTMLElement).querySelectorAll('.dcb-role')].map((p) => p.textContent?.trim());
+  }
+
+  it('sets a post in a committee in two lines, the post over the committee', () => {
+    expect(
+      roles({
+        name: 'Севделина Петрова',
+        chart: 'gantt',
+        group: 'Председател на Комисия по финанси и бюджет',
+        groupRows: ['Председател', 'Комисия по финанси и бюджет'],
+      })
+    ).toEqual(['Председател', 'Комисия по финанси и бюджет']);
+  });
+
+  it('keeps any other office in one', () => {
+    expect(roles({ name: 'Васил Терзиев', chart: 'gantt', group: 'Кмет на София' })).toEqual(['Кмет на София']);
+  });
+});
