@@ -23,6 +23,8 @@ export interface Company {
   label: string;
   /** Its logo, from the site's root. */
   logo?: string;
+  /** Its own site, where it has one. */
+  website?: string;
   /** What it does and answers for, in a sentence or two, and what bears that out. */
   about?: { text: string; sources: Source[] };
   /** Its full names, one after the other; the last one's end is `null`. */
@@ -153,10 +155,14 @@ export interface CompanyTable {
   logo?: string;
   /** What stands in a missing logo's place. */
   mark: string;
+  /** Its own site: where the link leads, and the address as its words. */
+  site?: { href: string; label: string };
   about?: { text: string; sources: { label: string; href: string }[] };
-  /** Who runs it today, a body each; one whose people are not known says why in `pending`. */
-  now: { body: string; people: CompanyPerson[]; pending?: string }[];
+  /** Who runs it today, a body each; one whose people are not known says why in `pending`. `runs` is on whoever runs the company, not on its boards. */
+  now: { body: string; people: CompanyPerson[]; pending?: string; runs?: true }[];
   rows: { name: string; role: string; from: string; to: string; decision: string; link?: string }[];
+  /** Some day of `rows` is the Trade Register's, marked with a star: the table then says what the star means. */
+  starred?: true;
 }
 
 /** An ISO day in words. */
@@ -188,23 +194,21 @@ function bodiesNow(data: CompaniesData, company: string): CompanyTable['now'] {
       const councillor = data.councillors[fullName]?.as;
       return { name: calledBy(data, fullName), fullName, ...(councillor ? { councillor } : {}) };
     });
-    if (people.length) return [{ body, people }];
+    const runs = RUNS.has(role) ? ({ runs: true } as const) : {};
+    if (people.length) return [{ body, people, ...runs }];
     /* „директорът още не е вписан“, beside the words „Изпълнителен директор“. */
-    return role === 'executive' && gap ? [{ body, people, pending: (gap.label ?? 'няма данни').replace(/^директорът /, '') }] : [];
+    return role === 'executive' && gap ? [{ body, people, pending: (gap.label ?? 'няма данни').replace(/^директорът /, ''), ...runs }] : [];
   });
 }
+
+/* „https://www.metropolitan.bg/“ → „metropolitan.bg“: a site's address as one reads it out. */
+const siteLabel = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
 
 /** Every company's people in words, the latest first: what the build writes into the page. */
 export function companyTables(data: CompaniesData): CompanyTable[] {
   const start = ms(WINDOW_FROM);
-  return data.companies.map((company) => ({
-    company: company.id,
-    name: company.names.at(-1)?.name ?? company.label,
-    ...(company.logo ? { logo: company.logo } : {}),
-    mark: markOf(company.label),
-    ...(company.about ? { about: { text: company.about.text, sources: company.about.sources.map(({ name, link }) => ({ label: name, href: link[0] })) } } : {}),
-    now: bodiesNow(data, company.id),
-    rows: data.posts
+  return data.companies.map((company) => {
+    const rows = data.posts
       .filter((post) => post.company === company.id && ms(post.value[1]) > start)
       .sort((a, b) => b.value[0].localeCompare(a.value[0]) || Number(RUNS.has(b.role)) - Number(RUNS.has(a.role)))
       .map((post) => {
@@ -217,6 +221,19 @@ export function companyTables(data: CompaniesData): CompanyTable[] {
           decision: electedBy(post, decision),
           ...(decision?.link ? { link: decision.link } : {}),
         };
-      }),
-  }));
+      });
+    return {
+      company: company.id,
+      name: company.names.at(-1)?.name ?? company.label,
+      ...(company.logo ? { logo: company.logo } : {}),
+      mark: markOf(company.label),
+      ...(company.website ? { site: { href: company.website, label: siteLabel(company.website) } } : {}),
+      ...(company.about
+        ? { about: { text: company.about.text, sources: company.about.sources.map(({ name, link }) => ({ label: name, href: link[0] })) } }
+        : {}),
+      now: bodiesNow(data, company.id),
+      rows,
+      ...(rows.some((row) => row.from.endsWith('*') || row.to.endsWith('*')) ? { starred: true as const } : {}),
+    };
+  });
 }

@@ -20,7 +20,8 @@
           }
         ]
       },
-      "logo": "assets/companies/metro.png"
+      "logo": "assets/companies/metro.png",
+      "website": "https://www.metropolitan.bg/"
     },
     {
       "id": "avtotransport",
@@ -41,7 +42,8 @@
           }
         ]
       },
-      "logo": "assets/companies/avtotransport.png"
+      "logo": "assets/companies/avtotransport.png",
+      "website": "https://www.sofiabus.bg/"
     },
     {
       "id": "elektrotransport",
@@ -62,7 +64,8 @@
           }
         ]
       },
-      "logo": "assets/companies/elektrotransport.jpg"
+      "logo": "assets/companies/elektrotransport.jpg",
+      "website": "http://elektrotransportsf.com/"
     },
     {
       "id": "mobilnost",
@@ -88,7 +91,8 @@
           }
         ]
       },
-      "logo": "assets/companies/mobilnost.png"
+      "logo": "assets/companies/mobilnost.png",
+      "website": "https://www.sofiatraffic.bg/"
     },
     {
       "id": "toplofikacia",
@@ -109,7 +113,8 @@
           }
         ]
       },
-      "logo": "assets/companies/toplofikacia.png"
+      "logo": "assets/companies/toplofikacia.png",
+      "website": "https://toplo.bg/"
     },
     {
       "id": "vik",
@@ -186,7 +191,8 @@
           }
         ]
       },
-      "logo": "assets/companies/pazari-zapad.png"
+      "logo": "assets/companies/pazari-zapad.png",
+      "website": "https://www.pazari-zapad.bg/"
     },
     {
       "id": "pazari-iztok",
@@ -211,7 +217,8 @@
           }
         ]
       },
-      "logo": "assets/companies/pazari-iztok.png"
+      "logo": "assets/companies/pazari-iztok.png",
+      "website": "https://pazariiztok.com/"
     },
     {
       "id": "pazari-sever",
@@ -236,7 +243,8 @@
           }
         ]
       },
-      "logo": "assets/companies/pazari-sever.png"
+      "logo": "assets/companies/pazari-sever.png",
+      "website": "https://www.pazarisever.bg/"
     },
     {
       "id": "pazari-yug",
@@ -261,7 +269,8 @@
           }
         ]
       },
-      "logo": "assets/companies/pazari-yug.png"
+      "logo": "assets/companies/pazari-yug.png",
+      "website": "https://www.pazari-yug.bg/"
     },
     {
       "id": "imoti",
@@ -286,7 +295,8 @@
           }
         ]
       },
-      "logo": "assets/companies/imoti.png"
+      "logo": "assets/companies/imoti.png",
+      "website": "https://www.sofimoti.bg/"
     },
     {
       "id": "sofinvest",
@@ -316,7 +326,8 @@
           }
         ]
       },
-      "logo": "assets/companies/sofinvest.png"
+      "logo": "assets/companies/sofinvest.png",
+      "website": "https://sofinvest.org/"
     },
     {
       "id": "sofekostroy",
@@ -351,7 +362,8 @@
           }
         ]
       },
-      "logo": "assets/companies/sofekostroy.png"
+      "logo": "assets/companies/sofekostroy.png",
+      "website": "https://sofecostroy.bg/"
     },
     {
       "id": "sportna",
@@ -376,7 +388,8 @@
           }
         ]
       },
-      "logo": "assets/companies/sportna.png"
+      "logo": "assets/companies/sportna.png",
+      "website": "https://sportnasofia2000.com/"
     },
     {
       "id": "egida",
@@ -401,7 +414,8 @@
           }
         ]
       },
-      "logo": "assets/companies/egida.png"
+      "logo": "assets/companies/egida.png",
+      "website": "https://www.egida-sofia.com/"
     },
     {
       "id": "lozana",
@@ -421,7 +435,8 @@
             "link": ["https://portal.registryagency.bg/CR/Reports/ActiveConditionTabResult?uic=121003449"]
           }
         ]
-      }
+      },
+      "website": "https://lozanabg.com/"
     },
     {
       "id": "gis",
@@ -442,7 +457,8 @@
           }
         ]
       },
-      "logo": "assets/companies/gis.png"
+      "logo": "assets/companies/gis.png",
+      "website": "https://gis-sofia.bg/"
     }
   ],
   "posts": [

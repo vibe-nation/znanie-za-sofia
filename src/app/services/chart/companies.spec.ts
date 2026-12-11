@@ -250,11 +250,11 @@ describe('companyTables', () => {
     const [metro, pazar] = companyTables(d);
     const petrov = { name: 'В Петров', fullName: 'В Г Петров' };
     expect(metro.now).toEqual([
-      { body: 'Изпълнителен директор', people: [petrov] },
+      { body: 'Изпълнителен директор', people: [petrov], runs: true },
       { body: 'Съвет на директорите', people: [petrov, { name: 'А Бе', fullName: 'А Б Иванов' }] },
     ]);
     expect(pazar.now).toEqual([
-      { body: 'Изпълнителен директор', people: [], pending: 'още не е вписан' },
+      { body: 'Изпълнителен директор', people: [], pending: 'още не е вписан', runs: true },
       { body: 'Съвет на директорите', people: [{ name: 'Ж Нов', fullName: 'Ж З Нов' }] },
     ]);
   });
@@ -264,6 +264,30 @@ describe('companyTables', () => {
       data([post('Зафир Петров Зарков', ['2024-07-11', null])], { councillors: { 'Зафир Петров Зарков': { as: 'Зафир П. Зарков' } } })
     );
     expect(metro.now[0].people).toEqual([{ name: 'Зафир Зарков', fullName: 'Зафир Петров Зарков', councillor: 'Зафир П. Зарков' }]);
+  });
+
+  it('carries a company’s own site, by its bare address', () => {
+    const d = data([]);
+    d.companies[0].website = 'https://www.metropolitan.bg/';
+    const [metro, pazar] = companyTables(d);
+    expect(metro.site).toEqual({ href: 'https://www.metropolitan.bg/', label: 'metropolitan.bg' });
+    expect(pazar.site).toBeUndefined();
+  });
+
+  it('says which companies have a day of the Trade Register’s, shown with a star', () => {
+    const [metro, pazar] = companyTables(
+      data([
+        post('А А А', ['2015-03-20', '2018-09-13'], { registered: ['from'] }),
+        post('Б Б Б', ['2018-09-13', null]),
+        post('В В В', ['2018-09-13', null], { company: 'pazar' }),
+        /* Its start is not shown, being before the chart. */
+        post('Г Г Г', ['2007-11-19', '2018-09-13'], { company: 'pazar', before: true, registered: ['from'] }),
+      ])
+    );
+    expect(metro.rows.some((row) => row.from.endsWith('*'))).toBeTrue();
+    expect(metro.starred).toBeTrue();
+    expect(pazar.rows.some((row) => row.from.endsWith('*') || row.to.endsWith('*'))).toBeFalse();
+    expect(pazar.starred).toBeUndefined();
   });
 
   it('carries a company’s logo, or the letters that stand for it where there is none', () => {

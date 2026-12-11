@@ -55,13 +55,12 @@ const DESCRIPTION =
 
       @if (tables().length) {
         <section class="companies-list" aria-labelledby="companies-tables-title">
-          <h2 class="pg-h2" id="companies-tables-title">Ръководствата по дружества</h2>
-          <p class="companies-note">Датите са на решенията на Столичния общински съвет; със звезда – на вписването в Търговския регистър.</p>
+          <h2 class="pg-h2" id="companies-tables-title">Дружества</h2>
           @for (table of tables(); track table.company) {
-            <section class="companies-company">
+            <section class="companies-company" [class.is-open]="isOpen(table.company)">
               <!-- The keyboard has the button; the rest of the row is only a larger target for the mouse. -->
               <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
-              <div class="companies-row" [class.is-open]="isOpen(table.company)" (click)="toggle(table.company, $event)">
+              <div class="companies-row" (click)="toggle(table.company, $event)">
                 <div class="companies-logo">
                   @if (table.logo) {
                     <img [src]="table.logo" alt="" loading="lazy" />
@@ -92,31 +91,66 @@ const DESCRIPTION =
                       </span>
                     </p>
                   }
+                  @if (table.site; as site) {
+                    <a class="companies-site" [href]="site.href" target="_blank" rel="noopener">
+                      {{ site.label }}
+                      <!-- Says the link leaves the page. -->
+                      <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5h5v5M9.5 2.5l-7 7" /></svg>
+                      <span class="companies-sr">(отваря се в нов прозорец)</span>
+                    </a>
+                  }
                 </div>
                 <div class="companies-who">
-                  @if (table.now.length) {
-                    <dl class="companies-now">
-                      @for (body of table.now; track body.body) {
-                        <dt>{{ body.body }}</dt>
-                        <dd [class.is-first]="$first && !body.pending" [class.is-pending]="body.pending">
-                          @if (body.pending) {
-                            {{ body.pending }}
-                          } @else {
+                  @for (body of table.now; track body.body) {
+                    @if (body.runs) {
+                      <!-- Whoever runs the company: the face the row is read by. -->
+                      <div class="companies-lead">
+                        @for (person of body.people; track $index) {
+                          <div class="companies-head">
+                            @if (photoOf(table.company, person); as photo) {
+                              <img class="companies-face" [src]="photo" alt="" loading="lazy" />
+                            } @else {
+                              <span class="companies-face" aria-hidden="true">{{ initialsOf(person.name) }}</span>
+                            }
+                            <p class="companies-head-text">
+                              <span class="companies-head-name">{{ person.name }}</span>
+                              <span class="companies-head-role">{{ body.body }}</span>
+                            </p>
+                          </div>
+                        }
+                        @if (body.pending) {
+                          <div class="companies-head is-vacant">
+                            <span class="companies-face" aria-hidden="true"></span>
+                            <p class="companies-head-text">
+                              <span class="companies-head-name">{{ body.pending }}</span>
+                              <span class="companies-head-role">{{ body.body }}</span>
+                            </p>
+                          </div>
+                        }
+                      </div>
+                    }
+                  }
+                  <dl class="companies-boards">
+                    @for (body of table.now; track body.body) {
+                      @if (!body.runs) {
+                        <div class="companies-board">
+                          <dt>{{ body.body }}</dt>
+                          <dd>
                             @for (person of body.people; track $index) {
                               <span class="companies-person">
                                 @if (photoOf(table.company, person); as photo) {
-                                  <img class="companies-photo" [src]="photo" alt="" loading="lazy" />
+                                  <img class="companies-face" [src]="photo" alt="" loading="lazy" />
                                 } @else {
-                                  <span class="companies-photo companies-photo--initials" aria-hidden="true">{{ initialsOf(person.name) }}</span>
+                                  <span class="companies-face" aria-hidden="true">{{ initialsOf(person.name) }}</span>
                                 }
                                 {{ person.name }}
                               </span>
                             }
-                          }
-                        </dd>
+                          </dd>
+                        </div>
                       }
-                    </dl>
-                  }
+                    }
+                  </dl>
                 </div>
               </div>
               <div class="companies-table" [id]="'companies-' + table.company" [hidden]="!isOpen(table.company)">
@@ -150,6 +184,9 @@ const DESCRIPTION =
                     </tbody>
                   </table>
                 </div>
+                @if (table.starred) {
+                  <p class="companies-note">Датите са на решенията на Столичния общински съвет; със звезда – на вписването в Търговския регистър.</p>
+                }
               </div>
             </section>
           }
