@@ -2,7 +2,9 @@
   <section class="committees" aria-labelledby="committees-title">
     <div class="committees-head" [style.padding-inline.px]="narrow() ? SIDE_PX / 2 : SIDE_PX">
       <h2 class="committees-title" id="committees-title">Комисии</h2>
-      <p class="committees-lead">Плътната лента е председателят, двете тънки под нея – зам.-председателите, в цвета на групата им в съвета.</p>
+      <p class="committees-lead">
+        Плътната лента е председателят, двете тънки под нея – зам.-председателите, в цвета на групата им в съвета. Натисни комисия за членовете ѝ.
+      </p>
 
       <!-- The groups that held a post, each with its chairs and vice-chairs:
            a press lights one group's bars and fades the rest, a second press,
@@ -25,15 +27,43 @@
           </li>
         }
       </ul>
+      <button type="button" class="committees-all" [attr.aria-pressed]="allOpen()" (click)="toggleAll()">
+        {{ allOpen() ? 'Скрий членовете' : 'Покажи всички членове' }}
+      </button>
     </div>
 
-    <div
-      #canvas
-      class="committees-canvas"
-      echarts
-      [options]="opts"
-      [style.height.px]="height()"
-      (chartInit)="onChartInit($event)"
-      (chartClick)="onChartClick($event)"></div>
+    <div class="committees-chart">
+      <div
+        #canvas
+        class="committees-canvas"
+        echarts
+        [options]="opts"
+        [style.height.px]="layout().height"
+        (chartInit)="onChartInit($event)"
+        (chartClick)="onChartClick($event)"></div>
+
+      <!-- The rows' names, over the canvas at the places it leaves for them:
+           a committee's is a button that opens and shuts its members. -->
+      @for (row of layout().rows; track row.row) {
+        @if (row.id && row.members) {
+          <button
+            type="button"
+            class="committees-name"
+            [class.is-narrow]="narrow()"
+            [style.top.px]="row.nameMiddle"
+            [style.left.px]="row.nameLeft"
+            [attr.aria-expanded]="open().has(row.id)"
+            [attr.aria-label]="row.label + ' – членове'"
+            (click)="toggleMembers(row.id)">
+            <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true">
+              <path d="M4.5 2.5 L8 6 L4.5 9.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            {{ row.label }}
+          </button>
+        } @else {
+          <span class="committees-name" [class.is-narrow]="narrow()" [style.top.px]="row.nameMiddle" [style.left.px]="row.nameLeft">{{ row.label }}</span>
+        }
+      }
+    </div>
   </section>
 }

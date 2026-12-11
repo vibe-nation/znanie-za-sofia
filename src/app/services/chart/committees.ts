@@ -10,11 +10,11 @@ import { timeRangeLabel } from './series';
 import { needsDarkText } from './utils';
 
 /* public/data/committees.json: who chaired the standing committees of the
-   Sofia municipal council (Столичен общински съвет), and who were their
-   vice-chairs. The party of a post is not in the file: it is the councillor's
+   Sofia municipal council (Столичен общински съвет), who were their
+   vice-chairs and who their members. The party of a post is not in the file: it is the councillor's
    group in the council that day, which councillors.json knows. */
 
-/** A committee's post. The file may hold members too; the chart draws none. */
+/** A committee's post. `member` is a member who is neither of the others. */
 export type PostRole = 'chair' | 'vice' | 'member';
 
 /** One committee, under all the names it went by. */
@@ -40,7 +40,8 @@ export interface CommitteePost {
       the rest, up to the term's start or end, is drawn pale. */
   confirmed?: [string, string | null];
   comment?: string;
-  sources?: Source[];
+  /** Keys of `CommitteesData.sources`: one decision elects many. */
+  sources?: string[];
 }
 
 /** A stretch in which nobody found who held the post: „няма данни“. A post
@@ -55,6 +56,7 @@ export interface CommitteesData {
   committees: Committee[];
   posts: CommitteePost[];
   gaps?: CommitteeGap[];
+  sources?: Record<string, Source>;
   /** Whose candidate each mayor was, `CouncilParty.id` by the three names:
       all that roles.json, where the mayors are, does not say. */
   mayorParties?: Record<string, string>;
@@ -88,8 +90,10 @@ export interface PostStretch {
   /** The committee's row, counted among the committees; the mayor's is
       `MAYOR_ROW`, over them. */
   row: number;
-  /** In the row: 0 the chair's bar, 1 and 2 the vice-chairs'. */
-  lane: 0 | 1 | 2;
+  /** In the row: 0 the chair's bar, 1 and 2 the vice-chairs', from
+      `FIRST_MEMBER_LANE` on the members'. */
+  lane: number;
+  sources: Source[];
   /** The part of it the sources bear out. Empty (start at the end) where none is. */
   confirmed: [number, number];
 }
@@ -100,7 +104,8 @@ export const MAYOR_ROW = -1;
 
 export const POSTS_SERIES_ID = 'committee-posts';
 const GAPS_SERIES_ID = 'committee-gaps';
-const NAMES_SERIES_ID = 'committee-names';
+const RULES_SERIES_ID = 'committee-rules';
+const FIRST_MEMBER_LANE = 3;
 
 /* The independents are no party's; the same grey as in the roles' row of the
    council's largest group. */
@@ -116,6 +121,10 @@ const CHAIR_PX = 26;
 const VICE_PX = 9;
 const LANE_GAP_PX = 3;
 const BARS_PX = CHAIR_PX + 2 * (VICE_PX + LANE_GAP_PX);
+/* The members, once a committee is open: a bar each, tall enough for a name. */
+const MEMBERS_GAP_PX = 8;
+const MEMBER_PX = 18;
+const MEMBER_GAP_PX = 2;
 /* On a phone the committee's name goes over its bars: at their left it would
    leave them a third of the screen. */
 const NAME_LINE_PX = 19;
@@ -142,7 +151,9 @@ function mandateOn(council: CouncillorsData, fullName: string, day: string): Cou
 }
 
 function bodyOf(council: CouncillorsData, m: CouncilMandate, day: string): CouncilBody | null {
-  if (m.independent && (m.independent.from ?? '') <= day) return INDEPENDENT_BODY;
+  /* With no day given, the council never said when they left the list: they
+     stay on it, as in the row of the council's largest group. */
+  if (m.independent?.from && m.independent.from <= day) return INDEPENDENT_BODY;
   if (m.group && m.group.from <= day) {
     const group = council.groups?.find((g) => g.id === m.group!.id);
     if (group) return { id: GROUP_FOCUS_PREFIX + group.id, name: group.name, color: group.color };
@@ -182,23 +193,50 @@ function lanesOf(posts: readonly Pick<CommitteePost, 'committee' | 'role' | 'val
   return lanes;
 }
 
-/**
- * The chairs' and vice-chairs' posts as the chart draws them: a post is one
- * stretch, or two where its holder moved to another group meanwhile, meeting
- * on the day of the move. A post of someone who sat on no council when it
- * began is left out: there is no telling whose it was.
- */
-export function postStretches(data: CommitteesData, council: CouncillorsData): PostStretch[] {
+/* The lane of each member's post of the file, by index. Those elected on one
+   day stand by their groups, the largest first; who comes later takes the
+   lane of whoever left. */
+function memberLanesOf(posts: readonly CommitteePost[], council: CouncillorsData): Map<number, number> {
+  const all = posts.flatMap((post, i) => (post.role === 'member' ? [{ post, i, body: bodyOn(council, post.fullName, post.value[0]) }] : []));
+  const together = ({ post, body }: (typeof all)[number]) => `${post.committee}|${post.value[0]}|${body?.id}`;
+  const sizes = new Map<string, number>();
+  for (const member of all) sizes.set(together(member), (sizes.get(together(member)) ?? 0) + 1);
+  all.sort(
+    (a, b) =>
+      ms(a.post.value[0]) - ms(b.post.value[0]) ||
+      sizes.get(together(b))! - sizes.get(together(a))! ||
+      (a.body?.name ?? '').localeCompare(b.body?.name ?? '', 'bg') ||
+      a.post.fullName.localeCompare(b.post.fullName, 'bg')
+  );
+  const lanes = new Map<number, number>();
+  const busyUntil = new Map<string, number[]>();
+  for (const { post, i } of all) {
+    const busy = busyUntil.get(post.committee) ?? [];
+    busyUntil.set(post.committee, busy);
+    const free = busy.findIndex((until) => until <= ms(post.value[0]));
+    const lane = free < 0 ? busy.length : free;
+    busy[lane] = ms(post.value[1]);
+    lanes.set(i, FIRST_MEMBER_LANE + lane);
+  }
+  return lanes;
+}
+
+/* The posts with a lane as the chart draws them: a post is one stretch, or two
+   where its holder moved to another group meanwhile, meeting on the day of the
+   move. A post of someone who sat on no council when it began is left out:
+   there is no telling whose it was. */
+function stretchesOf(data: CommitteesData, council: CouncillorsData, laneOf: (index: number) => number | undefined): PostStretch[] {
   const rows = new Map(data.committees.map((c, i) => [c.id, i]));
-  const lanes = lanesOf([...data.posts, ...(data.gaps ?? [])]);
   return data.posts.flatMap((post, i) => {
     const row = rows.get(post.committee);
+    const lane = laneOf(i);
     const mandate = mandateOn(council, post.fullName, post.value[0]);
-    if (post.role === 'member' || row === undefined || !mandate) return [];
+    if (lane === undefined || row === undefined || !mandate) return [];
     const [start, end] = post.value;
     const moves = [mandate.independent?.from, mandate.group?.from].filter((d): d is string => !!d && d > start && (end === null || d < end));
     const days = [start, ...moves.sort(), end];
     const sure = post.confirmed ?? post.value;
+    const sources = (post.sources ?? []).flatMap((key) => data.sources?.[key] ?? []);
     return days.slice(0, -1).flatMap((day, part) => {
       const body = bodyOf(council, mandate, day!);
       if (!body) return [];
@@ -206,9 +244,21 @@ export function postStretches(data: CommitteesData, council: CouncillorsData): P
       const to = ms(days[part + 1]);
       const ongoing = days[part + 1] === null;
       const confirmed: [number, number] = [Math.max(from, ms(sure[0])), Math.min(to, ms(sure[1]))];
-      return [{ post, body, mandate, from, to, ongoing, row, lane: lanes[i], confirmed }];
+      return [{ post, body, mandate, from, to, ongoing, row, lane, confirmed, sources }];
     });
   });
+}
+
+/** The chairs' and vice-chairs' posts. */
+export function postStretches(data: CommitteesData, council: CouncillorsData): PostStretch[] {
+  const lanes = lanesOf([...data.posts, ...(data.gaps ?? [])]);
+  return stretchesOf(data, council, (i) => (data.posts[i].role === 'member' ? undefined : lanes[i]));
+}
+
+/** The members' posts, of those who neither chair nor are vice-chairs. */
+export function memberStretches(data: CommitteesData, council: CouncillorsData): PostStretch[] {
+  const lanes = memberLanesOf(data.posts, council);
+  return stretchesOf(data, council, (i) => lanes.get(i));
 }
 
 /**
@@ -225,14 +275,15 @@ export function mayorStretches(data: CommitteesData, council: CouncillorsData, r
     const [from, to] = [ms(value[0]), ms(value[1])];
     return [
       {
-        post: { committee: '', role: 'chair' as const, fullName, value, comment, sources },
+        post: { committee: '', role: 'chair' as const, fullName, value, comment },
+        sources: sources ?? [],
         body,
         mandate: { name, fullName, party, list: '', term: '' },
         from,
         to,
         ongoing: value[1] === null,
         row: MAYOR_ROW,
-        lane: 0 as const,
+        lane: 0,
         confirmed: [from, to] as [number, number],
       },
     ];
@@ -262,39 +313,94 @@ export function committeeChips(data: CommitteesData, council: CouncillorsData): 
   return [...chips.values()].sort((a, b) => b.chairs - a.chairs || b.vices - a.vices || a.name.localeCompare(b.name, 'bg'));
 }
 
-/** What a chair's bar with that much room prints: the surname and the party,
-    else the surname alone, else nothing. */
+/** What a chair's, a mayor's or a member's bar with that much room prints: the
+    given and family name and the party, else the two names, else the surname
+    alone, else nothing. */
 export function barLabel(stretch: PostStretch, room: number, measure: (text: string) => number): string {
   const { fullName } = stretch.post;
   const name = surname(fullName);
   const independent = fullName.endsWith('а') ? 'независима' : 'независим';
-  const full = `${name} · ${stretch.body.id === INDEPENDENT_FOCUS ? independent : stretch.body.name}`;
-  return [full, name].find((text) => measure(text) <= room) ?? '';
+  const party = stretch.body.id === INDEPENDENT_FOCUS ? independent : stretch.body.name;
+  const both = stretch.mandate.name;
+  return [`${both} · ${party}`, both, name].find((text) => measure(text) <= room) ?? '';
 }
 
-/* The rows from the top of the grid down, in px: the mayor's, where there is
-   one, with a bar and no vice-chairs under it, then the committees'. */
-function rowsOf(data: CommitteesData, narrow: boolean, withMayor: boolean) {
-  const nameLine = narrow ? NAME_LINE_PX : 0;
-  const rows = [
-    ...(withMayor ? [{ row: MAYOR_ROW, label: MAYOR, bars: CHAIR_PX }] : []),
-    ...data.committees.map((c, row) => ({ row, label: c.label, bars: BARS_PX })),
+/** How the chart is seen. */
+export interface CommitteesView {
+  /** Portraits. */
+  people?: readonly PersonPhoto[];
+  /** A legend chip's id: its bars stay, the rest fade. */
+  focus?: string | null;
+  /** The years in view. */
+  window?: ZoomWindow | null;
+  /** Too narrow for the committees' names beside their bars: they go over them. */
+  narrow?: boolean;
+  /** roles.json, for the mayors' row; none without it. */
+  roles?: readonly MayorRole[] | null;
+  /** The committees, by id, whose members are shown. */
+  open?: ReadonlySet<string>;
+}
+
+/** A row of the chart: where it stands, in px from the canvas' top, and where
+    its name goes — the page writes it, as a button that opens the members. */
+export interface CommitteesRow {
+  /** `Committee.id`; `null` the mayors' row. */
+  id: string | null;
+  row: number;
+  label: string;
+  /** How many lanes the members take, open or not. */
+  members: number;
+  top: number;
+  height: number;
+  barsTop: number;
+  /** The line its name is centred on. */
+  nameMiddle: number;
+  /** Where its name starts, from the canvas' left. */
+  nameLeft: number;
+}
+
+const hasMayors = (data: CommitteesData, roles: CommitteesView['roles']) => !!data.mayorParties && !!roles?.some((r) => r.name === MAYOR);
+
+/** The chart's rows and its height: the mayors', where roles.json gives them,
+    with a bar and no vice-chairs under it, then the committees'. */
+export function committeesLayout(
+  data: CommitteesData,
+  council: CouncillorsData,
+  { narrow = false, roles = null, open }: CommitteesView = {}
+): {
+  rows: CommitteesRow[];
+  height: number;
+} {
+  const lanes = new Map<number, number>();
+  for (const s of memberStretches(data, council)) lanes.set(s.row, Math.max(lanes.get(s.row) ?? 0, s.lane - FIRST_MEMBER_LANE + 1));
+  const membersHeight = (n: number) => (n ? MEMBERS_GAP_PX + n * (MEMBER_PX + MEMBER_GAP_PX) - MEMBER_GAP_PX : 0);
+
+  const list = [
+    ...(hasMayors(data, roles) ? [{ id: null, row: MAYOR_ROW, label: MAYOR, members: 0, bars: CHAIR_PX, below: 0 }] : []),
+    ...data.committees.map(({ id, label }, row) => {
+      const members = lanes.get(row) ?? 0;
+      return { id, row, label, members, bars: BARS_PX, below: open?.has(id) ? membersHeight(members) : 0 };
+    }),
   ];
-  let top = 0;
-  return rows.map(({ row, label, bars }) => {
-    const at = { row, label, top, height: bars + 2 * ROW_PAD_PX + nameLine, barsTop: top + ROW_PAD_PX + nameLine };
+  const nameLine = narrow ? NAME_LINE_PX : 0;
+  let top = GRID_TOP_PX;
+  const rows = list.map(({ id, row, label, members, bars, below }) => {
+    const barsTop = top + ROW_PAD_PX + nameLine;
+    const at = {
+      id,
+      row,
+      label,
+      members,
+      top,
+      height: bars + below + 2 * ROW_PAD_PX + nameLine,
+      barsTop,
+      nameMiddle: narrow ? top + ROW_PAD_PX + 4 : barsTop + bars / 2,
+      nameLeft: narrow ? SIDE_PX / 2 : SIDE_PX,
+    };
     top += at.height;
     return at;
   });
-}
-
-const heightOf = (rows: ReturnType<typeof rowsOf>) => rows.reduce((sum, r) => sum + r.height, 0);
-
-/** The chart's height: the rows, the councils' names over them and the years
-    under them. The mayor's row comes with `roles` (roles.json). */
-export function committeesChartHeight(data: CommitteesData, narrow = false, roles: readonly MayorRole[] | null = null): number {
-  const withMayor = !!data.mayorParties && !!roles?.some((r) => r.name === MAYOR);
-  return GRID_TOP_PX + heightOf(rowsOf(data, narrow, withMayor)) + GRID_BOTTOM_PX;
+  return { rows, height: top + GRID_BOTTOM_PX };
 }
 
 /* Whose the post is, as the card and the tooltip say it; of a part of a post,
@@ -330,24 +436,20 @@ function textWidth(text: string): number {
 
 /* A lane of a row, from the top of the row's bars. */
 function laneBox(top: number, lane: number): { y: number; height: number } {
+  if (lane >= FIRST_MEMBER_LANE) {
+    return { y: top + BARS_PX + MEMBERS_GAP_PX + (lane - FIRST_MEMBER_LANE) * (MEMBER_PX + MEMBER_GAP_PX), height: MEMBER_PX };
+  }
   return lane === 0 ? { y: top, height: CHAIR_PX } : { y: top + CHAIR_PX + LANE_GAP_PX + (lane - 1) * (VICE_PX + LANE_GAP_PX), height: VICE_PX };
 }
 
 /**
  * The committees' chart: a row a committee, in it the chair's bar and the two
  * vice-chairs' thinner ones under it, in the colours of the groups they sat
- * for. `focus` is a legend chip's id: its bars stay, the rest fade. On a
- * `narrow` screen the committees' names stand over their bars.
+ * for; under them, in an open row, the members. The rows' names are the
+ * page's to write, where `committeesLayout` says.
  */
-export function committeesChart(
-  data: CommitteesData,
-  council: CouncillorsData,
-  people: readonly PersonPhoto[] = [],
-  focus: string | null = null,
-  window: ZoomWindow | null = null,
-  narrow = false,
-  roles: readonly MayorRole[] | null = null
-): any {
+export function committeesChart(data: CommitteesData, council: CouncillorsData, view: CommitteesView = {}): any {
+  const { people = [], focus = null, window = null, narrow = false, roles = null, open } = view;
   const posts = postStretches(data, council);
   const gaps = data.gaps ?? [];
   const gapLanes = lanesOf([...data.posts, ...gaps]).slice(data.posts.length);
@@ -364,8 +466,9 @@ export function committeesChart(
 
   /* The mayors of those years, over the committees. */
   const mayors = mayorStretches(data, council, roles).filter((s) => s.to > firstSitting);
-  const stretches = [...mayors, ...posts];
-  const rows = rowsOf(data, narrow, mayors.length > 0);
+  const members = open?.size ? memberStretches(data, council).filter((s) => open.has(s.post.committee)) : [];
+  const stretches = [...mayors, ...posts, ...members];
+  const { rows } = committeesLayout(data, council, view);
   const rowAt = new Map(rows.map((r) => [r.row, r]));
   const index = new Map(rows.map((r, i) => [r.row, i]));
   const lit = (s: PostStretch) => focus === null || s.body.id === focus;
@@ -385,7 +488,7 @@ export function committeesChart(
       group: s.row === MAYOR_ROW ? MAYOR : `${ROLE_NAMES[post.role]} · ${committee}`,
       description: whose(s, council),
       comment: [post.comment, confirmedNote(s)].filter(Boolean).join(' ') || undefined,
-      sources: post.sources,
+      sources: s.sources,
       period,
       from: period[0],
       to: period[1],
@@ -407,7 +510,7 @@ export function committeesChart(
     const start = api.coord([from, 0]);
     const end = api.coord([to, 0]);
     const { x, y, width, height } = params.coordSys;
-    const shape = { x: start[0], width: Math.max(1, end[0] - start[0]), ...laneBox(y + rowAt.get(row)!.barsTop, lane) };
+    const shape = { x: start[0], width: Math.max(1, end[0] - start[0]), ...laneBox(rowAt.get(row)!.barsTop, lane) };
     return echarts.graphic.clipRectByRect(shape, { x, y, width, height });
   };
 
@@ -460,8 +563,8 @@ export function committeesChart(
       axisLabel: { hideOverlap: true, fontFamily: 'Sofia Sans', fontSize: 11.5, color: '#6b7280' },
     },
     /* A bare scale: the rows are not of one height, so where each stands is
-       counted in px (`rowsOf`), and their names and the lines between them
-       are a series of their own, below. Inverted, so that the councils' names
+       counted in px (`committeesLayout`), and the lines between them are a
+       series of their own, below. Inverted, so that the councils' names
        (`markLine`) start at the top. */
     yAxis: { type: 'value', min: 0, max: 1, inverse: true, show: false },
     series: [
@@ -530,7 +633,7 @@ export function committeesChart(
             if (s.body.id === INDEPENDENT_FOCUS)
               children.push({ type: 'rect', silent: true, z2: 2, shape, style: { fill: stripes(INDEPENDENT_STRIPE) }, emphasisDisabled: true });
           }
-          if (s.lane === 0) {
+          if (s.lane === 0 || s.lane >= FIRST_MEMBER_LANE) {
             /* The name stands on the part borne out where it fits there, else
                on the pale one, in the ink each of them takes. */
             const room = (box: any) => box.width - 2 * LABEL_PAD_PX;
@@ -578,31 +681,17 @@ export function committeesChart(
       },
       {
         type: 'custom',
-        id: NAMES_SERIES_ID,
+        id: RULES_SERIES_ID,
         silent: true,
-        z: 3,
-        /* At the left of its row, or over its bars on a narrow screen. Its
-           dates are the axis' own, so that no window of the years filters a
-           name out. */
+        z: 1,
+        /* A line under each row. Its dates are the axis' own, so that no
+           window of the years filters one out. */
         data: rows.map((_, i) => [i, min.getTime(), max.getTime()]),
         encode: { x: [1, 2], y: 0 },
         renderItem: (params: any, api: any) => {
-          const { label: text, top, height } = rows[api.value(0)];
-          const { x, y, width } = params.coordSys;
-          const fill = '#1f2937';
-          const bottom = y + top + height;
-          return {
-            type: 'group',
-            children: [
-              { type: 'line', shape: { x1: x, y1: bottom, x2: x + width, y2: bottom }, style: { stroke: '#e5e7eb', lineWidth: 1 } },
-              {
-                type: 'text',
-                style: narrow
-                  ? { text, fill, x: left, y: y + top + ROW_PAD_PX - 3, font: '600 14px "Sofia Sans"' }
-                  : { text, fill, x: SIDE_PX, y: y + top + height / 2, font: '14px "Sofia Sans"', verticalAlign: 'middle' },
-              },
-            ],
-          };
+          const { top, height } = rows[api.value(0)];
+          const { x, width } = params.coordSys;
+          return { type: 'line', shape: { x1: x, y1: top + height, x2: x + width, y2: top + height }, style: { stroke: '#e5e7eb', lineWidth: 1 } };
         },
       },
     ],

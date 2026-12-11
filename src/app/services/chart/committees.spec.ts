@@ -7,8 +7,9 @@ import {
   bodyOn,
   committeeChips,
   mayorStretches,
+  memberStretches,
   committeesChart,
-  committeesChartHeight,
+  committeesLayout,
   postStretches,
 } from './committees';
 import { CouncillorsData, CouncilMandate, GROUP_FOCUS_PREFIX, INDEPENDENT_FOCUS, fade } from './councillors';
@@ -54,7 +55,7 @@ const post = (fullName: string, role: CommitteePost['role'], value: [string, str
   role,
   fullName,
   value,
-  sources: [{ name: 'Решение', link: ['https://example.org/'] }],
+  sources: ['r1'],
   ...more,
 });
 
@@ -70,6 +71,7 @@ const data = (posts: CommitteePost[]): CommitteesData => ({
     },
     { id: 'arch', label: 'Архитектура', names: [{ name: 'Комисия по архитектура', from: '2011-11-14', to: null }] },
   ],
+  sources: { r1: { name: 'Решение', link: ['https://example.org/'] } },
   posts,
   gaps: [],
 });
@@ -85,6 +87,11 @@ describe('bodyOn', () => {
   it('is the independents from the day the councillor left the list', () => {
     expect(bodyOn(council, 'Севделина Георгиева Петрова', '2024-02-07')?.id).toBe('vaz');
     expect(bodyOn(council, 'Севделина Георгиева Петрова', '2024-02-08')?.id).toBe(INDEPENDENT_FOCUS);
+  });
+
+  it('stays the list where nobody says when the councillor left it', () => {
+    const undated = { ...council, councillors: [person('Методи Лалов', 'gerb', '2023', T2, { independent: {} })] };
+    expect(bodyOn(undated, 'Методи Лалов', '2024-01-01')?.id).toBe('gerb');
   });
 
   it('takes the list of the mandate that day falls in', () => {
@@ -188,16 +195,17 @@ describe('committeeChips', () => {
 describe('barLabel', () => {
   const width = (s: string) => s.length * 10;
 
-  it('is the surname and the party, then the surname, then nothing', () => {
+  it('is the full name and the party, then the full name, then the surname, then nothing', () => {
     const [s] = postStretches(data([post('Димитър Бойков Вучев', 'chair', ['2024-02-08', null])]), council);
-    expect(barLabel(s, 200, width)).toBe('Вучев · ГЕРБ');
+    expect(barLabel(s, 250, width)).toBe('Димитър Вучев · ГЕРБ');
+    expect(barLabel(s, 150, width)).toBe('Димитър Вучев');
     expect(barLabel(s, 80, width)).toBe('Вучев');
     expect(barLabel(s, 20, width)).toBe('');
   });
 
   it('calls one independent so in their own gender', () => {
     const [s] = postStretches(data([post('Севделина Георгиева Петрова', 'chair', ['2024-02-08', null])]), council);
-    expect(barLabel(s, 500, width)).toBe('Петрова · независима');
+    expect(barLabel(s, 500, width)).toBe('Севделина Петрова · независима');
   });
 });
 
@@ -231,7 +239,7 @@ describe('mayorStretches', () => {
   });
 
   it('prints the mayor and the party', () => {
-    expect(stretches.map((s) => barLabel(s, 1000, (t) => t.length))).toEqual(['Фандъкова · ГЕРБ', 'Терзиев · ПП–ДБ']);
+    expect(stretches.map((s) => barLabel(s, 1000, (t) => t.length))).toEqual(['Йорданка Фандъкова · ГЕРБ', 'Васил Терзиев · ПП–ДБ']);
   });
 
   it('is none without the roles or without the parties', () => {
@@ -242,7 +250,7 @@ describe('mayorStretches', () => {
 
 describe('committeesChart with the mayor', () => {
   const withMayors = { ...data([post('Димитър Бойков Вучев', 'chair', ['2020-02-08', '2021-01-01'])]), mayorParties: MAYORS };
-  const options = committeesChart(withMayors, council, [], null, null, false, ROLES);
+  const options = committeesChart(withMayors, council, { roles: ROLES });
 
   it('puts the mayor over the committees', () => {
     const bars = postsSeries(options).data;
@@ -262,14 +270,92 @@ describe('committeesChart with the mayor', () => {
   });
 
   it('is taller by the mayor’s row, which is lower than a committee’s', () => {
-    const without = committeesChartHeight(withMayors, false);
-    const taller = committeesChartHeight(withMayors, false, ROLES) - without;
+    const height = (d: CommitteesData, roles?: MayorRole[]) => committeesLayout(d, council, { roles }).height;
+    const fewer = { ...withMayors, committees: withMayors.committees.slice(1) };
+    const taller = height(withMayors, ROLES) - height(withMayors);
     expect(taller).toBeGreaterThan(0);
-    expect(taller).toBeLessThan(without - committeesChartHeight({ ...withMayors, committees: withMayors.committees.slice(1) }, false));
+    expect(taller).toBeLessThan(height(withMayors) - height(fewer));
   });
 
   it('does not count the mayor among the chairs', () => {
     expect(committeeChips(withMayors, council).map((c) => [c.name, c.chairs])).toEqual([['ГЕРБ', 1]]);
+  });
+});
+
+describe('memberStretches', () => {
+  it('is the members alone, each in a lane under the vice-chairs', () => {
+    const stretches = memberStretches(
+      data([post('Димитър Бойков Вучев', 'chair', ['2024-02-08', null]), post('Стефан Марчев Марков', 'member', ['2024-02-08', null])]),
+      council
+    );
+    expect(stretches.map((s) => [s.post.fullName, s.lane])).toEqual([['Стефан Марчев Марков', 3]]);
+  });
+
+  it('puts the larger group first, and a successor in the lane that came free', () => {
+    const stretches = memberStretches(
+      data([
+        post('Росица Юри Николова', 'member', ['2024-02-08', '2025-01-01']),
+        post('Димитър Бойков Вучев', 'member', ['2024-02-08', null]),
+        post('Стефан Марчев Марков', 'member', ['2024-02-08', null]),
+        post('Севделина Георгиева Петрова', 'member', ['2025-01-01', null]),
+      ]),
+      council
+    );
+    const lane = Object.fromEntries(stretches.map((s) => [s.post.fullName.split(' ')[0], s.lane]));
+    expect(lane).toEqual({ Димитър: 3, Стефан: 4, Росица: 5, Севделина: 5 });
+  });
+
+  it('splits a member who changed group, in one lane', () => {
+    const stretches = memberStretches(data([post('Росица Юри Николова', 'member', ['2024-02-08', null])]), council);
+    expect(stretches.map((s) => [s.body.id, s.lane])).toEqual([
+      ['ppdb', 3],
+      ['group:spasi', 3],
+    ]);
+  });
+
+  it('prints a member by both names where they fit', () => {
+    const [s] = memberStretches(data([post('Димитър Бойков Вучев', 'member', ['2024-02-08', null])]), council);
+    const width = (t: string) => t.length * 10;
+    expect(barLabel(s, 500, width)).toBe('Димитър Вучев · ГЕРБ');
+    expect(barLabel(s, 130, width)).toBe('Димитър Вучев');
+    expect(barLabel(s, 60, width)).toBe('Вучев');
+  });
+});
+
+describe('committeesLayout', () => {
+  const members = [post('Димитър Бойков Вучев', 'member', ['2024-02-08', null]), post('Стефан Марчев Марков', 'member', ['2024-02-08', null])];
+
+  it('is a row a committee, named, each under the one before', () => {
+    const { rows } = committeesLayout(data([]), council);
+    expect(rows.map((r) => [r.id, r.label, r.members])).toEqual([
+      ['fin', 'Финанси и бюджет', 0],
+      ['arch', 'Архитектура', 0],
+    ]);
+    expect(rows[1].top).toBe(rows[0].top + rows[0].height);
+  });
+
+  it('counts the lanes of a committee’s members, and makes room for them once it is open', () => {
+    const shut = committeesLayout(data(members), council);
+    expect(shut.rows[0].members).toBe(2);
+    const open = committeesLayout(data(members), council, { open: new Set(['fin']) });
+    expect(open.rows[0].height).toBeGreaterThan(shut.rows[0].height);
+    expect(open.rows[1].height).toBe(shut.rows[1].height);
+    expect(open.height - shut.height).toBe(open.rows[0].height - shut.rows[0].height);
+  });
+});
+
+describe('committeesChart with members', () => {
+  const posts = [post('Димитър Бойков Вучев', 'chair', ['2024-02-08', null]), post('Стефан Марчев Марков', 'member', ['2024-02-08', null])];
+
+  it('draws the members of an open committee only', () => {
+    expect(postsSeries(committeesChart(data(posts), council)).data.length).toBe(1);
+    expect(postsSeries(committeesChart(data(posts), council, { open: new Set(['arch']) })).data.length).toBe(1);
+    const { data: bars } = postsSeries(committeesChart(data(posts), council, { open: new Set(['fin']) }));
+    expect(bars.map((b: any) => b.content.group)).toEqual(['Председател · Комисия по финанси и бюджет', 'Член · Комисия по финанси и бюджет']);
+  });
+
+  it('does not count the members in the legend', () => {
+    expect(committeeChips(data(posts), council).map((c) => [c.name, c.chairs, c.vices])).toEqual([['ГЕРБ', 1, 0]]);
   });
 });
 
@@ -325,14 +411,14 @@ describe('committeesChart', () => {
   });
 
   it('fades every group but the pressed one', () => {
-    const { data: bars } = postsSeries(committeesChart(data(posts), council, [], 'ppdb'));
+    const { data: bars } = postsSeries(committeesChart(data(posts), council, { focus: 'ppdb' }));
     expect(bars.map((b: any) => b.itemStyle.color)).toEqual([fade('#2563eb'), '#6d28d9']);
   });
 
   it('opens on the last two terms on a phone, and on all of them elsewhere', () => {
     const wide = committeesChart(data(posts), council);
     expect([wide.dataZoom[0].start, wide.dataZoom[0].end]).toEqual([0, 100]);
-    const narrow = committeesChart(data(posts), council, [], null, null, true);
+    const narrow = committeesChart(data(posts), council, { narrow: true });
     expect(narrow.dataZoom.every((z: any) => z.type === 'slider')).toBe(true);
   });
 
@@ -352,6 +438,6 @@ describe('committeesChart', () => {
   });
 
   it('gives a phone taller rows, for the names over the bars', () => {
-    expect(committeesChartHeight(data([]), true)).toBeGreaterThan(committeesChartHeight(data([]), false));
+    expect(committeesLayout(data([]), council, { narrow: true }).height).toBeGreaterThan(committeesLayout(data([]), council).height);
   });
 });

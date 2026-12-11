@@ -6,14 +6,7 @@ import { catchError, of } from 'rxjs';
 import { TipDirective } from '../../directives/tip.directive';
 import { DataService } from '../../services/data.service';
 import type { PersonPhoto } from '../../services/person-photo';
-import {
-  type CommitteeChip,
-  type CommitteesData,
-  type MayorRole,
-  committeeChips,
-  committeesChart,
-  committeesChartHeight,
-} from '../../services/chart/committees';
+import { type CommitteeChip, type CommitteesData, type MayorRole, committeeChips, committeesChart, committeesLayout } from '../../services/chart/committees';
 import type { GanttContent } from '../../services/chart/content';
 import type { CouncillorsData, ZoomWindow } from '../../services/chart/councillors';
 import { SIDE_PX } from '../../services/chart/councillors-layout';
@@ -23,11 +16,12 @@ import { SIDE_PX } from '../../services/chart/councillors-layout';
 const NARROW_PX = 640;
 
 /* What a press may land on without letting go of the pressed group. */
-const KEEPS_FOCUS = '.committees-legend button, .committees-canvas, .detail-panel';
+const KEEPS_FOCUS = '.committees-legend button, .committees-all, .committees-canvas, .committees-name, .detail-panel';
 
 /* The second chart of /obshtinski-savetnitsi: which group had the chair and
    the vice-chairs of each standing committee of the municipal council, under
-   the mayors of those years. The posts are public/data/committees.json; the
+   the mayors of those years; a press on a committee's name opens its members.
+   The posts are public/data/committees.json; the
    groups, councillors.json; the mayors, roles.json. */
 @Component({
   selector: 'app-committees-chart',
@@ -63,9 +57,20 @@ export class CommitteesChartComponent {
     return data && council ? committeeChips(data, council) : [];
   });
 
-  protected readonly height = computed(() => {
+  /** The committees whose members are shown, by id. */
+  readonly open = signal<ReadonlySet<string>>(new Set());
+
+  /** The rows and the chart's height: the names are written over the canvas. */
+  protected readonly layout = computed(() => {
     const data = this.data();
-    return data ? committeesChartHeight(data, this.narrow(), this.roles()) : 0;
+    const council = this.council();
+    return data && council ? committeesLayout(data, council, { narrow: this.narrow(), roles: this.roles(), open: this.open() }) : { rows: [], height: 0 };
+  });
+
+  /** Every committee that has members is open. */
+  protected readonly allOpen = computed(() => {
+    const open = this.open();
+    return this.layout().rows.every((row) => !row.id || !row.members || open.has(row.id));
   });
 
   private readonly canvas = viewChild<ElementRef<HTMLElement>>('canvas');
@@ -84,7 +89,14 @@ export class CommitteesChartComponent {
     this.keepWindow();
     if (this.windowNarrow !== narrow) this.window = null;
     this.windowNarrow = narrow;
-    return committeesChart(data, council, this.people(), this.focus(), this.window, narrow, this.roles());
+    return committeesChart(data, council, {
+      people: this.people(),
+      focus: this.focus(),
+      window: this.window,
+      narrow,
+      roles: this.roles(),
+      open: this.open(),
+    });
   });
 
   constructor() {
@@ -103,6 +115,19 @@ export class CommitteesChartComponent {
 
   protected toggle(id: string): void {
     this.focus.update((current) => (current === id ? null : id));
+  }
+
+  protected toggleMembers(id: string): void {
+    this.open.update((open) => {
+      const next = new Set(open);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  }
+
+  protected toggleAll(): void {
+    const all = this.layout().rows.flatMap((row) => (row.id && row.members ? [row.id] : []));
+    this.open.set(new Set(this.allOpen() ? [] : all));
   }
 
   protected onChartInit(chart: EChartsType): void {

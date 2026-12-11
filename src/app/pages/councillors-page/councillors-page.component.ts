@@ -24,7 +24,7 @@ import { breadcrumbs } from '../event-page/event-page.component';
 echarts.use([CustomChart, GridComponent, TooltipComponent, MarkLineComponent, DataZoomComponent, CanvasRenderer]);
 
 const DESCRIPTION =
-  'Всички общински съветници в Столичния общински съвет от 1995 г. насам: по един ред за всяко място в съвета, в цвета на листата, от която е избран съветникът. Председателите и зам.-председателите на постоянните комисии от 2011 г. насам.';
+  'Всички общински съветници в Столичния общински съвет от 1995 г. насам: по един ред за всяко място в съвета, в цвета на листата, от която е избран съветникът. Ръководствата и членовете на постоянните комисии от 2011 г. насам.';
 
 /**
  * `/obshtinski-savetnitsi`: everyone who sat on the Sofia municipal council,

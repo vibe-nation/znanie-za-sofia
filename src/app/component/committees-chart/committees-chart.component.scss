@@ -87,8 +87,96 @@
   }
 }
 
+/* Opens the members of every committee. The one filled shape of the head, so
+   it reads as a control and not as one more group. */
+.committees-all {
+  height: 1.75rem;
+  margin: 0.125rem 0 0.5rem;
+  padding: 0 0.75rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface-3);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ink-2);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--border);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 1px;
+  }
+}
+
+.committees-chart {
+  position: relative;
+}
+
 .committees-canvas {
   width: 100%;
   /* A finger drawn up or down over the chart scrolls the page. */
   touch-action: pan-y;
+}
+
+/* A row's name, over the canvas: at the left of the bars, or on a narrow
+   screen on a line of its own over them. Centred on the place the chart
+   leaves for it; the arrow of one that opens stands before it, in the
+   margin, so the names stay in line with the heading. */
+.committees-name {
+  position: absolute;
+  transform: translateY(-50%);
+  padding: 0.25rem 0.375rem 0.25rem 0;
+  border: 0;
+  border-radius: 0.375rem;
+  background: none;
+  font: inherit;
+  font-size: 0.875rem;
+  line-height: 1.2;
+  color: #1f2937;
+  text-align: left;
+  white-space: nowrap;
+
+  &.is-narrow {
+    font-weight: 600;
+  }
+}
+
+button.committees-name {
+  margin-left: -1.125rem;
+  padding-left: 1.125rem;
+  cursor: pointer;
+
+  svg {
+    position: absolute;
+    top: 50%;
+    left: 0.125rem;
+    margin-top: -5px;
+    color: var(--ink-4);
+    transition: transform 120ms ease;
+  }
+
+  &[aria-expanded='true'] {
+    font-weight: 600;
+  }
+
+  &[aria-expanded='true'] svg {
+    transform: rotate(90deg);
+  }
+
+  &:hover {
+    background: var(--surface-3);
+
+    svg {
+      color: var(--ink);
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: -2px;
+  }
 }
