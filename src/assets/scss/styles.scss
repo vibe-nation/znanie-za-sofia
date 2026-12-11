@@ -2579,3 +2579,89 @@ button.person-token-remove {
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
+
+/* The roll call in a tooltip (`electionHtml`): the strip of the seats above,
+   by side of the vote, then a box a side with its groups: the first side on
+   the left, the rest one under another on the right. */
+.vote-tally {
+  margin-top: 4px;
+}
+
+.vote-tally-sides {
+  display: grid;
+  /* As wide as their longest group, so a long name does not wrap while the
+     other column has room to spare; what is left over is shared. */
+  grid-template-columns: repeat(2, minmax(0, auto));
+  column-gap: 16px;
+  margin-top: 6px;
+}
+
+.vote-tally-column {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* The line over a box is the colour of its stretch of the strip. */
+.vote-tally-side {
+  padding-top: 3px;
+  border-top: 2px solid transparent;
+}
+
+.vote-tally-head {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+
+  b {
+    font-size: 16px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* A grid, so the counts line up down the box. */
+.vote-tally-list {
+  list-style: none;
+  margin: 2px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  column-gap: 7px;
+  row-gap: 1px;
+  align-items: baseline;
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+.vote-tally-row {
+  display: contents;
+}
+
+.vote-tally-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  align-self: center;
+}
+
+.vote-tally-party {
+  min-width: 0;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.vote-tally-count {
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* Of how many the group is: lighter, so the count itself leads. */
+.vote-tally-of {
+  font-weight: 500;
+  color: var(--ink-4);
+}

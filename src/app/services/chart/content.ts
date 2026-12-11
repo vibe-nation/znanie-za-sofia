@@ -98,6 +98,9 @@ export interface DetailContent {
   type?: string;
   info?: string;
   description?: string;
+  /** A few words on whose the bar is (a councillor's group), which the tooltip
+      sets after the name; the card has them in `description`. */
+  byline?: string;
   comment?: string;
   sources?: Source[];
   photo?: string;

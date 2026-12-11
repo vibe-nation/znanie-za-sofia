@@ -200,7 +200,7 @@ describe('who voted for', () => {
 
   it('sums the vote up in the tooltip, by side and group, without the names', () => {
     const html = electionHtml(electionOf(data([]), elected));
-    for (const text of ['Решение № 340 от 11.07.2024 г.', 'За', 'БСП', 'Против', 'ПП–ДБ']) expect(html).toContain(text);
+    for (const text of ['Решение № 340 от 11.07.2024 г.', '<b>2</b> за', 'БСП', '<b>1</b> против', 'ПП–ДБ']) expect(html).toContain(text);
     expect(html).not.toContain('А Б');
     expect(electionHtml(undefined)).toBe('');
   });

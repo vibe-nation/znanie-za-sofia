@@ -47,6 +47,8 @@ export interface PartyBallots {
   party: string;
   color: string;
   people: Voter[];
+  /** How many the group is, over all sides of the vote: „7/9“ says the group split. */
+  of: number;
 }
 
 /** One side of the vote: how many took it, by group. */
@@ -71,6 +73,13 @@ export function proposers(vote: CouncilVote): Proposer[] {
   });
 }
 
+/* The sides of a vote have colours of their own, apart from the groups': in
+   the tooltip and the card the strip says how the vote went, the squares who
+   the groups are. */
+export const VOTE_SIDE_COLORS: Record<Ballot, string> = { За: '#16a34a', Против: '#dc2626', 'Въздържал се': '#d97706', 'Не гласува': '#d1d5db' };
+/* The same, dark enough to read as text: the heads of the sides. */
+export const VOTE_SIDE_INK: Record<Ballot, string> = { За: '#15803d', Против: '#b91c1c', 'Въздържал се': '#b45309', 'Не гласува': '#6b7280' };
+
 const NO_COLOR = '#9ca3af';
 const SIDES: readonly Ballot[] = ['За', 'Против', 'Въздържал се', 'Не гласува'];
 
@@ -81,6 +90,8 @@ const SIDES: readonly Ballot[] = ['За', 'Против', 'Въздържал с
  * call, by who carried it. A group the file gives no colour is grey.
  */
 export function voteSides(vote: Pick<CouncilVote, 'votes' | 'colors'>): VoteSide[] {
+  const sizes = new Map<string, number>();
+  for (const { party } of vote.votes) sizes.set(party, (sizes.get(party) ?? 0) + 1);
   return SIDES.flatMap((side) => {
     const ballots = vote.votes.filter((ballot) => ballot.vote === side);
     if (!ballots.length) return [];
@@ -96,6 +107,7 @@ export function voteSides(vote: Pick<CouncilVote, 'votes' | 'colors'>): VoteSide
         party,
         color: vote.colors?.[party] ?? NO_COLOR,
         people: people.sort((a, b) => a.name.localeCompare(b.name, 'bg')),
+        of: sizes.get(party) ?? people.length,
       }))
       .sort((a, b) => b.people.length - a.people.length || a.party.localeCompare(b.party, 'bg'));
     return [{ vote: side, count: ballots.length, parties }];

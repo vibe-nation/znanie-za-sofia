@@ -585,8 +585,32 @@
   color: var(--dcb-ink-3);
 }
 
-.dcb-election-side {
+.dcb-election-strip {
   margin-top: 0.9rem;
+}
+
+/* The count of each side under the strip, in the colour of its stretch. */
+.dcb-election-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem 0.9rem;
+  margin: 0.3rem 0 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+
+  b {
+    font-size: 1.05rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* A side of the vote: a line down its left in the side's colour holds its
+   groups together down a long list of names. */
+.dcb-election-side {
+  margin-top: 1rem;
+  padding-left: 0.75rem;
+  border-left: 3px solid transparent;
 
   ul {
     margin: 0;
@@ -596,18 +620,47 @@
 
   li {
     padding: 0.3rem 0;
-    border-top: 1px solid var(--dcb-rule);
   }
 }
 
 .dcb-election-vote {
-  margin: 0 0 0.25rem;
+  margin: 0 0 0.15rem;
   font-weight: 700;
+  line-height: 1.2;
+
+  b {
+    font-size: 1.35rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* The group, its dot before it and its count at the line's end. */
+.dcb-election-party {
+  display: flex;
+  align-items: center;
+
+  b {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.dcb-election-count {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Of how many the group is: lighter, so the count itself leads. */
+.dcb-election-of {
+  font-weight: 500;
+  color: var(--dcb-ink-3);
 }
 
 /* Under the group's name, in line with it rather than with its dot. */
 .dcb-election-names {
   display: block;
   margin-left: calc(9px + 0.45rem);
-  color: var(--dcb-ink-2);
+  font-size: 0.85rem;
+  line-height: 1.4;
 }

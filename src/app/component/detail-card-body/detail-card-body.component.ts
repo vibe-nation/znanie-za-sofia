@@ -16,6 +16,7 @@ import { eventSlug } from '../../services/slugs';
 import { PATHS } from '../../site';
 import { chartsFileUrl, descriptionHtml, metricEditUrl, metricUrl } from '../../services/metric-description';
 import { SeatRow, majorityOf, seatRows, totalSeats } from '../../services/council-seats';
+import { VOTE_SIDE_COLORS, VOTE_SIDE_INK } from '../../services/council-vote';
 
 /** A tenure row plus its pre-rendered "7 години, 11 месеца, 7 дни" duration. */
 interface TenureRow extends RelatedTenureRow {
@@ -108,6 +109,12 @@ export class DetailCardBodyComponent {
   readonly seatRows = computed<SeatRow[]>(() => seatRows(this.content()?.seats ?? []));
   readonly seatsTotal = computed(() => totalSeats(this.content()?.seats ?? []));
   readonly seatsMajority = computed(() => majorityOf(this.seatsTotal()));
+
+  /* The roll call behind a post: every ballot of it, for the shares of the
+     strip, and the colours of its sides, the tooltip's own. */
+  readonly ballotsTotal = computed(() => (this.content()?.election?.sides ?? []).reduce((sum, side) => sum + side.count, 0));
+  readonly sideColors = VOTE_SIDE_COLORS;
+  readonly sideInk = VOTE_SIDE_INK;
 
   /* What a charts.json line measures, from its own Markdown file. A line with
      no file shows no section; anything that is not a line asks for none. */

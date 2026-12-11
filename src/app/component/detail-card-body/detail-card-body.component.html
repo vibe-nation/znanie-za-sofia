@@ -209,16 +209,36 @@
         @if (election.voteLink) {
           <p class="dcb-election-note"><a [href]="election.voteLink" target="_blank" rel="noopener">Протоколът с гласуването</a></p>
         }
+        @if (election.sides.length) {
+          <!-- The vote at a glance, as the tooltip draws it: a stretch a side, a tick at half of the seats. -->
+          <div class="dcb-seat-strip dcb-election-strip" aria-hidden="true">
+            <div class="dcb-seat-bar">
+              @for (side of election.sides; track side.vote) {
+                <span class="dcb-seat" [style.width.%]="(side.count / ballotsTotal()) * 100" [style.background]="sideColors[side.vote]"></span>
+              }
+            </div>
+            <span class="dcb-seat-half"></span>
+          </div>
+          <p class="dcb-election-key">
+            @for (side of election.sides; track side.vote) {
+              <span [style.color]="sideInk[side.vote]"
+                ><b>{{ side.count }}</b> {{ side.vote.toLowerCase() }}</span
+              >
+            }
+          </p>
+        }
         @for (side of election.sides; track side.vote) {
-          <div class="dcb-election-side">
-            <p class="dcb-election-vote">
-              {{ side.vote }} <span class="dcb-section-count">{{ side.count }}</span>
+          <div class="dcb-election-side" [style.border-left-color]="sideColors[side.vote]">
+            <p class="dcb-election-vote" [style.color]="sideInk[side.vote]">
+              <b>{{ side.count }}</b> {{ side.vote.toLowerCase() }}
             </p>
             <ul>
               @for (party of side.parties; track party.party) {
                 <li>
-                  <span class="dcb-seat-dot" [style.background]="party.color" aria-hidden="true"></span
-                  ><b>{{ party.party }} · {{ party.people.length }}</b>
+                  <span class="dcb-election-party"
+                    ><span class="dcb-seat-dot" [style.background]="party.color" aria-hidden="true"></span><b>{{ party.party }}</b
+                    ><span class="dcb-election-count">{{ party.people.length }}<span class="dcb-election-of">/{{ party.of }}</span></span></span
+                  >
                   <span class="dcb-election-names">
                     @for (voter of party.people; track voter.name; let last = $last) {
                       {{ voter.name }}{{ last ? '' : ', ' }}

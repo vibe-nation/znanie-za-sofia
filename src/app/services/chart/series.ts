@@ -22,6 +22,7 @@ import { eventLineStyle } from './event-styles';
 import { UNNAMED_BAR_COLOR, assignBarColors } from './bar-colors';
 import { listsPeople } from '../role-order';
 import { SeatGroup, majorityOf, seatRows, totalSeats } from '../council-seats';
+import { VOTE_SIDE_COLORS, VOTE_SIDE_INK, type VoteSide } from '../council-vote';
 
 const MIN_LANE_HEIGHT_FOR_LABEL = 12;
 /* The name inside a bar: drawn and measured in the same font. */
@@ -770,7 +771,12 @@ export function timeRangeLabel(params: any) {
      has to read the same here rather than break the markup. */
   const rawTitle = c.name || c.title || '';
   const title = escapeHtml(rawTitle);
-  const desc = c.description ? `<div style="color:#4b5563;font-size:13px;margin-top:10px;line-height:1.5;">${escapeHtml(c.description)}</div>` : '';
+  /* A byline stands after the name; a description that only repeats it is left out. */
+  const byline = c.byline ? `<span style="font-weight:600;color:#4b5563;"> · ${escapeHtml(c.byline)}</span>` : '';
+  const desc =
+    c.description && c.description !== c.byline
+      ? `<div style="color:#4b5563;font-size:13px;margin-top:10px;line-height:1.5;">${escapeHtml(c.description)}</div>`
+      : '';
   const comment = c.comment ? `<div style="color:#4b5563;font-size:13px;font-style:italic;margin-top:8px;line-height:1.5;">${escapeHtml(c.comment)}</div>` : '';
 
   /* Only people we have a portrait of get one — no initials fallback, so the tooltip
@@ -791,7 +797,7 @@ export function timeRangeLabel(params: any) {
     ${groupLine}
     <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
       ${portrait}
-      <div style="font-size:16px;font-weight:700;color:#0f1115;line-height:1.25;">${title}</div>
+      <div style="font-size:16px;font-weight:700;color:#0f1115;line-height:1.25;">${title}${byline}</div>
     </div>
     <div style="height:1px;background:#f4f5f7;margin-bottom:10px;"></div>
     <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;">
@@ -831,28 +837,42 @@ export function councilSeatsHtml(seats: readonly SeatGroup[] | undefined): strin
 }
 
 /** Who elected them, as the tooltip sums it up: the council's decision and,
-    where its roll call is published, the votes by side and group. The names
-    are the card's. Empty for a bar without an election. */
+    where its roll call is published, the vote as a strip by side, with a tick
+    at half of the seats, and under it a box a side, „за“ beside the rest, each
+    listing the groups that voted so, a group a line: who was for and who
+    against is what one looks for first. The names are the card's. The tooltip
+    is raw html, outside Angular's style scoping, so it takes the global
+    `.vote-tally*` classes of styles.scss. Empty for a bar without an election. */
 export function electionHtml(election: ElectionCard | undefined): string {
   if (!election) return '';
   const { decision, sides, onBoard, notes } = election;
   const line = (text: string) => `<div style="color:#4b5563;font-size:13px;line-height:1.5;">${text}</div>`;
-  const head = decision ? `<div style="font-size:13px;font-weight:700;color:#0f1115;">Избор: ${escapeHtml(decision)}</div>` : '';
-  const rows = sides
-    .map((side) => {
-      const groups = side.parties
-        .map(
-          (p) =>
-            `<span style="white-space:nowrap;margin-right:10px;"><span style="display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;background:${escapeHtml(p.color)};"></span>${escapeHtml(p.party)} <b>${p.people.length}</b></span>`
-        )
-        .join(' ');
-      return `<div style="margin-top:6px;font-size:13px;line-height:1.55;color:#1f2937;"><b>${escapeHtml(side.vote)} ${side.count}:</b>&ensp;${groups}</div>`;
-    })
-    .join('');
+  const head = decision ? `<div style="font-size:13px;font-weight:700;color:#0f1115;">Избор · ${escapeHtml(decision)}</div>` : '';
+  const total = sides.reduce((sum, side) => sum + side.count, 0);
+  const shade = (side: VoteSide) => `background:${VOTE_SIDE_COLORS[side.vote]};`;
+  const blocks = sides.map((side) => `<span class="council-seat" style="width:${((side.count / total) * 100).toFixed(3)}%;${shade(side)}"></span>`).join('');
+  const cells = sides.map((side) => {
+    const groups = side.parties
+      .map(
+        (p) =>
+          `<li class="vote-tally-row"><span class="vote-tally-dot" style="background:${escapeHtml(p.color)};"></span><span class="vote-tally-party">${escapeHtml(p.party)}</span><b class="vote-tally-count">${p.people.length}<span class="vote-tally-of">/${p.of}</span></b></li>`
+      )
+      .join('');
+    return `<div class="vote-tally-side" style="border-top-color:${VOTE_SIDE_COLORS[side.vote]};"><div class="vote-tally-head" style="color:${VOTE_SIDE_INK[side.vote]};"><b>${side.count}</b> ${escapeHtml(side.vote.toLowerCase())}</div><ul class="vote-tally-list">${groups}</ul></div>`;
+  });
+  /* The first side, „за“ wherever someone voted so, has the left column and
+     the rest share the right one, which keeps the tooltip short: the sides
+     after the first are mostly a line or two each. */
+  const rows = sides.length
+    ? `<div class="vote-tally">
+      <div class="council-seat-strip"><div class="council-seat-bar">${blocks}</div><span class="council-seat-half"></span></div>
+      <div class="vote-tally-sides"><div class="vote-tally-column">${cells[0]}</div><div class="vote-tally-column">${cells.slice(1).join('')}</div></div>
+    </div>`
+    : '';
   const why = !decision ? (notes[0] ? line(escapeHtml(notes[0])) : '') : onBoard ? line('Гласувано е за целия Съвет, който сам избира директора си.') : '';
   const none = decision && !sides.length ? line('Няма публикувано поименно гласуване.') : '';
   const body = head + why + rows + none;
-  return body ? `<div style="margin-top:10px;padding-top:10px;border-top:1px solid #f4f5f7;">${body}</div>` : '';
+  return body ? `<div style="margin-top:8px;padding-top:8px;border-top:1px solid #f4f5f7;">${body}</div>` : '';
 }
 
 export const ROW_SEPARATORS_SERIES_ID = 'row-separators';
