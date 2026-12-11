@@ -1,3 +1,12 @@
+/* A committee's name, the same at the rows of the chart and of the lists under it. */
+@mixin committee-name {
+  font-size: 0.9375rem;
+  font-weight: 400;
+  line-height: 1.2;
+  color: #1f2937;
+  white-space: nowrap;
+}
+
 :host {
   display: block;
   font-family: 'Sofia Sans', sans-serif;
@@ -14,6 +23,16 @@
   font-weight: 800;
   line-height: 1.15;
   letter-spacing: -0.015em;
+}
+
+/* Under the heading: what a chair does and what a vice-chair, in the measure
+   of a line of reading. */
+.committees-posts-note {
+  max-width: 46rem;
+  margin: 0.5rem 0 0;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--ink-2);
 }
 
 /* What each committee does: a card each, dressed as the timeline's
@@ -431,11 +450,9 @@
   border-radius: 0.375rem;
   background: none;
   font: inherit;
-  font-size: 0.875rem;
-  line-height: 1.2;
-  color: #1f2937;
   text-align: left;
-  white-space: nowrap;
+
+  @include committee-name;
 
   &.is-narrow {
     font-weight: 600;
@@ -484,10 +501,10 @@ button.committees-name {
   }
 }
 
-/* Under the chart: how long each group held the chair of each committee. The
+/* Last: how long each group held the chair of each committee. The
    names stand in the column the chart keeps for them, the bars under its own. */
 .committees-tenures {
-  margin-top: 2rem;
+  margin-top: 2.5rem;
 }
 
 .committees-tenures-rows {
@@ -498,7 +515,7 @@ button.committees-name {
 
 .committees-tenure {
   display: grid;
-  grid-template-columns: 222px minmax(0, 1fr);
+  grid-template-columns: 238px minmax(0, 1fr);
   column-gap: 12px;
   padding: 0.5rem 0;
   border-top: 1px solid var(--border);
@@ -525,13 +542,12 @@ button.committees-name {
 
 .committees-tenure-name {
   margin: 0;
-  font-size: 0.875rem;
-  font-weight: 500;
-  line-height: 1.2;
-  color: #1f2937;
+
+  @include committee-name;
 
   .is-narrow & {
     margin-bottom: 0.3rem;
+    font-weight: 600;
   }
 }
 
@@ -561,4 +577,256 @@ button.committees-name {
   list-style: none;
   margin: 0.2rem 0 0 -0.35rem;
   padding: 0;
+}
+
+/* Under the chart: how much passes through each committee, a table. A committee is a
+   `tbody` of one row, which a phone lays out as a block. Its layout is by its
+   own width: the open card takes part of the page. */
+.committees-work {
+  container-type: inline-size;
+  margin-top: 2rem;
+}
+
+.committees-work-table {
+  width: 100%;
+  margin-top: 0.9rem;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+
+  th,
+  td {
+    padding: 0.6rem 1.25rem 0.6rem 0;
+    text-align: left;
+    vertical-align: top;
+
+    &:last-child {
+      padding-right: 0;
+    }
+  }
+
+  thead th {
+    padding-top: 0;
+    padding-bottom: 0.6rem;
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.25;
+    color: var(--ink);
+    vertical-align: bottom;
+  }
+
+  .is-number {
+    text-align: right;
+  }
+}
+
+/* A heading that says what it is under the mouse. */
+.committees-work-hint {
+  text-decoration: underline dotted;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+  cursor: help;
+
+  &:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+}
+
+.committees-work-row {
+  border-top: 1px solid var(--border);
+  transition: opacity 0.15s ease;
+
+  /* Chaired by another group than the one pressed in the legend. */
+  &.is-dim {
+    opacity: 0.4;
+  }
+}
+
+.committees-work-name {
+  @include committee-name;
+}
+
+td.is-number {
+  width: 5.5rem;
+  font-weight: 700;
+}
+
+/* A figure and its bar, on one line. */
+.committees-work-figure {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.committees-work-share {
+  flex: 0 0 2.75rem;
+}
+
+/* The whole track is all the reports; a committee with a report or two still
+   gets a sliver. */
+.committees-work-bar {
+  flex: 1 1 4rem;
+  min-width: 3rem;
+  max-width: 11rem;
+  height: 0.5rem;
+  border-radius: 2px;
+  background: var(--surface-3);
+
+  span {
+    display: block;
+    height: 100%;
+    border-radius: 2px;
+    background: var(--ink-2);
+  }
+}
+
+.committees-work-money {
+  display: block;
+  min-width: 10rem;
+  max-width: 17rem;
+}
+
+.committees-work-money-note {
+  display: block;
+  margin-top: 0.1rem;
+  font-size: 0.9375rem;
+  line-height: 1.35;
+  color: var(--ink);
+}
+
+.committees-work-none {
+  color: var(--ink);
+}
+
+/* Who chairs the committee today: the portrait, and beside it the name over
+   the party, as in the cards over the chart. */
+.committees-work-table td.committees-work-led {
+  width: 14.75rem;
+}
+
+.committees-work-person {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 0.6rem;
+  line-height: 1.3;
+}
+
+.committees-work-photo {
+  grid-row: 1 / span 2;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: var(--surface-3);
+  box-shadow: 0 0 0 1px rgba(15, 17, 21, 0.1);
+  object-fit: cover;
+  object-position: center 12%;
+
+  &.is-initials {
+    display: grid;
+    place-items: center;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--ink-4);
+  }
+}
+
+.committees-work-person-name {
+  grid-column: -2;
+  align-self: end;
+  font-size: 1rem;
+}
+
+/* When the figures are of: the month alone, then how they were counted. */
+.committees-work-date {
+  margin: 1rem 0 0;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.committees-work-note {
+  max-width: 52rem;
+  margin: 0.3rem 0 0;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--ink);
+
+  a {
+    color: inherit;
+    text-underline-offset: 0.15em;
+  }
+}
+
+/* Too tight for the bars: the figures alone. */
+@container (max-width: 64rem) {
+  .committees-work-table .committees-work-bar {
+    display: none;
+  }
+
+  .committees-work-table th,
+  .committees-work-table td {
+    padding-right: 1rem;
+  }
+}
+
+/* On a phone a committee is a block: its name, then each figure on a line
+   under the words of its heading, which stands in no row of its own. */
+@container (max-width: 48rem) {
+  .committees-work {
+    .committees-work-table,
+    .committees-work-table tbody,
+    .committees-work-table tr,
+    .committees-work-table th,
+    .committees-work-table td {
+      display: block;
+      width: auto;
+    }
+
+    .committees-work-table thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    .committees-work-row {
+      padding: 0.7rem 0 0.2rem;
+    }
+
+    .committees-work-table th,
+    .committees-work-table td {
+      padding: 0 0 0.45rem;
+      text-align: left;
+    }
+
+    /* As in the chart on a phone. */
+    .committees-work-name {
+      font-weight: 600;
+    }
+
+    .committees-work-table td[data-label]::before {
+      content: attr(data-label);
+      display: block;
+      font-size: 0.875rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    /* The share stands by its figure in words already. */
+    .committees-work-table .committees-work-bar {
+      display: block;
+      max-width: 24rem;
+    }
+
+    /* The label over the portrait, not beside it. */
+    .committees-work-table td.committees-work-led::before {
+      margin-bottom: 0.2rem;
+    }
+  }
 }

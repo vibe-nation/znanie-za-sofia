@@ -169,7 +169,7 @@ const SLIDER_HEIGHT_PX = 22;
 const SLIDER_BOTTOM_PX = 4;
 const GRID_BOTTOM_PX = 24 + 10 + SLIDER_HEIGHT_PX + SLIDER_BOTTOM_PX;
 /* The column of the committees' names. */
-const NAMES_PX = 222;
+const NAMES_PX = 238;
 const NAMES_GAP_PX = 12;
 
 /* How strong a bar stays when the hover is on another. */

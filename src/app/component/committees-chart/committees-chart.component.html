@@ -3,6 +3,11 @@
     <div class="committees-head" [style.padding-inline.px]="narrow() ? SIDE_PX / 2 : SIDE_PX">
       <h2 class="committees-title" id="committees-title">Комисии мандат 2023–2027</h2>
 
+      <!-- What a chair does and what a vice-chair, before the cards name them. -->
+      @if (postsNote(); as note) {
+        <p class="committees-posts-note">{{ note.text }}<span class="committees-refs">&#8288;@for (ref of note.refs; track ref.no) {<a class="committees-ref" [href]="ref.href" target="_blank" rel="noopener" [appTip]="ref.tip ?? ref.label" [attr.aria-label]="'Източник ' + ref.no + ': ' + ref.label">{{ ref.no }}</a>}</span></p>
+      }
+
       <!-- What each committee does, a card each, with its sources as numbered
            chips. The word joiner keeps the first chip on the line of the
            last word. On a phone the cards stand in one row, drawn sideways. -->
@@ -136,7 +141,100 @@
       <app-chart-zoom-note [canvas]="canvas" [style.padding-inline.px]="SIDE_PX" />
     }
 
-    <!-- The chart says when; this adds it up: how long each group held the
+    <!-- The chart says who; this, how much passes through each
+         committee: the reports of the council's sittings it led and gave an
+         opinion on, the money of its field, and who chairs it today. The most
+         reports come first. On a phone a committee is a block, each figure
+         under its heading's words (`data-label`). -->
+    @if (work(); as table) {
+      <div class="committees-work" [style.padding-inline.px]="narrow() ? SIDE_PX / 2 : SIDE_PX">
+        <h2 class="committees-title">Колко работа минава през всяка комисия</h2>
+        <table class="committees-work-table">
+          <thead>
+            <tr>
+              <th scope="col">Комисия</th>
+              <th scope="col">Председател</th>
+              <th scope="col" class="is-number">
+                <span class="committees-work-hint" tabindex="0" [appTip]="WORK_TIPS.lead">Доклади</span>
+              </th>
+              <th scope="col">
+                <span class="committees-work-hint" tabindex="0" [appTip]="WORK_TIPS.leadShare">Дял</span>
+              </th>
+              <th scope="col" class="is-number">
+                <span class="committees-work-hint" tabindex="0" [appTip]="WORK_TIPS.opinions">Становища по чужди доклади</span>
+              </th>
+              <th scope="col">
+                <span class="committees-work-hint" tabindex="0" [appTip]="WORK_TIPS.opinionShare">Дял</span>
+              </th>
+              <th scope="col">
+                <span class="committees-work-hint" tabindex="0" [appTip]="WORK_TIPS.money">Пари в ресора ({{ table.year }})</span>
+              </th>
+            </tr>
+          </thead>
+          @for (row of table.rows; track row.id) {
+            <tbody class="committees-work-row" [class.is-dim]="isCardDim(row.chair)">
+              <tr>
+                <th scope="row" class="committees-work-name">{{ row.label }}</th>
+                <td class="committees-work-led" data-label="Председател">
+                  @if (row.chair; as chair) {
+                    <span class="committees-work-person">
+                      @if (chair.photo) {
+                        <img class="committees-work-photo" [src]="chair.photo" alt="" loading="lazy" width="44" height="44" />
+                      } @else {
+                        <span class="committees-work-photo is-initials" aria-hidden="true">{{ chair.initials }}</span>
+                      }
+                      <b class="committees-work-person-name">{{ chair.name }}</b>
+                      <span class="committees-chair-party">
+                        @for (body of chair.bodies; track body.id) {
+                          <span class="committees-chair-body"><span class="committees-swatch" [style.background]="body.color" aria-hidden="true"></span>{{ body.name }}</span>
+                        }
+                      </span>
+                    </span>
+                  } @else {
+                    <span class="committees-work-none" aria-label="няма председател">–</span>
+                  }
+                </td>
+                <td class="is-number" data-label="Доклади">{{ row.lead }}</td>
+                <td data-label="Дял">
+                  <span class="committees-work-figure">
+                    <span class="committees-work-bar" aria-hidden="true"><span [style.width.%]="row.leadBar"></span></span>
+                    <span class="committees-work-share">{{ row.leadShare }}</span>
+                  </span>
+                </td>
+                <td class="is-number" data-label="Становища по чужди доклади">{{ row.opinions }}</td>
+                <td data-label="Дял">
+                  <span class="committees-work-figure">
+                    <span class="committees-work-bar" aria-hidden="true"><span [style.width.%]="row.opinionBar"></span></span>
+                    <span class="committees-work-share">{{ row.opinionShare }}</span>
+                  </span>
+                </td>
+                <td [attr.data-label]="'Пари в ресора (' + table.year + ')'">
+                  @if (row.money; as money) {
+                    <span class="committees-work-money">
+                      <b>{{ money.text }}</b
+                      ><span class="committees-refs">&#8288;@for (ref of money.refs; track ref.no) {<a class="committees-ref" [href]="ref.href" target="_blank" rel="noopener" [appTip]="ref.tip ?? ref.label" [attr.aria-label]="'Източник ' + ref.no + ': ' + ref.label">{{ ref.no }}</a>}</span>
+                      <span class="committees-work-money-note">{{ money.note }}</span>
+                    </span>
+                  } @else {
+                    <span class="committees-work-none" aria-label="няма намерена сума">–</span>
+                  }
+                </td>
+              </tr>
+            </tbody>
+          }
+        </table>
+        <p class="committees-work-date">Данните са към {{ table.asOf }}</p>
+        <p class="committees-work-note">
+          Докладите са преброени по {{ table.protocols }} протокола от заседанията на съвета, публикувани на
+          <a href="https://council.sofia.bg/meetings-mandat-2023-2027" target="_blank" rel="noopener">council.sofia.bg</a>. В „Доклади“ влизат тези, по които протоколът
+          нарича комисията водеща; становище е мнение по доклад, който води друга комисия. Доклад, стигнал до две заседания, е броен и в двете. Комисиите не харчат сами: сумата е това, което бюджетът за
+          {{ table.year }} г. предвижда за ресора, по който дават становище. Комисиите за
+          противодействие на корупцията и по етика работят по декларации и сигнали и в протоколите няма доклад, по който да са водещи.
+        </p>
+      </div>
+    }
+
+    <!-- Last. The chart says when; this adds it up: how long each group held the
          chair of each committee. A press on a group does what its chip in the
          legend does. -->
     @if (tenures().rows.length) {

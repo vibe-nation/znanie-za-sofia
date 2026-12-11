@@ -1,6 +1,6 @@
 ---
 name: sos-votes
-description: Roll-call votes of Столичен общински съвет (СОС, council.sofia.bg), mandate 2023–2027 — download new session protocols, extract who voted за / против / въздържал се, rebuild the vote data and the dashboard, and answer questions from it. Use whenever the user asks to update, refresh or re-run the council votes („обнови гласуванията на СОС“, „има ли нови протоколи“, „добави новото заседание“), asks how a councillor or a group voted („как гласува Х по точка Y“, „кой гласува против бюджета“, „с кого гласува ГЕРБ“, „колко единна е групата на БСП“), reports that a councillor changed group, left or was replaced, or mentions the votes dashboard, поименни гласувания, протоколи на СОС, decisions.csv or ballots.csv — even if they never say "skill" or "votes data".
+description: Roll-call votes of Столичен общински съвет (СОС, council.sofia.bg), mandate 2023–2027 — download new session protocols, extract who voted за / против / въздържал се, rebuild the vote data and the dashboard, and answer questions from it. Use whenever the user asks to update, refresh or re-run the council votes („обнови гласуванията на СОС“, „има ли нови протоколи“, „добави новото заседание“), asks how a councillor or a group voted („как гласува Х по точка Y“, „кой гласува против бюджета“, „с кого гласува ГЕРБ“, „колко единна е групата на БСП“), reports that a councillor changed group, left or was replaced, asks to update the table of the committees' work („обнови показателите на комисиите“, „колко доклада е водила комисията по …“, committee-work.json), or mentions the votes dashboard, поименни гласувания, протоколи на СОС, decisions.csv or ballots.csv — even if they never say "skill" or "votes data".
 ---
 
 # Votes of Столичен общински съвет
@@ -17,6 +17,7 @@ Run every script with `python3 -I` (standard library only; `cookies.py` also nee
 | Roster of councillors, with term dates and list | `public/data/councillors.json` (term `2023`) |
 | Group changes, name aliases, substitutes | `scripts/groups.json` |
 | Dashboard page source | `assets/dashboard.html` |
+| The committees' work, for the site's table | `public/data/committee-work.json` |
 | Dashboard artifact (slug, link), once one is published | `dashboard.json` in the data directory |
 
 The data directory holds:
@@ -114,14 +115,35 @@ If `groups.json` changed, also update the methodology paragraph in `assets/dashb
 
 Skip this step when the data directory has no `dashboard.json`: no dashboard was published from it. Otherwise republish only when the data changed and the checks pass. Read `references/dashboard.md` first: it lists the calls, and the page may be shared publicly, in which case confirm with the user before writing to it.
 
-### 7. Report
+### 7. The committees' work
+
+`public/data/committee-work.json` is the table „Колко работа минава през всяка комисия“ on `/obshtinski-savetnitsi`. Its counts come from the same protocol texts, so bring them up to date whenever a protocol was added (and on request, „обнови показателите на комисиите“: then do steps 1–4 first, to have the newest protocols):
+
+```bash
+python3 -I .agents/skills/sos-votes/scripts/committees.py \
+  tmp/sos-votes-mandate public/data/committees.json public/data/committee-work.json
+npx prettier --write public/data/committee-work.json
+```
+
+The script rewrites `asOf` (the month of the last protocol counted, which the page prints under the table), `from`, `protocols`, `reports` and `committees` (`lead`, `opinions` by committee id), and leaves the rest of the file as it is. Its docstring says how a report is counted. Read what it prints, as with the build:
+- **Old counts must only grow**, by about the reports of the new sittings (a regular sitting has 40–130 points). Each committee's line shows what it was before; a count that fell, or jumped with no new protocol, means the parsing changed.
+- **„като водеща“ with no committee before it**: a name the OCR lost. A handful in the whole mandate is normal; more, and the script stops. Add the misreading to `NAMES` or `COMMITTEE`.
+- **Committee names not recognised**: mostly „Постоянните комисии на Столичния общински съвет“ in general. A real committee here means a new or renamed one: give it a word in `NAMES`. The script also stops when `committees.json` has a committee that `NAMES` does not, or the other way round.
+- **The sample** at the end: read a few lines against the committee named in them.
+
+`money` in the file is kept by hand, and no script fills it: for each committee the sum of its field in the budget of `year`, in millions of euro (`amount`), what the sum is of (`note`) and its `sources`, each with a `quote` that has the figure. Change it when the council adopts a new budget or amends the year's: take the sums from the adopted budget or, failing that, from press reports of it, never from a draft, and leave a committee out when no sum of its own field is found. Change `year` with them. `posts` is by hand as well: the paragraph under „Комисии мандат 2023–2027“ on what a chair does and what a vice-chair, quoted from the committees' internal rules; it needs a look only when a new term's rules come out. The chairs in the table are not in this file: they are today's of `public/data/committees.json`.
+
+After either change, rebuild the site: the page is prerendered from the data.
+
+### 8. Report
 
 Tell the user, in Bulgarian:
 - which sessions were added and how many votes each brought;
 - the match rate;
 - group changes found and their sources;
 - anything that still needs their decision (an inferred date, a name that could not be placed);
-- whether the dashboard was republished.
+- whether the dashboard was republished;
+- whether `committee-work.json` was brought up to date, and through which month.
 
 ## One vote on the site: `supervisory-board-vote.json`
 

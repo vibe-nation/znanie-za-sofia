@@ -2466,6 +2466,29 @@ button.person-token-remove {
   color: #64748b;
 }
 
+/* A tooltip that explains something (`services/text-tip.ts`): what it is
+   about, then a thought a paragraph, at the size of the page's own text. */
+.text-tip {
+  box-sizing: border-box;
+  max-width: min(23rem, calc(100vw - 1.5rem));
+  padding: 0.875rem 1.125rem 1rem;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: #0f1115;
+  text-wrap: pretty;
+}
+
+.text-tip-title {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.text-tip-text {
+  margin: 0.5rem 0 0;
+}
+
 @keyframes app-tip-in {
   from {
     opacity: 0;

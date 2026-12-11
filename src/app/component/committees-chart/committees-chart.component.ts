@@ -9,7 +9,9 @@ import { TipDirective } from '../../directives/tip.directive';
 import { DataService } from '../../services/data.service';
 import { HoverDim } from '../../services/hover-dim';
 import { sourceRefs } from '../../services/highlights';
-import { type PersonPhoto, councillorPhoto, indexPeople } from '../../services/person-photo';
+import { textTipHtml } from '../../services/text-tip';
+import { type PersonPhoto, councillorPhoto, indexPeople, initialsOf } from '../../services/person-photo';
+import { type CommitteeWork, committeeWork, moneyLabel, monthLabel, shareLabel } from '../../services/chart/committee-work';
 import {
   type CommitteeChip,
   type CommitteesData,
@@ -45,7 +47,7 @@ interface ChairBar {
 
 /* What a press may land on without letting go of the pressed group or card. */
 const KEEPS_FOCUS =
-  '.committees-card, .committees-legend button, .committees-all, .hover-dim-switch, .committees-canvas, .committees-name, .committees-tenures button, .detail-panel';
+  '.committees-card, .committees-legend button, .committees-all, .hover-dim-switch, .committees-canvas, .committees-name, .committees-tenures button, .committees-work a, .detail-panel';
 
 /* What a group's share says under the mouse, as a card: the group and the
    committee, the time in full, then a line a chair with the years and the time
@@ -100,6 +102,12 @@ function chipTipHtml({ color, name, chairs, vices, dark }: CommitteeChip & { dar
     </div>`;
 }
 
+/* A share's bar, in per cent of its track: one of a report or two
+   keeps a sliver, and none has no bar. */
+function barWidth(share: number): number {
+  return share ? Math.max(1.5, share * 100) : 0;
+}
+
 /* The years of a chair's spell; one who came and went within a year has that year alone. */
 function spellYears({ from, to, ongoing }: ChairShare['spells'][number]): string {
   const year = (time: number) => new Date(time).getUTCFullYear();
@@ -130,6 +138,27 @@ export class CommitteesChartComponent {
   readonly picked = output<GanttContent>();
 
   protected readonly SIDE_PX = SIDE_PX;
+  /** What the headings of the work's table say under the mouse. */
+  protected readonly WORK_TIPS = {
+    lead: () =>
+      textTipHtml('Доклади', [
+        'По колко доклада комисията е била водеща, тоест основната работа по тях е нейна.',
+        'Докладът е предложение за решение, което съветът гласува.',
+      ]),
+    leadShare: () => textTipHtml('Дял', ['Каква част от всички доклади е водила комисията.', 'Пълната лента е 100%.']),
+    opinions: () =>
+      textTipHtml('Становища по чужди доклади', [
+        'По колко доклада комисията е дала мнение, без да е водеща.',
+        'Основната работа по тях е на друга комисия, а тази казва дали ги подкрепя.',
+      ]),
+    opinionShare: () =>
+      textTipHtml('Дял', [
+        'По каква част от всички доклади комисията е дала мнение, без да е водеща.',
+        'По един доклад може да се произнесат няколко комисии, затова дяловете в колоната заедно надхвърлят 100%.',
+      ]),
+    money: () =>
+      textTipHtml('Пари в ресора', ['Колко предвижда бюджетът на общината за областта, с която комисията се занимава.', 'Самата комисия не харчи тези пари.']),
+  };
 
   private readonly dataService = inject(DataService);
   private readonly file = toSignal(this.dataService.getData<CommitteesData>('committees.json').pipe(catchError(() => of(null))), { initialValue: null });
@@ -141,6 +170,10 @@ export class CommitteesChartComponent {
     const file = this.file();
     const council = this.council();
     return file && council ? withPartyOrder(file, council) : file;
+  });
+  /** What the committees did with the council's reports; without the file the table is not there. */
+  private readonly workFile = toSignal(this.dataService.getData<CommitteeWork>('committee-work.json').pipe(catchError(() => of(null))), {
+    initialValue: null,
   });
   /** The timeline's offices, for the mayors' row; without them the chart has none. */
   private readonly roles = toSignal(this.dataService.getData<MayorRole[]>('roles.json').pipe(catchError(() => of(null))), { initialValue: null });
@@ -180,7 +213,7 @@ export class CommitteesChartComponent {
     }));
   });
 
-  /** Under the chart: how long each group held the chair of each committee,
+  /** Last: how long each group held the chair of each committee,
       all of them together first. A bar a row, a part a group, as wide as its
       share of the row's time; the same groups written out under it. */
   protected readonly tenures = computed(() => {
@@ -213,6 +246,43 @@ export class CommitteesChartComponent {
             tip: () => shareTipHtml(tip),
           };
         }),
+      })),
+    };
+  });
+
+  /** Under the heading of the cards: what a chair does and what a vice-chair,
+      with the sources as chips. */
+  protected readonly postsNote = computed(() => {
+    const posts = this.workFile()?.posts;
+    return posts ? { text: posts.text, refs: sourceRefs(posts.sources) } : null;
+  });
+
+  /** Under the chart: how many of the council's reports each committee led
+      and gave an opinion on, the money of its field, and who chairs it today.
+      Both shares are of all the reports, and so are their bars. */
+  protected readonly work = computed(() => {
+    const data = this.data();
+    const council = this.council();
+    const file = this.workFile();
+    if (!data || !council || !file) return null;
+    const photos = indexPeople(this.people());
+    const rows = committeeWork(data, council, file);
+    return {
+      asOf: monthLabel(file.asOf),
+      protocols: file.protocols,
+      year: file.money?.year,
+      rows: rows.map(({ id, label, lead, leadShare, opinions, opinionShare, money, chair }) => ({
+        id,
+        label,
+        lead,
+        leadBar: barWidth(leadShare),
+        leadShare: shareLabel(leadShare),
+        opinions,
+        opinionBar: barWidth(opinionShare),
+        opinionShare: shareLabel(opinionShare),
+        money: money && { text: moneyLabel(money.amount), note: money.note, refs: sourceRefs(money.sources) },
+        /* The portrait, or the initials where there is none. */
+        chair: chair && { ...chair, photo: councillorPhoto(photos, chair), initials: initialsOf(chair.name) },
       })),
     };
   });
