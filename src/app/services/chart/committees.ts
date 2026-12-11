@@ -3,7 +3,7 @@ import type { Source } from '../../models';
 import { type Ballot, voteSides } from '../council-vote';
 import { partyLogo } from '../party-logos';
 import { councillorPhoto, indexPeople, type PersonPhoto } from '../person-photo';
-import { humanDate } from '../utils';
+import { type DurationParts, humanDate, sumDurations } from '../utils';
 import { personOfBar } from './bar-person';
 import { GROUP_FOCUS_PREFIX, INDEPENDENT_FOCUS, INDEPENDENT_STRIPE, fade, runningCouncilTerm, stripes } from './councillors';
 import type { CouncilMandate, CouncillorsData, Term, ZoomWindow } from './councillors';
@@ -430,6 +430,92 @@ export function committeeChips(data: CommitteesData, council: CouncillorsData): 
     else chip.vices++;
   }
   return [...chips.values()].sort((a, b) => b.chairs - a.chairs || b.vices - a.vices || a.name.localeCompare(b.name, 'bg'));
+}
+
+/** One chair's time in a group, as the tooltip of the group's share names it. */
+export interface ChairSpell {
+  name: string;
+  from: number;
+  to: number;
+  ongoing: boolean;
+}
+
+/** A group's part of the time a committee had a chair. */
+export interface ChairShare extends CouncilBody {
+  days: number;
+  /** Of the row's time with a chair anyone knows of, 0 to 1. */
+  share: number;
+  /** The same time through the calendar, as the reader would add the bars up. */
+  duration: DurationParts;
+  /** Whose time it is, the earliest first. */
+  spells: ChairSpell[];
+}
+
+/** How long each group chaired a committee; `id` is `null` for all of them together. */
+export interface ChairTenure {
+  id: string | null;
+  label: string;
+  days: number;
+  shares: ChairShare[];
+}
+
+/* Whose time a group's is, the earliest first: a chair elected again at once
+   is one spell, the two terms end to end. */
+function spellsOf(stretches: readonly PostStretch[]): ChairSpell[] {
+  const spells: ChairSpell[] = [];
+  for (const s of [...stretches].sort((a, b) => a.from - b.from)) {
+    const last = spells.at(-1);
+    if (last && last.name === s.mandate.name && last.to === s.from) Object.assign(last, { to: s.to, ongoing: s.ongoing });
+    else spells.push({ name: s.mandate.name, from: s.from, to: s.to, ongoing: s.ongoing });
+  }
+  return spells;
+}
+
+export const ALL_COMMITTEES = 'Всички комисии';
+
+/**
+ * How long each group held the chair of each committee, to today: first all
+ * the committees together, then each in the file's order. The chair alone: a
+ * vice-chair does not run a committee. The group is the chair's on the day, so
+ * a chair who moved counts for both, each with its part (`postStretches`). The
+ * groups stand in one order in every row, the longest in the chair overall
+ * first, so that the rows can be read against each other. A committee nobody
+ * is known to have chaired is left out.
+ */
+export function chairTenures(data: CommitteesData, council: CouncillorsData): ChairTenure[] {
+  const chairs = postStretches(data, council).filter(({ post, to, from }) => post.role === 'chair' && to > from);
+  const tenureOf = (id: string | null, label: string, stretches: readonly PostStretch[]): ChairTenure => {
+    const byBody = new Map<string, PostStretch[]>();
+    for (const s of stretches) byBody.set(s.body.id, [...(byBody.get(s.body.id) ?? []), s]);
+    const daysOf = (of: readonly PostStretch[]) => of.reduce((sum, s) => sum + (s.to - s.from) / DAY_MS, 0);
+    const days = daysOf(stretches);
+    const shares = [...byBody.values()].map<ChairShare>((of) => ({
+      ...of[0].body,
+      days: Math.round(daysOf(of)),
+      share: daysOf(of) / days,
+      duration: sumDurations(of.map((s) => [s.from, s.to] as const)),
+      spells: spellsOf(of),
+    }));
+    return { id, label, days: Math.round(days), shares };
+  };
+  const all = tenureOf(null, ALL_COMMITTEES, chairs);
+  all.shares.sort((a, b) => b.days - a.days || a.name.localeCompare(b.name, 'bg'));
+  const order = new Map(all.shares.map((share, i) => [share.id, i]));
+  const rows = data.committees.map((committee, row) =>
+    tenureOf(
+      committee.id,
+      committee.label,
+      chairs.filter((s) => s.row === row)
+    )
+  );
+  for (const row of rows) row.shares.sort((a, b) => order.get(a.id)! - order.get(b.id)!);
+  return [all, ...rows].filter((row) => row.shares.length);
+}
+
+/** A share's time in short: „12 г. 1 м.“; under a month, the days. */
+export function shortDuration({ years, months, days }: DurationParts): string {
+  const parts = [years ? `${years} г.` : '', months ? `${months} м.` : ''].filter(Boolean);
+  return parts.length ? parts.join(' ') : `${days} ${days === 1 ? 'ден' : 'дни'}`;
 }
 
 /** What a chair's, a mayor's or a member's bar with that much room prints: the

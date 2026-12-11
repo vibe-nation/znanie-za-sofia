@@ -14,22 +14,67 @@ import {
   type CurrentChair,
   type MayorRole,
   POSTS_SERIES_ID,
+  type ChairShare,
+  chairTenures,
   committeeChips,
   committeesChart,
   committeesLayout,
   currentChairs,
+  shortDuration,
   withPartyOrder,
 } from '../../services/chart/committees';
 import type { GanttContent } from '../../services/chart/content';
 import type { CouncillorsData, ZoomWindow } from '../../services/chart/councillors';
 import { SIDE_PX } from '../../services/chart/councillors-layout';
+import { escapeHtml } from '../../services/chart/series';
+import { durationParts, fullDuration } from '../../services/utils';
 
 /* Narrower than this the committees' names go over their bars. The chart's
    own width, not the window's: the open card takes part of the page. */
 const NARROW_PX = 640;
 
 /* What a press may land on without letting go of the pressed group or card. */
-const KEEPS_FOCUS = '.committees-card, .committees-legend button, .committees-all, .committees-canvas, .committees-name, .detail-panel';
+const KEEPS_FOCUS =
+  '.committees-card, .committees-legend button, .committees-all, .committees-canvas, .committees-name, .committees-tenures button, .detail-panel';
+
+/* What a group's share says under the mouse, as a card: the group and the
+   committee, the time in full, then a line a chair with the years and the time
+   of each. Of all the committees together, a line a committee the group
+   chaired: their years added up („172 години“) are nobody's time. The html is
+   outside Angular's style scoping, so it is dressed inline, as the chart's
+   own tooltips are. */
+interface ShareTip {
+  color: string;
+  name: string;
+  /** Under the group's name: the committee. */
+  of: string;
+  /** The figure the card is for. */
+  figure: string;
+  rows: { name: string; note?: string; time: string }[];
+}
+
+function shareTipHtml({ color, name, of, figure, rows }: ShareTip): string {
+  const lines = rows
+    .map(
+      (row) =>
+        `<tr><td style="padding:3px 14px 3px 0;color:#1f2937;">${escapeHtml(row.name)}</td>` +
+        `<td style="padding:3px 14px 3px 0;color:#6b7280;white-space:nowrap;">${escapeHtml(row.note ?? '')}</td>` +
+        `<td style="padding:3px 0;color:#1f2937;font-weight:600;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;">${escapeHtml(row.time)}</td></tr>`
+    )
+    .join('');
+  return `<div style="padding:12px 14px;max-width:24rem;font-size:13px;line-height:1.35;">
+      <div style="display:flex;align-items:center;gap:7px;font-size:14px;font-weight:700;color:#0f1115;"><span style="flex:0 0 auto;width:10px;height:10px;border-radius:2px;background:${escapeHtml(color)};"></span>${escapeHtml(name)}</div>
+      <div style="margin-top:2px;color:#6b7280;">${escapeHtml(of)}</div>
+      <div style="margin-top:8px;font-size:17px;font-weight:800;letter-spacing:-0.01em;color:#0f1115;">${escapeHtml(figure)}</div>
+      ${lines ? `<table style="margin-top:8px;padding-top:6px;border-top:1px solid #e5e7eb;border-collapse:separate;border-spacing:0;width:100%;">${lines}</table>` : ''}
+    </div>`;
+}
+
+/* The years of a chair's spell; one who came and went within a year has that year alone. */
+function spellYears({ from, to, ongoing }: ChairShare['spells'][number]): string {
+  const year = (time: number) => new Date(time).getUTCFullYear();
+  return ongoing ? `${year(from)} – днес` : year(from) === year(to) ? `${year(from)}` : `${year(from)} – ${year(to)}`;
+}
 
 /* The second chart of /obshtinski-savetnitsi: which group had the chair and
    the vice-chairs of each standing committee of the municipal council, under
@@ -91,6 +136,43 @@ export class CommitteesChartComponent {
       about ? [{ id, label, text: about.text, refs: sourceRefs(about.sources), chair: chairs.get(id) }] : []
     );
     return cards.map((card) => ({ ...card, photo: card.chair && councillorPhoto(photos, card.chair) }));
+  });
+
+  /** Under the chart: how long each group held the chair of each committee,
+      all of them together first. A bar a row, a part a group, as wide as its
+      share of the row's time; the same groups written out under it. */
+  protected readonly tenures = computed(() => {
+    const data = this.data();
+    const council = this.council();
+    if (!data || !council) return { rows: [] };
+    const all = chairTenures(data, council);
+    return {
+      rows: all.map(({ id, label, shares }) => ({
+        id,
+        label,
+        shares: shares.map((share) => {
+          const base = { id: share.id, name: share.name, color: share.color, days: share.days };
+          if (id === null) {
+            const percent = share.share < 0.005 ? 'под 1%' : `${Math.round(share.share * 100)}%`;
+            const rows = all.flatMap((row) => {
+              const own = row.id === null ? undefined : row.shares.find((s) => s.id === share.id);
+              return own ? [{ name: row.label, time: shortDuration(own.duration) }] : [];
+            });
+            const tip: ShareTip = { ...base, of: label, figure: `${percent} от времето`, rows };
+            return { ...base, text: percent, label: `${share.name}: ${percent} от времето на всички комисии`, tip: () => shareTipHtml(tip) };
+          }
+          const rows = share.spells.map((spell) => ({ name: spell.name, note: spellYears(spell), time: shortDuration(durationParts(spell.from, spell.to)) }));
+          const tip: ShareTip = { ...base, of: label, figure: fullDuration(share.duration), rows };
+          const chairs = rows.map((row) => `${row.name} ${row.note}`).join(', ');
+          return {
+            ...base,
+            text: shortDuration(share.duration),
+            label: `${share.name}: ${fullDuration(share.duration)} – ${chairs}`,
+            tip: () => shareTipHtml(tip),
+          };
+        }),
+      })),
+    };
   });
 
   /** The committees whose members are shown, by id. */

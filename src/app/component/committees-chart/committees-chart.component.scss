@@ -419,3 +419,82 @@ button.committees-name {
     outline-offset: -2px;
   }
 }
+
+/* Under the chart: how long each group held the chair of each committee. The
+   names stand in the column the chart keeps for them, the bars under its own. */
+.committees-tenures {
+  margin-top: 2rem;
+}
+
+.committees-tenures-rows {
+  list-style: none;
+  margin: 0.75rem 0 0;
+  padding: 0;
+}
+
+.committees-tenure {
+  display: grid;
+  grid-template-columns: 222px minmax(0, 1fr);
+  column-gap: 12px;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--border);
+
+  /* All the committees together: set apart from the rows it sums. */
+  &.is-all {
+    border-top: 0;
+    padding-bottom: 0.875rem;
+
+    .committees-tenure-name {
+      font-weight: 800;
+    }
+
+    .committees-tenure-bar {
+      height: 1.125rem;
+    }
+  }
+
+  /* On a phone the name goes over its bar, as in the chart. */
+  .is-narrow > & {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.committees-tenure-name {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.2;
+  color: #1f2937;
+
+  .is-narrow & {
+    margin-bottom: 0.3rem;
+  }
+}
+
+.committees-tenure-bar {
+  display: flex;
+  gap: 2px;
+  height: 0.75rem;
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+/* As wide as the group's days (`flex-grow`); a sliver stays wide enough to see. */
+.committees-tenure-part {
+  flex: 0 0 0;
+  min-width: 3px;
+  transition: opacity 0.15s ease;
+
+  &.is-dim {
+    opacity: 0.25;
+  }
+}
+
+.committees-tenure-shares {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.125rem;
+  list-style: none;
+  margin: 0.2rem 0 0 -0.35rem;
+  padding: 0;
+}

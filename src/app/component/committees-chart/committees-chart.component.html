@@ -121,5 +121,52 @@
         }
       }
     </div>
+
+    <!-- The chart says when; this adds it up: how long each group held the
+         chair of each committee. A press on a group does what its chip in the
+         legend does. -->
+    @if (tenures().rows.length) {
+      <div class="committees-tenures" [style.padding-inline.px]="narrow() ? SIDE_PX / 2 : SIDE_PX">
+        <h2 class="committees-title">Кой колко е председателствал</h2>
+        <ul class="committees-tenures-rows" [class.is-narrow]="narrow()">
+          @for (row of tenures().rows; track row.id) {
+            <li class="committees-tenure" [class.is-all]="row.id === null">
+              <h3 class="committees-tenure-name">{{ row.label }}</h3>
+              <div class="committees-tenure-body">
+                <!-- The same groups as the buttons under it, for the eye alone. -->
+                <div class="committees-tenure-bar" aria-hidden="true">
+                  @for (share of row.shares; track share.id) {
+                    <span
+                      class="committees-tenure-part"
+                      [class.is-dim]="focus() !== null && focus() !== share.id"
+                      [style.flex-grow]="share.days"
+                      [style.background]="share.color"
+                      [appTip]="share.tip"></span>
+                  }
+                </div>
+                <ul class="committees-tenure-shares">
+                  @for (share of row.shares; track share.id) {
+                    <li>
+                      <button
+                        type="button"
+                        class="committees-chip"
+                        [class.is-dim]="focus() !== null && focus() !== share.id"
+                        [attr.aria-pressed]="focus() === share.id"
+                        [attr.aria-label]="share.label"
+                        [appTip]="share.tip"
+                        (click)="toggle(share.id)">
+                        <span class="committees-swatch" [style.background]="share.color" aria-hidden="true"></span>
+                        <span>{{ share.name }}</span>
+                        <span class="committees-count"><b>{{ share.text }}</b></span>
+                      </button>
+                    </li>
+                  }
+                </ul>
+              </div>
+            </li>
+          }
+        </ul>
+      </div>
+    }
   </section>
 }

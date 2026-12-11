@@ -6,7 +6,9 @@ import {
   MayorRole,
   barLabel,
   bodyOn,
+  chairTenures,
   committeeChips,
+  shortDuration,
   currentChairs,
   mayorStretches,
   orderByParty,
@@ -208,6 +210,57 @@ describe('committeeChips', () => {
     expect(once.chairs).toBe(1);
     const [twice] = committeeChips(data([...twiceInATerm, post('Димитър Бойков Вучев', 'chair', ['2020-01-01', '2021-01-01'])]), council);
     expect(twice.chairs).toBe(2);
+  });
+});
+
+describe('chairTenures', () => {
+  atDay('2026-02-08');
+
+  const tenures = () =>
+    chairTenures(
+      data([
+        post('Стефан Марчев Марков', 'chair', ['2019-11-12', '2023-11-13']),
+        post('Димитър Бойков Вучев', 'chair', ['2023-11-13', null]),
+        post('Росица Юри Николова', 'vice', ['2024-02-08', null]),
+        post('Севделина Георгиева Петрова', 'chair', ['2024-02-08', null], { committee: 'arch' }),
+      ]),
+      council
+    );
+  const read = (row: ReturnType<typeof tenures>[number]) => row.shares.map((s) => [s.name, shortDuration(s.duration)]);
+
+  it('adds up the chairs of each group in a committee, to today, and leaves the vice-chairs out', () => {
+    const fin = tenures().find((row) => row.id === 'fin')!;
+    expect(read(fin)).toEqual([
+      ['Реформаторски блок', '4 г.'],
+      ['ГЕРБ', '2 г. 2 м.'],
+    ]);
+    expect(fin.shares.reduce((sum, s) => sum + s.share, 0)).toBeCloseTo(1);
+    expect(fin.shares[1].spells).toEqual([{ name: 'Димитър Вучев', from: day('2023-11-13'), to: Date.now(), ongoing: true }]);
+  });
+
+  it('counts a chair who left their list for the independents from that day', () => {
+    const arch = tenures().find((row) => row.id === 'arch')!;
+    expect(read(arch)).toEqual([['Независими', '2 г.']]);
+  });
+
+  it('puts all the committees together first, the longest in the chair first, and every row in that order', () => {
+    const [all] = tenures();
+    expect(all.id).toBeNull();
+    expect(all.shares.map((s) => s.name)).toEqual(['Реформаторски блок', 'ГЕРБ', 'Независими']);
+    expect(all.days).toBe(all.shares.reduce((sum, s) => sum + s.days, 0));
+  });
+
+  it('leaves out a committee nobody chaired', () => {
+    const rows = chairTenures(data([post('Димитър Бойков Вучев', 'chair', ['2023-11-13', null])]), council);
+    expect(rows.map((row) => row.id)).toEqual([null, 'fin']);
+  });
+});
+
+describe('shortDuration', () => {
+  it('is the years and the months, and the days alone under a month', () => {
+    expect(shortDuration({ years: 12, months: 1, days: 9 })).toBe('12 г. 1 м.');
+    expect(shortDuration({ years: 0, months: 3, days: 0 })).toBe('3 м.');
+    expect(shortDuration({ years: 0, months: 0, days: 1 })).toBe('1 ден');
   });
 });
 
