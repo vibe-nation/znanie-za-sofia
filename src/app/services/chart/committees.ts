@@ -1,6 +1,7 @@
 import * as echarts from 'echarts/core';
 import type { Source } from '../../models';
 import { type Ballot, voteSides } from '../council-vote';
+import { partyLogo } from '../party-logos';
 import { councillorPhoto, indexPeople, type PersonPhoto } from '../person-photo';
 import { humanDate } from '../utils';
 import { personOfBar } from './bar-person';
@@ -584,6 +585,7 @@ export function committeesChart(data: CommitteesData, council: CouncillorsData, 
 
   const bars = stretches.map((s) => {
     const { post, body, mandate, from, to } = s;
+    const logo = partyLogo(body.id);
     const names = data.committees[s.row]?.names ?? [];
     const committee = (names.find((n) => ms(n.from) <= from && from < ms(n.to)) ?? names.at(-1))?.name ?? '';
     /* Both parts of a post split by a move show the post's whole time: the
@@ -594,9 +596,12 @@ export function committeesChart(data: CommitteesData, council: CouncillorsData, 
       chart: 'gantt',
       name: mandate.name,
       title: post.fullName,
-      group: s.row === MAYOR_ROW ? MAYOR : `${ROLE_NAMES[post.role]} · ${committee}`,
+      group: s.row === MAYOR_ROW ? MAYOR : `${ROLE_NAMES[post.role]} на ${committee}`,
+      ...(s.row === MAYOR_ROW ? {} : { groupRows: [committee, ROLE_NAMES[post.role]] as [string, string] }),
       description: whose(s, council),
       byline: whose(s, council),
+      ...(body.id === INDEPENDENT_FOCUS ? { bylineBelow: true as const } : {}),
+      ...(logo ? { bylineLogo: { ...logo, name: body.name } } : {}),
       comment: [post.comment, confirmedNote(s)].filter(Boolean).join(' ') || undefined,
       sources: s.sources,
       period,

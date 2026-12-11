@@ -1,6 +1,7 @@
 import type { Source } from '../../models';
 import type { SeatGroup } from '../council-seats';
 import type { VoteSide } from '../council-vote';
+import type { PartyLogo } from '../party-logos';
 import type { PersonPill } from '../person-pill';
 import type { EventLineStyle } from './event-styles';
 
@@ -98,9 +99,17 @@ export interface DetailContent {
   type?: string;
   info?: string;
   description?: string;
+  /** What `group` says in one line, for the tooltip to set in two: the body
+      the post is in, and the post under it. */
+  groupRows?: [body: string, post: string];
   /** A few words on whose the bar is (a councillor's group), which the tooltip
       sets after the name; the card has them in `description`. */
   byline?: string;
+  /** The byline stands in a row of its own under the name: an independent's,
+      which says whose list they were elected on, is too long to follow it. */
+  bylineBelow?: true;
+  /** The logo the tooltip draws for the name (`name`) the byline begins with. */
+  bylineLogo?: PartyLogo & { name: string };
   comment?: string;
   sources?: Source[];
   photo?: string;

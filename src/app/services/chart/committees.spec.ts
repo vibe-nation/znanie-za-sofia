@@ -561,7 +561,7 @@ describe('committeesChart with members', () => {
     expect(postsSeries(committeesChart(data(posts), council)).data.length).toBe(1);
     expect(postsSeries(committeesChart(data(posts), council, { open: new Set(['arch']) })).data.length).toBe(1);
     const { data: bars } = postsSeries(committeesChart(data(posts), council, { open: new Set(['fin']) }));
-    expect(bars.map((b: any) => b.content.group)).toEqual(['Председател · Комисия по финанси и бюджет', 'Член · Комисия по финанси и бюджет']);
+    expect(bars.map((b: any) => b.content.group)).toEqual(['Председател на Комисия по финанси и бюджет', 'Член на Комисия по финанси и бюджет']);
   });
 
   it('does not count the members in the legend', () => {
@@ -579,8 +579,11 @@ describe('committeesChart', () => {
   it('tells each bar by its person, post, committee, party, dates and sources', () => {
     const [chair] = postsSeries(committeesChart(data(posts), council)).data;
     expect(chair.content.name).toBe('Димитър Вучев');
-    expect(chair.content.group).toBe('Председател · Комисия по финанси и бюджет');
+    expect(chair.content.group).toBe('Председател на Комисия по финанси и бюджет');
     expect(chair.content.description).toBe('ГЕРБ');
+    expect(chair.content.groupRows).toEqual(['Комисия по финанси и бюджет', 'Председател']);
+    expect(chair.content.bylineBelow).toBeUndefined();
+    expect(chair.content.bylineLogo).toEqual(jasmine.objectContaining({ name: 'ГЕРБ', src: 'assets/parties/gerb.svg' }));
     expect(chair.content.from).toBe(day('2024-02-08'));
     expect(chair.content.sources.length).toBe(1);
     expect(chair.itemStyle.color).toBe('#2563eb');
@@ -603,6 +606,8 @@ describe('committeesChart', () => {
   it('says of an independent whose list they were elected on', () => {
     const [bar] = postsSeries(committeesChart(data([post('Севделина Георгиева Петрова', 'chair', ['2024-02-08', null])]), council)).data;
     expect(bar.content.description).toBe('Независима, избрана от листата на Възраждане');
+    expect(bar.content.bylineLogo).toBeUndefined();
+    expect(bar.content.bylineBelow).toBeTrue();
   });
 
   it('leaves out a post held by nobody on the council that day', () => {
@@ -617,7 +622,7 @@ describe('committeesChart', () => {
 
   it('names the committee as it was called when the bar starts', () => {
     const [bar] = postsSeries(committeesChart(data([post('Димитър Бойков Вучев', 'chair', ['2020-01-01', '2021-06-01'])]), council)).data;
-    expect(bar.content.group).toBe('Председател · Комисия по финанси');
+    expect(bar.content.group).toBe('Председател на Комисия по финанси');
   });
 
   it('fades every group but the pressed one', () => {

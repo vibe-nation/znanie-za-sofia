@@ -757,6 +757,17 @@ export function buildCurrentDateLine(axisIndex = 0) {
   return result;
 }
 
+/* A byline that begins with a party's name has the party's logo in its place,
+   the name being the logo's alternative text; what follows („до 24 април
+   2025 г.“) stays. Sized here, over the reset's `height: auto`, so that the
+   tooltip is measured right before the image loads. */
+function bylineHtml(byline: string, logo: GanttContent['bylineLogo']): string {
+  if (!logo || !byline.startsWith(logo.name)) return ` · ${escapeHtml(byline)}`;
+  const { src, name, width, height } = logo;
+  const image = `<img src="${escapeHtml(src)}" alt="${escapeHtml(name)}" style="display:inline-block;vertical-align:middle;margin-left:6px;width:${width}px;height:${height}px;max-width:none;" />`;
+  return ` ${image}${escapeHtml(byline.slice(logo.name.length))}`;
+}
+
 export function timeRangeLabel(params: any) {
   const c: GanttContent | undefined = params.data?.content;
   if (!c) return '';
@@ -771,8 +782,9 @@ export function timeRangeLabel(params: any) {
      has to read the same here rather than break the markup. */
   const rawTitle = c.name || c.title || '';
   const title = escapeHtml(rawTitle);
-  /* A byline stands after the name; a description that only repeats it is left out. */
-  const byline = c.byline ? `<span style="font-weight:600;color:#4b5563;"> · ${escapeHtml(c.byline)}</span>` : '';
+  /* A byline stands after the name, or under it; a description that only repeats it is left out. */
+  const byline = c.byline && !c.bylineBelow ? `<span style="font-weight:600;color:#4b5563;">${bylineHtml(c.byline, c.bylineLogo)}</span>` : '';
+  const bylineRow = c.byline && c.bylineBelow ? `<div style="margin-top:2px;font-size:13px;font-weight:600;color:#4b5563;">${escapeHtml(c.byline)}</div>` : '';
   const desc =
     c.description && c.description !== c.byline
       ? `<div style="color:#4b5563;font-size:13px;margin-top:10px;line-height:1.5;">${escapeHtml(c.description)}</div>`
@@ -790,14 +802,16 @@ export function timeRangeLabel(params: any) {
   const status = c.status ? `<span style="white-space:nowrap;">${escapeHtml(c.status)}</span>` : '';
   const groupText = status
     ? `<div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-size:15px;font-weight:700;color:#4b5563;"><span>${escapeHtml(c.group)}</span>${status}</div>`
-    : `<div style="font-size:15px;font-weight:700;color:#4b5563;">${escapeHtml(c.group)}</div>`;
+    : c.groupRows
+      ? `<div style="font-size:15px;font-weight:700;color:#0f1115;">${escapeHtml(c.groupRows[0])}</div><div style="margin-top:2px;font-size:15px;font-weight:600;color:#0f1115;">${escapeHtml(c.groupRows[1])}</div>`
+      : `<div style="font-size:15px;font-weight:700;color:#4b5563;">${escapeHtml(c.group)}</div>`;
   const groupLine = !c.group || c.group === rawTitle ? '' : `<div style="margin-bottom:8px;">${groupText}</div>`;
 
   return `<div style="font-family:'Sofia Sans',sans-serif;max-width:420px;min-width:220px;border-left:4px solid ${fill};padding:14px 16px;white-space:normal;word-wrap:break-word;">
     ${groupLine}
     <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
       ${portrait}
-      <div style="font-size:16px;font-weight:700;color:#0f1115;line-height:1.25;">${title}${byline}</div>
+      <div style="font-size:16px;font-weight:700;color:#0f1115;line-height:1.25;">${title}${byline}${bylineRow}</div>
     </div>
     <div style="height:1px;background:#f4f5f7;margin-bottom:10px;"></div>
     <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;">

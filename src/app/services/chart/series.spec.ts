@@ -46,6 +46,63 @@ describe('buildGanttChart tooltip', () => {
     expect(html).toContain('коментар &quot;в кавички&quot;');
     expect(html).toContain('src="x.jpg&quot; onerror=&quot;alert(1)"');
   });
+
+  it('draws the party’s logo for its name after the person, and keeps what follows', () => {
+    const head = (byline: string) => {
+      const box = document.createElement('div');
+      box.innerHTML = buildGanttChart([], 0, 1, 'gantt-x').tooltip.formatter({
+        data: {
+          content: {
+            group: 'Председател',
+            name: 'Иван Иванов',
+            byline,
+            bylineLogo: { name: 'ГЕРБ', src: 'assets/parties/gerb.svg', width: 59, height: 28 },
+            from: new Date('2013-06-14').getTime(),
+            to: new Date('2014-06-14').getTime(),
+          },
+        },
+      });
+      return { alt: box.querySelector('img')?.alt, text: box.textContent };
+    };
+    expect(head('ГЕРБ до 1 май 2014 г.').alt).toBe('ГЕРБ');
+    expect(head('ГЕРБ до 1 май 2014 г.').text).toContain('до 1 май 2014 г.');
+    expect(head('ГЕРБ').text).not.toContain('ГЕРБ');
+    /* A byline that begins otherwise is printed whole. */
+    expect(head('Независим').alt).toBeUndefined();
+    expect(head('Независим').text).toContain('Иван Иванов · Независим');
+  });
+
+  it('sets the post in a row under the body it is in, where it is told both', () => {
+    const html = buildGanttChart([], 0, 1, 'gantt-x').tooltip.formatter({
+      data: {
+        content: {
+          group: 'Председател на Комисия по финанси',
+          groupRows: ['Комисия по финанси', 'Председател'],
+          name: 'Иван Иванов',
+          from: new Date('2013-06-14').getTime(),
+          to: new Date('2014-06-14').getTime(),
+        },
+      },
+    });
+    expect(html).toMatch(/>Комисия по финанси<\/div><div [^>]*>Председател<\/div>/);
+    expect(html).not.toContain('Председател на');
+  });
+
+  it('sets a byline in a row under the name where it is told to', () => {
+    const html = buildGanttChart([], 0, 1, 'gantt-x').tooltip.formatter({
+      data: {
+        content: {
+          group: 'Председател',
+          name: 'Иван Иванов',
+          byline: 'Независим, избран от листата на БСП',
+          bylineBelow: true,
+          from: new Date('2013-06-14').getTime(),
+          to: new Date('2014-06-14').getTime(),
+        },
+      },
+    });
+    expect(html).toMatch(/Иван Иванов<div [^>]*>Независим, избран от листата на БСП<\/div>/);
+  });
 });
 
 describe('buildMarkLine tooltip', () => {
