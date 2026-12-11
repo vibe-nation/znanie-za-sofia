@@ -318,6 +318,13 @@ describe('companiesChart', () => {
     );
   });
 
+  it('draws the line at today of the councillors’ chart, with the one kind of series its page brings ECharts', () => {
+    const { series } = companiesChart(d, council);
+    const line = series.find((s: any) => s.id === 'company-now');
+    expect(Math.abs(line.markLine.data[0].xAxis - Date.now())).toBeLessThan(5000);
+    expect(series.map((s: any) => s.type)).toEqual(series.map(() => 'custom'));
+  });
+
   it('marks the time nobody is known for', () => {
     expect(items().some((i: any) => i.name === 'няма данни' && !i.content)).toBeTrue();
   });

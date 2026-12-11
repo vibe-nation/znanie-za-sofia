@@ -8,7 +8,7 @@ import type { CouncillorsData, ZoomWindow } from './councillors';
 import { SIDE_PX } from './councillors-layout';
 import { WINDOW_FROM, ROLE_NAMES, type CompaniesData, type CompanyPost, type CompanyRole, calledBy, civilDate as date } from './companies-data';
 import type { ElectionCard, GanttContent } from './content';
-import { electionHtml, timeRangeLabel } from './series';
+import { buildCurrentDateRule, electionHtml, timeRangeLabel } from './series';
 import { needsDarkText } from './utils';
 
 /** Whose colour a person wears: the group and when they sat with it, against the day of their post. */
@@ -32,6 +32,7 @@ export interface CompanyStretch {
 
 export const COMPANIES_SERIES_ID = 'company-posts';
 const RULES_SERIES_ID = 'company-rules';
+const NOW_SERIES_ID = 'company-now';
 const MAJORITY = 'Най-голяма група в Столичния общински съвет';
 export const NEUTRAL_COLOR = '#c3cad5';
 const GAP_TEXT = 'няма данни';
@@ -627,10 +628,7 @@ export function companiesChart(data: CompaniesData, council: CouncillorsData, vi
             color: '#334155',
             formatter: (p: any) => p.name,
           },
-          data: [
-            ...terms.map((t) => ({ name: t.name, xAxis: t.value[0] })),
-            ...(max.getTime() > Date.now() + DAY_MS ? [{ name: 'днес', xAxis: Date.now() }] : []),
-          ],
+          data: terms.map((t) => ({ name: t.name, xAxis: t.value[0] })),
         },
         data: rows.map((_, i) => [i, min.getTime(), max.getTime()]),
         encode: { x: [1, 2], y: 0 },
@@ -640,6 +638,7 @@ export function companiesChart(data: CompaniesData, council: CouncillorsData, vi
           return { type: 'line', shape: { x1: x, y1: top + height, x2: x + width, y2: top + height }, style: { stroke: '#e5e7eb', lineWidth: 1 } };
         },
       },
+      buildCurrentDateRule(NOW_SERIES_ID),
     ],
   };
 }
