@@ -143,6 +143,12 @@
   &.is-narrow {
     font-weight: 600;
   }
+
+  transition: opacity 180ms ease-out;
+
+  &.is-dim {
+    opacity: 0.55;
+  }
 }
 
 button.committees-name {

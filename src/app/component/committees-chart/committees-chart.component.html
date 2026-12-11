@@ -54,6 +54,9 @@
             [style.left.px]="row.nameLeft"
             [attr.aria-expanded]="open().has(row.id)"
             [attr.aria-label]="row.label + ' – членове'"
+            [class.is-dim]="hoveredRow() !== null && hoveredRow() !== row.row"
+            (pointerenter)="hoverRow($event, row.row)"
+            (pointerleave)="leaveRow()"
             (click)="toggleMembers(row.id)">
             <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true">
               <path d="M4.5 2.5 L8 6 L4.5 9.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
@@ -61,7 +64,16 @@
             {{ row.label }}
           </button>
         } @else {
-          <span class="committees-name" [class.is-narrow]="narrow()" [style.top.px]="row.nameMiddle" [style.left.px]="row.nameLeft">{{ row.label }}</span>
+          <span
+            class="committees-name"
+            [class.is-narrow]="narrow()"
+            [class.is-dim]="hoveredRow() !== null && hoveredRow() !== row.row"
+            [style.top.px]="row.nameMiddle"
+            [style.left.px]="row.nameLeft"
+            (pointerenter)="hoverRow($event, row.row)"
+            (pointerleave)="leaveRow()"
+            >{{ row.label }}</span
+          >
         }
       }
     </div>

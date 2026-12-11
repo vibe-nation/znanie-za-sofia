@@ -2,6 +2,7 @@ import * as echarts from 'echarts/core';
 import type { Source } from '../../models';
 import { councillorPhoto, indexPeople, type PersonPhoto } from '../person-photo';
 import { humanDate } from '../utils';
+import { personOfBar } from './bar-person';
 import { GROUP_FOCUS_PREFIX, INDEPENDENT_FOCUS, INDEPENDENT_STRIPE, fade, stripes } from './councillors';
 import type { CouncilMandate, CouncillorsData, ZoomWindow } from './councillors';
 import { SIDE_PX } from './councillors-layout';
@@ -136,6 +137,14 @@ const GRID_BOTTOM_PX = 24 + 10 + SLIDER_HEIGHT_PX + SLIDER_BOTTOM_PX;
 /* The column of the committees' names. */
 const NAMES_PX = 222;
 const NAMES_GAP_PX = 12;
+
+/* How strong a bar stays when the hover is on another. */
+const DIMMED = 0.5;
+const DIM_MS = 180;
+/* And when the card of another's is open, as on the timeline. */
+const DIMMED_BY_CARD = 0.4;
+/* How much the pressed bar grows out of its lane, up and down. */
+const PRESSED_GROWTH_PX = 2;
 
 const LABEL_FONT = '13px "Sofia Sans"';
 const LABEL_PAD_PX = 6;
@@ -339,6 +348,9 @@ export interface CommitteesView {
   roles?: readonly MayorRole[] | null;
   /** The committees, by id, whose members are shown. */
   open?: ReadonlySet<string>;
+  /** The id of the bar whose card is open, this chart's or the councillors':
+      its person's bars stay, the rest are dimmed. */
+  selected?: string | null;
 }
 
 /** A row of the chart: where it stands, in px from the canvas' top, and where
@@ -449,7 +461,7 @@ function laneBox(top: number, lane: number): { y: number; height: number } {
  * page's to write, where `committeesLayout` says.
  */
 export function committeesChart(data: CommitteesData, council: CouncillorsData, view: CommitteesView = {}): any {
-  const { people = [], focus = null, window = null, narrow = false, roles = null, open } = view;
+  const { people = [], focus = null, window = null, narrow = false, roles = null, open, selected = null } = view;
   const posts = postStretches(data, council);
   const gaps = data.gaps ?? [];
   const gapLanes = lanesOf([...data.posts, ...gaps]).slice(data.posts.length);
@@ -471,6 +483,10 @@ export function committeesChart(data: CommitteesData, council: CouncillorsData, 
   const { rows } = committeesLayout(data, council, view);
   const rowAt = new Map(rows.map((r) => [r.row, r]));
   const index = new Map(rows.map((r, i) => [r.row, i]));
+  /* Each person's bars, by number: the ones a hover on any of them keeps lit. */
+  const barsOf = new Map<string, number[]>();
+  stretches.forEach((s, i) => barsOf.set(s.post.fullName, [...(barsOf.get(s.post.fullName) ?? []), i]));
+  const person = personOfBar(selected);
   const lit = (s: PostStretch) => focus === null || s.body.id === focus;
 
   const bars = stretches.map((s) => {
@@ -527,12 +543,14 @@ export function committeesChart(data: CommitteesData, council: CouncillorsData, 
       extraCssText: 'box-shadow:0 2px 8px rgba(15,17,21,0.06),0 12px 32px rgba(15,17,21,0.1);border-radius:8px;overflow:hidden;',
     },
     grid: { top: GRID_TOP_PX, bottom: GRID_BOTTOM_PX, left, right, outerBoundsMode: 'none' },
+    /* `filterMode: 'none'`: a bar out of view is drawn as nothing but keeps its
+       number, which the hover's list of a person's bars goes by. */
     dataZoom: [
       {
         type: 'slider',
         xAxisIndex: 0,
         ...zoom,
-        filterMode: 'weakFilter',
+        filterMode: 'none',
         left,
         right,
         bottom: SLIDER_BOTTOM_PX,
@@ -550,7 +568,7 @@ export function committeesChart(data: CommitteesData, council: CouncillorsData, 
          chart stands in the middle of: `zoomLock`, since ECharts stops the
          wheel's event even when told to zoom on Ctrl alone. On a phone the
          finger is left to it too. */
-      ...(narrow ? [] : [{ type: 'inside', xAxisIndex: 0, filterMode: 'weakFilter', zoomLock: true, ...zoom }]),
+      ...(narrow ? [] : [{ type: 'inside', xAxisIndex: 0, filterMode: 'none', zoomLock: true, ...zoom }]),
     ],
     xAxis: {
       type: 'time',
@@ -604,17 +622,41 @@ export function committeesChart(data: CommitteesData, council: CouncillorsData, 
         id: POSTS_SERIES_ID,
         z: 2,
         tooltip: { formatter: timeRangeLabel },
-        data: bars,
+        /* For the hover alone, which dims the rest in a moment rather than at
+           once; nothing else moves. */
+        animation: true,
+        animationDuration: 0,
+        animationDurationUpdate: 0,
+        stateAnimation: { duration: DIM_MS, easing: 'cubicOut' },
+        /* After the bars, an item a row that draws nothing: the page
+           highlights it while the pointer is on the row's name, and the row's
+           bars stay lit as a person's do. */
+        data: [...bars, ...rows.map(({ row }, i) => ({ row, value: [i, min.getTime(), max.getTime()] }))],
         encode: { x: [1, 2], y: 0 },
         renderItem: (params: any, api: any) => {
           const s = stretches[params.dataIndex];
+          if (!s) {
+            const { row } = rows[params.dataIndex - stretches.length];
+            const focus = stretches.flatMap((other, i) => (other.row === row ? [i] : []));
+            return { type: 'group', focus, blurScope: 'series', children: [] };
+          }
           const color = api.visual('color');
-          const whole = clip(params, api, s.row, s.lane, s.from, s.to);
+          /* The bar whose card is open is raised out of its lane, ringed in ink
+             and casts a shadow; its person's others take a darker line; the
+             rest are dimmed: as a click does on the timeline (series.ts). */
+          const pressed = bars[params.dataIndex].content.id === selected;
+          const related = !pressed && s.post.fullName === person;
+          const dimmed = person !== null && !pressed && !related;
+          const grown = (box: any) => box && (pressed ? { ...box, y: box.y - PRESSED_GROWTH_PX, height: box.height + 2 * PRESSED_GROWTH_PX } : box);
+          const whole = grown(clip(params, api, s.row, s.lane, s.from, s.to));
           if (!whole) return null;
           const radius = s.lane === 0 ? 3 : 2;
-          const sure = s.confirmed[0] < s.confirmed[1] ? clip(params, api, s.row, s.lane, s.confirmed[0], s.confirmed[1]) : null;
+          const sure = s.confirmed[0] < s.confirmed[1] ? grown(clip(params, api, s.row, s.lane, s.confirmed[0], s.confirmed[1])) : null;
           const pale = fade(color);
           const allSure = sure && sure.x === whole.x && sure.width === whole.width;
+          const edge = pressed
+            ? { stroke: '#0f172a', lineWidth: 2, shadowBlur: 7, shadowColor: 'rgba(15,23,42,0.45)', shadowOffsetY: 1 }
+            : { stroke: related ? 'rgba(0,0,0,0.4)' : 'rgba(0,0,0,0.22)', lineWidth: 1 };
           const children: any[] = [];
           /* The part nobody bears out: pale, in a dashed outline. */
           if (!allSure) {
@@ -627,8 +669,8 @@ export function committeesChart(data: CommitteesData, council: CouncillorsData, 
             children.push({
               type: 'rect',
               shape,
-              style: { fill: color, stroke: 'rgba(0,0,0,0.22)', lineWidth: 1 },
-              emphasis: { style: { stroke: 'rgba(0,0,0,0.55)', lineWidth: 1.5 } },
+              style: { fill: color, ...edge },
+              emphasis: { style: pressed ? {} : { stroke: 'rgba(0,0,0,0.55)', lineWidth: 1.5 } },
             });
             if (s.body.id === INDEPENDENT_FOCUS)
               children.push({ type: 'rect', silent: true, z2: 2, shape, style: { fill: stripes(INDEPENDENT_STRIPE) }, emphasisDisabled: true });
@@ -659,8 +701,25 @@ export function committeesChart(data: CommitteesData, council: CouncillorsData, 
               });
             }
           }
-          return { type: 'group', children };
+          return {
+            type: 'group',
+            focus: barsOf.get(s.post.fullName),
+            blurScope: 'series',
+            children: children.map((child) => ({
+              ...child,
+              ...(dimmed ? { style: { ...child.style, opacity: DIMMED_BY_CARD }, emphasis: { style: { ...child.emphasis?.style, opacity: 1 } } } : {}),
+              blur: { style: { opacity: dimmed ? DIMMED_BY_CARD : DIMMED } },
+            })),
+          };
         },
+      },
+      {
+        type: 'custom',
+        id: RULES_SERIES_ID,
+        silent: true,
+        z: 1,
+        /* The councils' first sittings, with their names. Here and not among
+           the bars, which a hover dims. */
         markLine: {
           silent: true,
           symbol: 'none',
@@ -678,12 +737,6 @@ export function committeesChart(data: CommitteesData, council: CouncillorsData, 
           },
           data: terms.map((t) => ({ name: t.name, xAxis: t.value[0] })),
         },
-      },
-      {
-        type: 'custom',
-        id: RULES_SERIES_ID,
-        silent: true,
-        z: 1,
         /* A line under each row. Its dates are the axis' own, so that no
            window of the years filters one out. */
         data: rows.map((_, i) => [i, min.getTime(), max.getTime()]),

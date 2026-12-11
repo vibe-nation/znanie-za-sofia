@@ -6,7 +6,15 @@ import { catchError, of } from 'rxjs';
 import { TipDirective } from '../../directives/tip.directive';
 import { DataService } from '../../services/data.service';
 import type { PersonPhoto } from '../../services/person-photo';
-import { type CommitteeChip, type CommitteesData, type MayorRole, committeeChips, committeesChart, committeesLayout } from '../../services/chart/committees';
+import {
+  type CommitteeChip,
+  type CommitteesData,
+  type MayorRole,
+  POSTS_SERIES_ID,
+  committeeChips,
+  committeesChart,
+  committeesLayout,
+} from '../../services/chart/committees';
 import type { GanttContent } from '../../services/chart/content';
 import type { CouncillorsData, ZoomWindow } from '../../services/chart/councillors';
 import { SIDE_PX } from '../../services/chart/councillors-layout';
@@ -34,6 +42,10 @@ const KEEPS_FOCUS = '.committees-legend button, .committees-all, .committees-can
 export class CommitteesChartComponent {
   /** Portraits, so a councillor with a photo gets it in the tooltip and card. */
   readonly people = input<readonly PersonPhoto[]>([]);
+  /** The id of the bar whose card the page has open, here or in the
+      councillors' chart: its person's bars stay lit and the rest are dimmed
+      until the card closes. */
+  readonly selected = input<string | null>(null);
   /** A pressed bar's content, for the page's detail card. */
   readonly picked = output<GanttContent>();
 
@@ -59,6 +71,10 @@ export class CommitteesChartComponent {
 
   /** The committees whose members are shown, by id. */
   readonly open = signal<ReadonlySet<string>>(new Set());
+
+  /** The row whose name is under the mouse: its bars stay, the rest dim. A
+      person's own bars do the same under the pointer, within the chart. */
+  protected readonly hoveredRow = signal<number | null>(null);
 
   /** The rows and the chart's height: the names are written over the canvas. */
   protected readonly layout = computed(() => {
@@ -96,6 +112,7 @@ export class CommitteesChartComponent {
       narrow,
       roles: this.roles(),
       open: this.open(),
+      selected: this.selected(),
     });
   });
 
@@ -117,7 +134,28 @@ export class CommitteesChartComponent {
     this.focus.update((current) => (current === id ? null : id));
   }
 
+  /* The mouse alone: after a tap there is no leaving the name, and the rest
+     would stay dim. */
+  protected hoverRow(event: PointerEvent, row: number): void {
+    if (event.pointerType !== 'mouse') return;
+    const series = this.options()?.series.find((s: { id: string }) => s.id === POSTS_SERIES_ID);
+    const dataIndex = series?.data.findIndex((item: { row?: number }) => item.row === row) ?? -1;
+    if (dataIndex < 0) return;
+    this.hoveredRow.set(row);
+    /* A moment later: coming off the canvas, the mouse is yet to tell it so,
+       and the chart then lights all its bars. */
+    setTimeout(() => {
+      if (this.hoveredRow() === row) this.chart?.dispatchAction({ type: 'highlight', seriesId: POSTS_SERIES_ID, dataIndex });
+    });
+  }
+
+  protected leaveRow(): void {
+    this.hoveredRow.set(null);
+    this.chart?.dispatchAction({ type: 'downplay', seriesId: POSTS_SERIES_ID });
+  }
+
   protected toggleMembers(id: string): void {
+    this.leaveRow();
     this.open.update((open) => {
       const next = new Set(open);
       if (!next.delete(id)) next.add(id);

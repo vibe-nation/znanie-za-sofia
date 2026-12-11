@@ -11,6 +11,7 @@ import { CouncillorsChartComponent } from '../../component/councillors-chart/cou
 import { CommitteesChartComponent } from '../../component/committees-chart/committees-chart.component';
 import { DetailCardBodyComponent } from '../../component/detail-card-body/detail-card-body.component';
 import type { PersonEntry } from '../../models';
+import { councillorOfBar } from '../../services/chart/bar-person';
 import type { GanttContent } from '../../services/chart/content';
 import { SIDE_PX } from '../../services/chart/councillors-layout';
 import { DataService } from '../../services/data.service';
@@ -48,7 +49,7 @@ const DESCRIPTION =
       <h1 class="pg-title" [style.margin-left.px]="SIDE_PX">Общински съветници</h1>
       @defer (on idle) {
         <app-councillors-chart [people]="people()" [open]="openCouncillor()" (picked)="open($event)" />
-        <app-committees-chart [people]="people()" (picked)="open($event)" />
+        <app-committees-chart [people]="people()" [selected]="content()?.id ?? null" (picked)="open($event)" />
       } @placeholder {
         <p class="pg-lead" [style.margin-left.px]="SIDE_PX">Столичен общински съвет от 1995 г. насам.</p>
       }
@@ -78,9 +79,9 @@ export class CouncillorsPageComponent {
 
   /** The pressed bar's card; `null` while the panel is closed. */
   readonly content = signal<GanttContent | null>(null);
-  /** Whose card is open: the `fullName` in the bar's id (`council|<fullName>|<start>`),
-      for the chart to light all their bars. */
-  readonly openCouncillor = computed(() => this.content()?.id.match(/^council\|(.+)\|[^|]+$/)?.[1] ?? null);
+  /** Whose card is open, by the three names, for the councillors' chart to
+      light all their bars, whichever chart the card was opened from. */
+  readonly openCouncillor = computed(() => councillorOfBar(this.content()?.id));
 
   constructor() {
     inject(SeoService).set({

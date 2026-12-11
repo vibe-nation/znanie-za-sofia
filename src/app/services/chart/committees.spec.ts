@@ -1,3 +1,4 @@
+import { councillorOfBar, personOfBar } from './bar-person';
 import { humanDate } from '../utils';
 import {
   CommitteesData,
@@ -76,7 +77,11 @@ const data = (posts: CommitteePost[]): CommitteesData => ({
   gaps: [],
 });
 
-const postsSeries = (options: any) => options.series.find((s: any) => s.id === 'committee-posts');
+const postsSeries = (options: any) => {
+  const series = options.series.find((s: any) => s.id === 'committee-posts');
+  /* The bars alone: after them comes a handle a row, for the hover. */
+  return { ...series, data: series.data.filter((d: any) => d.content), all: series.data };
+};
 
 describe('bodyOn', () => {
   it('is the list until the councillor moves, and the group from the day of the move', () => {
@@ -341,6 +346,81 @@ describe('committeesLayout', () => {
     expect(open.rows[0].height).toBeGreaterThan(shut.rows[0].height);
     expect(open.rows[1].height).toBe(shut.rows[1].height);
     expect(open.height - shut.height).toBe(open.rows[0].height - shut.rows[0].height);
+  });
+});
+
+describe('what the hover dims', () => {
+  const posts = [
+    post('Димитър Бойков Вучев', 'chair', ['2024-02-08', null]),
+    post('Росица Юри Николова', 'vice', ['2024-02-08', '2026-01-01']),
+    post('Димитър Бойков Вучев', 'chair', ['2024-02-08', null], { committee: 'arch' }),
+  ];
+  /* What the chart draws of a bar, on a canvas of a thousand px. */
+  const drawn = (options: any, dataIndex: number) => {
+    const start = Date.parse('2019-01-01');
+    const x = (t: number) => ((t - start) / (Date.now() - start)) * 1000;
+    return postsSeries(options).renderItem(
+      { dataIndex, coordSys: { x: 0, y: 0, width: 1000, height: 1000 } },
+      { coord: ([t]: number[]) => [x(t), 0], visual: () => '#2563eb' }
+    );
+  };
+
+  it('keeps a person’s own bars lit, in every committee', () => {
+    const options = committeesChart(data(posts), council);
+    const names = postsSeries(options).data.map((b: any) => b.name);
+    expect(names).toEqual(['Димитър Вучев', 'Росица Николова', 'Росица Николова', 'Димитър Вучев']);
+    expect(drawn(options, 0).focus).toEqual([0, 3]);
+    expect(drawn(options, 2).focus).toEqual([1, 2]);
+    expect(drawn(options, 0).blurScope).toBe('series');
+    expect(drawn(options, 0).children.every((c: any) => c.blur.style.opacity < 1)).toBe(true);
+  });
+
+  it('keeps the years out of the bars’ numbering, which the hover goes by', () => {
+    expect(committeesChart(data(posts), council).dataZoom.every((z: any) => z.filterMode === 'none')).toBe(true);
+  });
+
+  it('has a handle for each row, which keeps the row’s bars lit', () => {
+    const options = committeesChart(data(posts), council);
+    const all = postsSeries(options).all;
+    expect(all.slice(4).map((d: any) => d.row)).toEqual([0, 1]);
+    expect(drawn(options, 4).focus).toEqual([0, 1, 2]);
+    expect(drawn(options, 5).focus).toEqual([3]);
+    expect(drawn(options, 5).children).toEqual([]);
+  });
+});
+
+describe('a pressed bar', () => {
+  const posts = [
+    post('Димитър Бойков Вучев', 'chair', ['2024-02-08', null]),
+    post('Росица Юри Николова', 'vice', ['2024-02-08', null]),
+    post('Димитър Бойков Вучев', 'chair', ['2024-02-08', null], { committee: 'arch' }),
+  ];
+  const draw = (selected: string | null, i: number) => {
+    const options = committeesChart(data(posts), council, { selected });
+    const params = { dataIndex: i, coordSys: { x: 0, y: 0, width: 1000, height: 1000 } };
+    const x = (t: number) => ((t - Date.parse('2019-01-01')) / (Date.now() - Date.parse('2019-01-01'))) * 1000;
+    return postsSeries(options).renderItem(params, { coord: ([t]: number[]) => [x(t), 0], visual: () => '#2563eb' }).children[0].style;
+  };
+  const ids = postsSeries(committeesChart(data(posts), council)).data.map((b: any) => b.content.id);
+
+  it('tells whose a bar is, in either chart', () => {
+    expect(personOfBar(ids[0])).toBe('Димитър Бойков Вучев');
+    expect(personOfBar('council|Димитър Бойков Вучев|2023-11-13')).toBe('Димитър Бойков Вучев');
+    expect(personOfBar(null)).toBeNull();
+    expect(councillorOfBar(ids[0])).toBe('Димитър Бойков Вучев');
+    expect(councillorOfBar('committee||chair|Васил Александров Терзиев|1')).toBeNull();
+  });
+
+  it('keeps that person’s bars, wherever they are, and dims the rest', () => {
+    /* 0 and 3 are Вучев’s; 1 and 2 Николова’s, before and after her move. */
+    expect([0, 1, 2, 3].map((i) => draw(ids[0], i).opacity ?? 1)).toEqual([1, 0.4, 0.4, 1]);
+    expect([0, 1, 2, 3].map((i) => draw(null, i).opacity ?? 1)).toEqual([1, 1, 1, 1]);
+  });
+
+  it('rings the pressed bar alone', () => {
+    const ring = draw(ids[0], 0).lineWidth;
+    expect(ring).toBeGreaterThan(draw(ids[0], 3).lineWidth);
+    expect(draw(null, 0).lineWidth).toBe(draw(ids[0], 3).lineWidth);
   });
 });
 
