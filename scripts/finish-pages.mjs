@@ -52,6 +52,7 @@ const SOURCES = {
   lichnosti: CATALOG,
   lichnost: CATALOG,
   'obshtinski-savetnitsi': ['public/data/councillors.json'],
+  'obshtinski-druzhestva': ['public/data/companies.json'],
   'afera-toplofikacia': ['public/data/toplofikacia-cases.json'],
 };
 

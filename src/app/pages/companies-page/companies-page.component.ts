@@ -1,0 +1,180 @@
+import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { provideEchartsCore } from 'ngx-echarts';
+import * as echarts from 'echarts/core';
+import { CustomChart } from 'echarts/charts';
+import { DataZoomComponent, GridComponent, MarkLineComponent, TooltipComponent } from 'echarts/components';
+import { CanvasRenderer } from 'echarts/renderers';
+import { catchError, forkJoin, map, of } from 'rxjs';
+import { CompaniesChartComponent } from '../../component/companies-chart/companies-chart.component';
+import { DetailCardBodyComponent } from '../../component/detail-card-body/detail-card-body.component';
+import { NavigationComponent } from '../../component/navigation/navigation.component';
+import type { PersonEntry } from '../../models';
+import type { CompanyTable } from '../../services/chart/companies-data';
+import type { GanttContent } from '../../services/chart/content';
+import { DataService } from '../../services/data.service';
+import { toPersonRoster } from '../../services/person-photo';
+import { SeoService } from '../../services/seo.service';
+import { PATHS, absoluteUrl } from '../../site';
+import { breadcrumbs } from '../event-page/event-page.component';
+
+echarts.use([CustomChart, GridComponent, TooltipComponent, MarkLineComponent, DataZoomComponent, CanvasRenderer]);
+
+const TITLE = 'Общински дружества';
+
+const DESCRIPTION =
+  'Кой управлява дружествата на Столична община от 2011 г. насам: директорите и членовете на съветите, кога са избрани, с кое решение на Столичния общински съвет и кой е гласувал за тях.';
+
+/**
+ * `/obshtinski-druzhestva`: who ran the companies the municipality owns, the
+ * chart of `CompaniesChartComponent`, drawn in the browser only (`@defer`),
+ * and under it the same in tables, which the build writes into the HTML. A
+ * pressed bar opens its card in the same side panel as on the timeline.
+ */
+@Component({
+  selector: 'app-companies-page',
+  imports: [NavigationComponent, CompaniesChartComponent, DetailCardBodyComponent],
+  providers: [provideEchartsCore({ echarts })],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(document:keydown.escape)': 'close()' },
+  styleUrl: './companies-page.component.scss',
+  template: `
+    <app-navigation />
+    <main class="pg pg--full">
+      <div class="companies-text">
+        <h1 class="pg-title">{{ title }}</h1>
+      </div>
+      @defer (on idle) {
+        <app-companies-chart [people]="people()" [selected]="content()?.id ?? null" (picked)="open($event)" />
+      } @placeholder {
+        <!-- Keeps the tables from jumping down once the chart is drawn. -->
+        <div class="companies-wait"></div>
+      }
+
+      @if (tables().length) {
+        <section class="companies-text" aria-labelledby="companies-tables-title">
+          <h2 class="pg-h2" id="companies-tables-title">Ръководствата по дружества</h2>
+          <p class="companies-note">Датите са на решенията на Столичния общински съвет; със звезда – на вписването в Търговския регистър.</p>
+          <div class="companies-cards">
+            @for (table of tables(); track table.company) {
+              <section class="companies-card">
+                <div class="companies-logo">
+                  @if (table.logo) {
+                    <img [src]="table.logo" alt="" loading="lazy" />
+                  } @else {
+                    <span class="companies-mark" aria-hidden="true">{{ table.mark }}</span>
+                  }
+                </div>
+                <h3 class="companies-name">{{ table.name }}</h3>
+                @if (table.about; as about) {
+                  <p class="companies-about">
+                    {{ about.text }}
+                    @for (source of about.sources; track source.href) {
+                      <a
+                        class="companies-ref"
+                        [href]="source.href"
+                        target="_blank"
+                        rel="noopener"
+                        [title]="source.label"
+                        [attr.aria-label]="'Източник ' + ($index + 1) + ': ' + source.label"
+                        >{{ $index + 1 }}</a
+                      >
+                    }
+                  </p>
+                }
+                <details class="companies-table">
+                  <summary>
+                    Ръководството от 2011 г. насам <span class="pg-count">{{ table.rows.length }}</span>
+                  </summary>
+                  <div class="companies-scroll">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th scope="col">Име</th>
+                          <th scope="col">Длъжност</th>
+                          <th scope="col">От</th>
+                          <th scope="col">До</th>
+                          <th scope="col">Избран от / с</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (row of table.rows; track $index) {
+                          <tr>
+                            <td>{{ row.name }}</td>
+                            <td>{{ row.role }}</td>
+                            <td>{{ row.from }}</td>
+                            <td>{{ row.to }}</td>
+                            <td>
+                              @if (row.link) {
+                                <a [href]="row.link" target="_blank" rel="noopener">{{ row.decision }}</a>
+                              } @else {
+                                {{ row.decision || '–' }}
+                              }
+                            </td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                </details>
+              </section>
+            }
+          </div>
+        </section>
+      }
+    </main>
+
+    <div class="detail-panel" [class.open]="!!content()">
+      @if (content(); as c) {
+        <button class="side-panel-close side-panel-close--floating" (click)="close()" aria-label="Затвори">✕</button>
+        <div class="detail-panel-body">
+          <app-detail-card-body [content]="c" [people]="people()" />
+        </div>
+      }
+    </div>
+  `,
+})
+export class CompaniesPageComponent {
+  protected readonly title = TITLE;
+
+  /** From the route's resolver. */
+  readonly tables = input<CompanyTable[]>([]);
+
+  private readonly dataService = inject(DataService);
+
+  /** Portraits, as on the councillors' page. */
+  readonly people = toSignal(
+    forkJoin([this.portraits('councillor-photos.json'), this.portraits('persons.json')]).pipe(map((lists) => toPersonRoster(lists.flat()))),
+    { initialValue: [] }
+  );
+
+  /** The pressed bar's card; `null` while the panel is closed. */
+  readonly content = signal<GanttContent | null>(null);
+
+  constructor() {
+    inject(SeoService).set({
+      title: TITLE,
+      description: DESCRIPTION,
+      path: PATHS.companies,
+      jsonLd: {
+        '@graph': [
+          { '@type': 'CollectionPage', name: TITLE, description: DESCRIPTION, url: absoluteUrl(PATHS.companies), inLanguage: 'bg' },
+          breadcrumbs([[TITLE, PATHS.companies]]),
+        ],
+      },
+    });
+  }
+
+  private portraits(file: string) {
+    return this.dataService.getData<PersonEntry[]>(file).pipe(catchError(() => of<PersonEntry[]>([])));
+  }
+
+  /** A second press on the open bar closes its card, as on the timeline. */
+  open(content: GanttContent): void {
+    this.content.update((current) => (current?.id === content.id ? null : content));
+  }
+
+  close(): void {
+    this.content.set(null);
+  }
+}

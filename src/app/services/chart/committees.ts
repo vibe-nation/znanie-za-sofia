@@ -100,7 +100,7 @@ export interface PostStretch {
 }
 
 /** The row of roles.json the mayors are read from, and its name here. */
-const MAYOR = 'Кмет на София';
+export const MAYOR = 'Кмет на София';
 export const MAYOR_ROW = -1;
 
 export const POSTS_SERIES_ID = 'committee-posts';
@@ -146,7 +146,7 @@ const DIMMED_BY_CARD = 0.4;
 /* How much the pressed bar grows out of its lane, up and down. */
 const PRESSED_GROWTH_PX = 2;
 
-const LABEL_FONT = '13px "Sofia Sans"';
+export const LABEL_FONT = '13px "Sofia Sans"';
 const LABEL_PAD_PX = 6;
 const DAY_MS = 24 * 3600 * 1000;
 
@@ -275,7 +275,7 @@ export function memberStretches(data: CommitteesData, council: CouncillorsData):
  * of roles.json, the one the timeline draws; the party is this file's. A mayor
  * whose party it does not know is left out.
  */
-export function mayorStretches(data: CommitteesData, council: CouncillorsData, roles: readonly MayorRole[] | null): PostStretch[] {
+export function mayorStretches(data: Pick<CommitteesData, 'mayorParties'>, council: CouncillorsData, roles: readonly MayorRole[] | null): PostStretch[] {
   const items = roles?.find((r) => r.name === MAYOR)?.items ?? [];
   return items.flatMap(({ name, fullName = name, value, comment, sources }) => {
     const party = data.mayorParties?.[fullName];
@@ -437,7 +437,7 @@ function confirmedNote({ from, to, ongoing, confirmed, post }: PostStretch): str
 }
 
 const widths = new Map<string, number>();
-function textWidth(text: string): number {
+export function textWidth(text: string): number {
   let width = widths.get(text);
   if (width === undefined) {
     width = echarts.format.getTextRect(text, LABEL_FONT).width;

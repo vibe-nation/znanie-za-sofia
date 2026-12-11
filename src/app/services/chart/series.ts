@@ -2,7 +2,20 @@ import * as echarts from 'echarts/core';
 import { humanDateDiff, humanDate, humanRangeEnd } from '../utils';
 import moment from 'moment/moment';
 import { assignLanes, groupsByTag, needsDarkText, hexToRgba, MARK_LINE_EMPHASIS_WIDTH, markLineHaloId } from './utils';
-import { EventContent, GanttContent, GanttItem, GanttValue, SEL_DIMMED, SEL_NONE, SEL_RELATED, SEL_SELECTED, V, decodeLabel, encodeLabel } from './content';
+import {
+  EventContent,
+  GanttContent,
+  GanttItem,
+  GanttValue,
+  SEL_DIMMED,
+  SEL_NONE,
+  SEL_RELATED,
+  SEL_SELECTED,
+  V,
+  decodeLabel,
+  encodeLabel,
+  type ElectionCard,
+} from './content';
 import { PersonPhoto, exactNameKey, indexPeople } from '../person-photo';
 import { PersonPill, personPillsHtml, toPersonPills } from '../person-pill';
 import { eventLineStyle } from './event-styles';
@@ -785,7 +798,7 @@ export function timeRangeLabel(params: any) {
       <div style="font-size:13px;font-weight:600;color:#1f2937;">${fromTxt} — ${toTxt}</div>
       <div style="font-size:13px;color:#4b5563;white-space:nowrap;">${diff}</div>
     </div>
-    ${councilSeatsHtml(c.seats)}${desc}${comment}
+    ${councilSeatsHtml(c.seats)}${electionHtml(c.election)}${desc}${comment}
   </div>`;
 }
 
@@ -815,6 +828,31 @@ export function councilSeatsHtml(seats: readonly SeatGroup[] | undefined): strin
       <div class="council-seat-strip"><div class="council-seat-bar">${blocks}</div><span class="council-seat-half"></span></div>
       <ul class="council-seat-list">${list}</ul>
     </div>`;
+}
+
+/** Who elected them, as the tooltip sums it up: the council's decision and,
+    where its roll call is published, the votes by side and group. The names
+    are the card's. Empty for a bar without an election. */
+export function electionHtml(election: ElectionCard | undefined): string {
+  if (!election) return '';
+  const { decision, sides, onBoard, notes } = election;
+  const line = (text: string) => `<div style="color:#4b5563;font-size:13px;line-height:1.5;">${text}</div>`;
+  const head = decision ? `<div style="font-size:13px;font-weight:700;color:#0f1115;">Избор: ${escapeHtml(decision)}</div>` : '';
+  const rows = sides
+    .map((side) => {
+      const groups = side.parties
+        .map(
+          (p) =>
+            `<span style="white-space:nowrap;margin-right:10px;"><span style="display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;background:${escapeHtml(p.color)};"></span>${escapeHtml(p.party)} <b>${p.people.length}</b></span>`
+        )
+        .join(' ');
+      return `<div style="margin-top:6px;font-size:13px;line-height:1.55;color:#1f2937;"><b>${escapeHtml(side.vote)} ${side.count}:</b>&ensp;${groups}</div>`;
+    })
+    .join('');
+  const why = !decision ? (notes[0] ? line(escapeHtml(notes[0])) : '') : onBoard ? line('Гласувано е за целия Съвет, който сам избира директора си.') : '';
+  const none = decision && !sides.length ? line('Няма публикувано поименно гласуване.') : '';
+  const body = head + why + rows + none;
+  return body ? `<div style="margin-top:10px;padding-top:10px;border-top:1px solid #f4f5f7;">${body}</div>` : '';
 }
 
 export const ROW_SEPARATORS_SERIES_ID = 'row-separators';

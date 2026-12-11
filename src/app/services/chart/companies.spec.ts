@@ -1,0 +1,279 @@
+import { humanDate } from '../utils';
+import { personOfBar } from './bar-person';
+import { CompaniesData, CompanyPost, WINDOW_FROM, companyTables } from './companies-data';
+import { electionHtml } from './series';
+import { NEUTRAL_COLOR, companiesChart, companiesLayout, companyStretches, councilPast, electionOf, voteKey, voteStrip } from './companies';
+import { CouncilMandate, CouncillorsData, GROUP_FOCUS_PREFIX } from './councillors';
+
+const mandate = (fullName: string, party: string, value: [string, string | null], more: Partial<CouncilMandate> = {}): CouncilMandate => ({
+  name: `${fullName.split(' ')[0]} ${fullName.split(' ').at(-1)}`,
+  fullName,
+  party,
+  list: party.toUpperCase(),
+  term: value[0].slice(0, 4),
+  value,
+  ...more,
+});
+
+const council: CouncillorsData = {
+  parties: [
+    { id: 'gerb', name: 'ГЕРБ', color: '#2563eb' },
+    { id: 'bsp', name: 'БСП', color: '#dc2626' },
+    { id: 'ppdb', name: 'ПП–ДБ', color: '#6d28d9' },
+  ],
+  groups: [{ id: 'spasi', name: 'Спаси София', color: '#F4B42B' }],
+  terms: [
+    { id: '2011', name: '2011 – 2015', election: '2011-10-23', value: ['2011-11-08', '2015-11-12'] },
+    { id: '2015', name: '2015 – 2019', election: '2015-10-25', value: ['2015-11-12', '2019-11-12'] },
+    { id: '2023', name: '2023 – 2027', election: '2023-10-29', value: ['2023-11-13', null] },
+  ],
+  councillors: [
+    mandate('Зафир Петров Зарков', 'bsp', ['2011-11-08', '2015-11-12']),
+    mandate('Зафир Петров Зарков', 'gerb', ['2015-11-12', '2019-11-12']),
+    mandate('Росица Юри Николова', 'ppdb', ['2023-11-13', null], { group: { id: 'spasi', from: '2025-04-24' } }),
+  ],
+};
+
+const post = (fullName: string, value: [string, string | null], more: Partial<CompanyPost> = {}): CompanyPost => ({
+  company: 'metro',
+  role: 'member',
+  fullName,
+  value,
+  ...more,
+});
+
+const data = (posts: CompanyPost[], more: Partial<CompaniesData> = {}): CompaniesData => ({
+  groups: ['Транспорт', 'Пазари'],
+  companies: [
+    { id: 'pazar', label: 'Пазари Юг', group: 'Пазари', names: [{ name: '„Пазари Юг“ ЕАД', from: '2008-01-01', to: null }] },
+    { id: 'metro', label: 'Метрополитен', group: 'Транспорт', names: [{ name: '„Метрополитен“ ЕАД', from: '2008-01-01', to: null }] },
+  ],
+  posts,
+  decisions: {
+    d340: { label: 'Решение № 340 от 11.07.2024 г.', date: '2024-07-11', link: 'https://example.org/r-340', vote: 'v340' },
+    d612: { label: 'Решение № 612 от 24.10.2013 г.', date: '2013-10-24' },
+  },
+  votes: {
+    v340: {
+      link: 'https://example.org/protokol-15',
+      joint: true,
+      ballots: [
+        ['А Б', 'За', 'БСП'],
+        ['В Г', 'Против', 'ПП–ДБ'],
+        ['Д Е', 'За', 'БСП'],
+      ],
+    },
+  },
+  voteColors: { БСП: '#dc2626' },
+  councillors: { 'Зафир Петров Зарков': { as: 'Зафир Петров Зарков' }, 'Росица Юри Николова': { as: 'Росица Юри Николова' } },
+  sources: {},
+  ...more,
+});
+
+describe('councilPast', () => {
+  it('gives the group on the day to a sitting councillor', () => {
+    const past = councilPast(data([]), council, 'Зафир Петров Зарков', '2013-01-01')!;
+    expect([past.body.name, past.when]).toEqual(['БСП', 'on-day']);
+  });
+
+  it('gives the last group before the post to a former one', () => {
+    const past = councilPast(data([]), council, 'Зафир Петров Зарков', '2026-11-19')!;
+    expect([past.body.name, past.when, past.to]).toEqual(['ГЕРБ', 'before', '2019-11-12']);
+  });
+
+  it('gives the first group after the post to a later one', () => {
+    const past = councilPast(data([]), council, 'Росица Юри Николова', '2012-01-01')!;
+    expect([past.body.name, past.when]).toEqual(['ПП–ДБ', 'after']);
+  });
+
+  it('follows a councillor who moved to another group', () => {
+    expect(councilPast(data([]), council, 'Росица Юри Николова', '2025-06-01')!.body.id).toBe(GROUP_FOCUS_PREFIX + 'spasi');
+  });
+
+  it('gives no one a party for sharing a councillor’s name', () => {
+    expect(councilPast(data([], { councillors: {} }), council, 'Зафир Петров Зарков', '2013-01-01')).toBeNull();
+  });
+});
+
+describe('companyStretches', () => {
+  it('cuts a post older than the chart at its edge and leaves out one that ended before it', () => {
+    const [only, ...rest] = companyStretches(data([post('А А А', ['2009-05-01', '2013-01-01']), post('Б Б Б', ['2008-01-01', '2010-01-01'])]), council);
+    expect(rest).toEqual([]);
+    expect(only.from).toBe(Date.parse(WINDOW_FROM));
+  });
+
+  it('runs a post without an end to today', () => {
+    const [s] = companyStretches(data([post('А А А', ['2024-01-01', null])]), council);
+    expect(s.ongoing).toBeTrue();
+    expect(Math.abs(s.to - Date.now())).toBeLessThan(5000);
+  });
+
+  it('puts whoever runs the company on the thick lane, a successor on the lane of whoever left, a managing board under the supervisory', () => {
+    const lanes = companyStretches(
+      data([
+        post('А А А', ['2012-01-01', null], { role: 'executive' }),
+        post('Б Б Б', ['2012-01-01', '2014-01-01'], { role: 'supervisory' }),
+        post('В В В', ['2012-01-01', null], { role: 'supervisory' }),
+        post('Г Г Г', ['2014-01-01', null], { role: 'supervisory' }),
+        post('Д Д Д', ['2012-01-01', null], { role: 'management' }),
+      ]),
+      council
+    ).map((s) => s.lane);
+    expect(lanes).toEqual([0, 1, 2, 1, 3]);
+  });
+});
+
+describe('companiesLayout', () => {
+  const d = data([post('А А А', ['2012-01-01', null], { role: 'executive' }), post('Б Б Б', ['2012-01-01', null]), post('В В В', ['2012-01-01', null])]);
+
+  it('stands the companies under their headings, in the file’s order of groups', () => {
+    expect(companiesLayout(d).rows.map((r) => r.label)).toEqual(['Транспорт', 'Метрополитен', 'Пазари', 'Пазари Юг']);
+  });
+
+  it('makes room for the names of an open company', () => {
+    const height = (open: string[]) => companiesLayout(d, { open: new Set(open) }).rows.find((r) => r.id === 'metro')!.height;
+    expect(height(['metro'])).toBeGreaterThan(height([]));
+    expect(height(['pazar'])).toBe(height([]));
+  });
+});
+
+describe('electionOf', () => {
+  it('gives the roll call of a vote on several boards to each, and says so', () => {
+    for (const company of ['metro', 'pazar']) {
+      const card = electionOf(data([]), post('А А А', ['2024-07-11', null], { company, elected: 'd340' }));
+      expect(card.sides.map((s) => [s.vote, s.count])).toEqual([
+        ['За', 2],
+        ['Против', 1],
+      ]);
+      expect(card.notes.join(' ')).toContain('няколко дружества');
+    }
+  });
+
+  it('says whose choice an executive elected by the board is, with the decision on the board', () => {
+    const card = electionOf(data([]), post('А А А', ['2024-07-11', null], { role: 'executive', byBoard: true, elected: 'd340' }));
+    expect(card.decision).toBe('Решение № 340 от 11.07.2024 г.');
+    expect(card.notes[0]).toContain('самият Съвет на директорите');
+  });
+
+  it('does not look for a council decision behind an executive the boards chose', () => {
+    const card = electionOf(data([]), post('А А А', ['2024-08-02', null], { role: 'executive', byBoard: 'management' }));
+    expect(card.notes.length).toBe(1);
+    expect(card.notes[0]).toContain('Управителният съвет');
+  });
+
+  it('links the decision and the roll call apart', () => {
+    const card = electionOf(data([]), post('А А А', ['2024-07-11', null], { elected: 'd340' }));
+    expect([card.link, card.voteLink]).toEqual(['https://example.org/r-340', 'https://example.org/protokol-15']);
+  });
+
+  it('says when there is no roll call, and when no decision was found', () => {
+    expect(electionOf(data([]), post('А А А', ['2013-10-24', null], { elected: 'd612' })).notes).toEqual([
+      'За това решение няма публикувано поименно гласуване.',
+    ]);
+    expect(electionOf(data([]), post('А А А', ['2013-10-24', null])).notes).toEqual(['Решението на Столичния общински съвет не е намерено.']);
+  });
+});
+
+describe('who voted for', () => {
+  const elected = post('А А А', ['2024-07-11', null], { role: 'executive', byBoard: true, elected: 'd340' });
+
+  it('splits the strip among the groups by their votes for, the largest first', () => {
+    expect(voteStrip(electionOf(data([]), elected))).toEqual([{ party: 'БСП', color: '#dc2626', votes: 2 }]);
+    expect(voteStrip(electionOf(data([]), post('А А А', ['2013-10-24', null], { elected: 'd612' })))).toEqual([]);
+  });
+
+  it('names in the key every group that voted for, once, and none that only voted against', () => {
+    expect(voteKey(data([]))).toEqual([{ name: 'БСП', color: '#dc2626' }]);
+  });
+
+  it('draws the strip at the foot of a bar with a roll call alone', () => {
+    const fills = (p: CompanyPost) => {
+      const { series } = companiesChart(data([p]), council);
+      const api = { coord: ([t]: number[]) => [(t - Date.parse(WINDOW_FROM)) / 1e9, 0], visual: () => '', value: () => 0 };
+      const item = series[0].renderItem({ dataIndex: 0, coordSys: { x: 0, y: 0, width: 5000, height: 5000 } }, api);
+      return item.children.filter((c: any) => c.type === 'rect').map((c: any) => c.style.fill);
+    };
+    expect(fills(elected)).toContain('#dc2626');
+    expect(fills(post('А А А', ['2013-10-24', null], { role: 'executive', elected: 'd612' }))).not.toContain('#dc2626');
+  });
+
+  it('sums the vote up in the tooltip, by side and group, without the names', () => {
+    const html = electionHtml(electionOf(data([]), elected));
+    for (const text of ['Решение № 340 от 11.07.2024 г.', 'За', 'БСП', 'Против', 'ПП–ДБ']) expect(html).toContain(text);
+    expect(html).not.toContain('А Б');
+    expect(electionHtml(undefined)).toBe('');
+  });
+});
+
+describe('companyTables', () => {
+  it('lists each company’s people, the latest first, with their post, dates and decision', () => {
+    const [metro] = companyTables(
+      data([post('А А А', ['2011-11-01', '2013-10-24'], { before: true }), post('Б Б Б', ['2024-07-11', null], { role: 'executive', elected: 'd340' })])
+    );
+    expect(metro.name).toBe('„Метрополитен“ ЕАД');
+    expect(metro.rows.map((r) => [r.name, r.role, r.to, r.decision])).toEqual([
+      ['Б Б Б', 'Изпълнителен директор', 'днес', 'Решение № 340 от 11.07.2024 г.'],
+      ['А А А', 'Член на Съвета на директорите', humanDate('2013-10-24'), ''],
+    ]);
+    expect(metro.rows[1].from).toContain('преди');
+  });
+
+  it('says what each company does, with the sources, where that is known', () => {
+    const d = data([]);
+    d.companies[1].about = { text: 'Експлоатира метрото.', sources: [{ name: 'Търговски регистър', link: ['https://example.org/tr'] }] };
+    const [metro, pazar] = companyTables(d);
+    expect(metro.about).toEqual({ text: 'Експлоатира метрото.', sources: [{ label: 'Търговски регистър', href: 'https://example.org/tr' }] });
+    expect(pazar.about).toBeUndefined();
+  });
+
+  it('carries a company’s logo, or the letters that stand for it where there is none', () => {
+    const d = data([]);
+    d.companies[1].logo = 'assets/companies/metro.png';
+    d.companies.push({ id: 'vik', label: 'ВиК – София', group: 'Пазари', names: [] });
+    expect(companyTables(d).map((t) => [t.company, t.logo, t.mark])).toEqual([
+      ['metro', 'assets/companies/metro.png', 'М'],
+      ['pazar', undefined, 'ПЮ'],
+      ['vik', undefined, 'ВиК'],
+    ]);
+  });
+
+  it('tells a day of the Trade Register from a day of the council, and a choice of the board from one of the council', () => {
+    const [metro] = companyTables(
+      data([post('А А А', ['2024-08-02', '2025-05-02'], { role: 'executive', byBoard: true, elected: 'd340', registered: ['from', 'to'] })])
+    );
+    const [row] = metro.rows;
+    expect([row.from.endsWith('*'), row.to.endsWith('*')]).toEqual([true, true]);
+    expect(row.decision).toBe('Съвета на директорите; в него – с Решение № 340 от 11.07.2024 г.');
+  });
+});
+
+describe('companiesChart', () => {
+  const d = data([post('Зафир Петров Зарков', ['2026-01-01', null]), post('А А А', ['2012-01-01', null])], {
+    gaps: [{ company: 'pazar', value: ['2012-01-01', '2013-01-01'] }],
+  });
+  const items = (view = {}) => companiesChart(d, council, view).series[0].data;
+  const bar = (name: string, view = {}) => items(view).find((i: any) => i.content?.title === name);
+
+  it('wears the party of a councillor and a neutral colour on anyone else', () => {
+    expect(bar('Зафир Петров Зарков').itemStyle.color).toBe('#2563eb');
+    expect(bar('А А А').itemStyle.color).toBe(NEUTRAL_COLOR);
+    expect(bar('Зафир Петров Зарков').content.description).toContain('преди да заеме поста');
+  });
+
+  it('draws the rest of a term still running, pale, to its end', () => {
+    const { series } = companiesChart(data([post('А А А', ['2026-11-19', null], { term: '2099-11-19' })]), council);
+    const [bar, rest] = series[0].data.filter((i: any) => i.content);
+    expect(rest.value[1]).toBe(bar.value[2]);
+    expect(rest.value[2]).toBe(Date.parse('2099-11-19'));
+    expect(rest.itemStyle.color).not.toBe(bar.itemStyle.color);
+    expect(rest.content.id).toBe(bar.content.id);
+  });
+
+  it('marks the time nobody is known for', () => {
+    expect(items().some((i: any) => i.name === 'няма данни' && !i.content)).toBeTrue();
+  });
+
+  it('gives a bar an id its person can be read from', () => {
+    expect(personOfBar(bar('А А А').content.id)).toBe('А А А');
+  });
+});

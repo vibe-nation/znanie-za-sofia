@@ -1,0 +1,28 @@
+.committees {
+  padding-top: 0.5rem;
+}
+
+/* What the companies under it do: over their names, in the same column. */
+.companies-heading {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--ink-3);
+}
+
+/* Reads as a caption to the chart, not as one more row of buttons. */
+.companies-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.75rem;
+  margin: 0 0 0.5rem;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--ink-3);
+}
+
+.companies-key-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  white-space: nowrap;
+}

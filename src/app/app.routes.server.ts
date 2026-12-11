@@ -18,6 +18,7 @@ export const serverRoutes: ServerRoute[] = [
   { path: PATHS.persons, renderMode: RenderMode.Prerender },
   /* The heading and the names in text; the charts are drawn in the browser. */
   { path: PATHS.councillors, renderMode: RenderMode.Prerender },
+  { path: PATHS.companies, renderMode: RenderMode.Prerender },
   { path: PATHS.cases, renderMode: RenderMode.Prerender },
   {
     path: `${PATHS.event}/:slug`,

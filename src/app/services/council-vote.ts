@@ -80,7 +80,7 @@ const SIDES: readonly Ballot[] = ['За', 'Против', 'Въздържал с
  * first, names in alphabetical order: how the council itself reads a roll
  * call, by who carried it. A group the file gives no colour is grey.
  */
-export function voteSides(vote: CouncilVote): VoteSide[] {
+export function voteSides(vote: Pick<CouncilVote, 'votes' | 'colors'>): VoteSide[] {
   return SIDES.flatMap((side) => {
     const ballots = vote.votes.filter((ballot) => ballot.vote === side);
     if (!ballots.length) return [];

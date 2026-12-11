@@ -184,6 +184,54 @@
       <p class="dcb-comment">{{ content().comment }}</p>
     }
 
+    @let election = content().election;
+    @if (election && (election.decision || election.notes.length)) {
+      <!-- A post in a municipal company: the council's decision behind it and,
+           where the roll call is published, who of which group voted how. -->
+      <section class="dcb-election">
+        <h4 class="dcb-section-title">
+          <span class="dcb-section-title-text">Избор</span>
+          <span class="dcb-section-title-rule"></span>
+        </h4>
+        @if (election.decision) {
+          <p class="dcb-election-decision">
+            Столичният общински съвет с
+            @if (election.link) {
+              <a [href]="election.link" target="_blank" rel="noopener">{{ election.decision }}</a>
+            } @else {
+              {{ election.decision }}
+            }
+          </p>
+        }
+        @for (note of election.notes; track note) {
+          <p class="dcb-election-note">{{ note }}</p>
+        }
+        @if (election.voteLink) {
+          <p class="dcb-election-note"><a [href]="election.voteLink" target="_blank" rel="noopener">Протоколът с гласуването</a></p>
+        }
+        @for (side of election.sides; track side.vote) {
+          <div class="dcb-election-side">
+            <p class="dcb-election-vote">
+              {{ side.vote }} <span class="dcb-section-count">{{ side.count }}</span>
+            </p>
+            <ul>
+              @for (party of side.parties; track party.party) {
+                <li>
+                  <span class="dcb-seat-dot" [style.background]="party.color" aria-hidden="true"></span
+                  ><b>{{ party.party }} · {{ party.people.length }}</b>
+                  <span class="dcb-election-names">
+                    @for (voter of party.people; track voter.name; let last = $last) {
+                      {{ voter.name }}{{ last ? '' : ', ' }}
+                    }
+                  </span>
+                </li>
+              }
+            </ul>
+          </div>
+        }
+      </section>
+    }
+
     @if (eventPage(); as page) {
       <!-- The event's own page: an address to share or bookmark that opens
            without the chart, and the text a search engine reads. -->

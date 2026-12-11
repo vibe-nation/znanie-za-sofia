@@ -1,0 +1,151 @@
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, inject, input, output, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import type { ECElementEvent, EChartsType } from 'echarts/core';
+import { NgxEchartsDirective } from 'ngx-echarts';
+import { catchError, of } from 'rxjs';
+import { DataService } from '../../services/data.service';
+import type { PersonPhoto } from '../../services/person-photo';
+import type { MayorRole } from '../../services/chart/committees';
+import { COMPANIES_SERIES_ID, companiesChart, companiesLayout, voteKey } from '../../services/chart/companies';
+import type { CompaniesData } from '../../services/chart/companies-data';
+import type { GanttContent } from '../../services/chart/content';
+import type { CouncillorsData, ZoomWindow } from '../../services/chart/councillors';
+import { SIDE_PX } from '../../services/chart/councillors-layout';
+
+/* As in the committees' chart, whose looks (the .scss) this one wears too. */
+const NARROW_PX = 640;
+
+/* The chart of /obshtinski-druzhestva: who ran each company the municipality
+   owns, and who sat on its board, in the colour of the group of whoever was a
+   councillor, under the mayors and the council's largest groups. A press on a
+   company's name writes its people's names on their bars. The posts are
+   public/data/companies.json; the groups, councillors.json; the two rows on
+   top, roles.json. */
+@Component({
+  selector: 'app-companies-chart',
+  templateUrl: './companies-chart.component.html',
+  styleUrls: ['../committees-chart/committees-chart.component.scss', './companies-chart.component.scss'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [NgxEchartsDirective],
+})
+export class CompaniesChartComponent {
+  /** Portraits, for those who were councillors. */
+  readonly people = input<readonly PersonPhoto[]>([]);
+  /** The id of the bar whose card is open: its person's bars stay lit. */
+  readonly selected = input<string | null>(null);
+  /** A pressed bar's content, for the page's detail card. */
+  readonly picked = output<GanttContent>();
+
+  protected readonly SIDE_PX = SIDE_PX;
+
+  private readonly dataService = inject(DataService);
+  private readonly data = this.file<CompaniesData>('companies.json');
+  private readonly council = this.file<CouncillorsData>('councillors.json');
+  private readonly roles = this.file<MayorRole[]>('roles.json');
+
+  protected readonly narrow = signal(false);
+  /** The companies whose people are named, by id. */
+  readonly open = signal<ReadonlySet<string>>(new Set());
+  /** The row whose name is under the mouse. */
+  protected readonly hoveredRow = signal<string | null>(null);
+
+  /** Whose colours the strips at the bars' feet are. */
+  protected readonly key = computed(() => {
+    const data = this.data();
+    return data ? voteKey(data) : [];
+  });
+
+  protected readonly layout = computed(() => {
+    const data = this.data();
+    return data ? companiesLayout(data, { narrow: this.narrow(), roles: this.roles(), open: this.open() }) : { rows: [], height: 0 };
+  });
+
+  protected readonly allOpen = computed(() => {
+    const open = this.open();
+    return this.layout().rows.every((row) => row.kind !== 'company' || !row.lanes || open.has(row.id));
+  });
+
+  private chart: EChartsType | null = null;
+  /* Not signals: a drag of the slider must not rebuild the options. */
+  private window: ZoomWindow | null = null;
+  private windowNarrow = false;
+
+  protected readonly options = computed(() => {
+    const data = this.data();
+    const council = this.council();
+    if (!data || !council) return null;
+    const narrow = this.narrow();
+    this.keepWindow();
+    if (this.windowNarrow !== narrow) this.window = null;
+    this.windowNarrow = narrow;
+    return companiesChart(data, council, {
+      people: this.people(),
+      window: this.window,
+      narrow,
+      roles: this.roles(),
+      open: this.open(),
+      selected: this.selected(),
+    });
+  });
+
+  constructor() {
+    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(() => {
+      const observer = new ResizeObserver(() => this.narrow.set(host.clientWidth < NARROW_PX));
+      observer.observe(host);
+      destroyRef.onDestroy(() => observer.disconnect());
+    });
+  }
+
+  private file<T>(name: string) {
+    return toSignal(this.dataService.getData<T>(name).pipe(catchError(() => of(null))), { initialValue: null });
+  }
+
+  /* The mouse alone: after a tap there is no leaving the name. */
+  protected hoverRow(event: PointerEvent, id: string): void {
+    if (event.pointerType !== 'mouse') return;
+    const series = this.options()?.series.find((s: { id: string }) => s.id === COMPANIES_SERIES_ID);
+    const dataIndex = series?.data.findIndex((item: { rowId?: string }) => item.rowId === id) ?? -1;
+    if (dataIndex < 0) return;
+    this.hoveredRow.set(id);
+    /* A moment later: the canvas the mouse comes off is yet to light all its bars. */
+    setTimeout(() => {
+      if (this.hoveredRow() === id) this.chart?.dispatchAction({ type: 'highlight', seriesId: COMPANIES_SERIES_ID, dataIndex });
+    });
+  }
+
+  protected leaveRow(): void {
+    this.hoveredRow.set(null);
+    this.chart?.dispatchAction({ type: 'downplay', seriesId: COMPANIES_SERIES_ID });
+  }
+
+  protected toggleRow(id: string): void {
+    this.leaveRow();
+    this.open.update((open) => {
+      const next = new Set(open);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  }
+
+  protected toggleAll(): void {
+    const all = this.layout().rows.flatMap((row) => (row.kind === 'company' && row.lanes ? [row.id] : []));
+    this.open.set(new Set(this.allOpen() ? [] : all));
+  }
+
+  protected onChartInit(chart: EChartsType): void {
+    this.chart = chart;
+  }
+
+  protected onChartClick(event: ECElementEvent): void {
+    const content = (event?.data as { content?: GanttContent } | null | undefined)?.content;
+    if (content) this.picked.emit(content);
+  }
+
+  /* The years in view, before a rebuild of the options would reset them. */
+  private keepWindow(): void {
+    const zoom = (this.chart?.getOption() as { dataZoom?: Partial<ZoomWindow>[] } | undefined)?.dataZoom?.[0];
+    if (zoom?.start !== undefined && zoom.end !== undefined) this.window = { start: zoom.start, end: zoom.end };
+  }
+}

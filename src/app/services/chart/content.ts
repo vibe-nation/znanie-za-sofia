@@ -1,5 +1,6 @@
 import type { Source } from '../../models';
 import type { SeatGroup } from '../council-seats';
+import type { VoteSide } from '../council-vote';
 import type { PersonPill } from '../person-pill';
 import type { EventLineStyle } from './event-styles';
 
@@ -121,6 +122,25 @@ export interface DetailContent {
   /** Short figures the card lists under the dates, label and value: a
       councillor's years and councils (`councillorFacts`). */
   facts?: { label: string; value: string }[];
+  /** Who put the person on the post — the management of a municipal company
+      (`services/chart/companies.ts`). */
+  election?: ElectionCard;
+}
+
+/** How someone came to a post: the council's decision and, where the council
+    publishes its roll calls, who voted how. */
+export interface ElectionCard {
+  /** „Решение № 340 от 11 юли 2024 г.“, where it is known. */
+  decision?: string;
+  link?: string;
+  /** The protocol the roll call stands in. */
+  voteLink?: string;
+  /** What the vote was on, where that is not the post itself: for the tooltip. */
+  onBoard?: true;
+  /** What else there is to say: the board's own choice, a joint vote, no roll call. */
+  notes: string[];
+  /** The roll call, by side and group. */
+  sides: VoteSide[];
 }
 
 /** What a gantt bar carries for the tooltip, the card and the selection logic. */

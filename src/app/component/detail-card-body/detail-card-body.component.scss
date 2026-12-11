@@ -568,3 +568,46 @@
     background: var(--dcb-rule);
   }
 }
+
+/* ───── Who elected them ───── */
+.dcb-election {
+  margin-top: 1.25rem;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.dcb-election-decision {
+  margin: 0;
+}
+
+.dcb-election-note {
+  margin: 0.35rem 0 0;
+  color: var(--dcb-ink-3);
+}
+
+.dcb-election-side {
+  margin-top: 0.9rem;
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    padding: 0.3rem 0;
+    border-top: 1px solid var(--dcb-rule);
+  }
+}
+
+.dcb-election-vote {
+  margin: 0 0 0.25rem;
+  font-weight: 700;
+}
+
+/* Under the group's name, in line with it rather than with its dot. */
+.dcb-election-names {
+  display: block;
+  margin-left: calc(9px + 0.45rem);
+  color: var(--dcb-ink-2);
+}

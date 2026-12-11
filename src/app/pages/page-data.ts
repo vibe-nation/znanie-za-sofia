@@ -3,6 +3,7 @@ import { ResolveFn } from '@angular/router';
 import { EventPageData, EventSummary, PersonPageData, PersonSummary, eventSummary, personSummary } from '../services/catalog';
 import { CatalogService } from '../services/catalog.service';
 import type { CasesData } from '../services/chart/cases';
+import { type CompaniesData, type CompanyTable, companyTables } from '../services/chart/companies-data';
 import { RosterAccused, casesRoster } from '../services/page-rosters';
 
 /* The route resolvers of the pages: each hands its page what it prints, from
@@ -25,3 +26,7 @@ export const personListResolver: ResolveFn<PersonSummary[]> = () => inject(Catal
 /* The list under the cases' chart (`page-rosters.ts`), so that the build writes the names into the HTML. */
 export const casesRosterResolver: ResolveFn<RosterAccused[]> = () =>
   inject(CatalogService).fileData<CasesData, RosterAccused[]>('cases', 'toplofikacia-cases.json', (data, catalog) => casesRoster(data, catalog));
+
+/* The tables under the companies' chart, for the same reason. */
+export const companyTablesResolver: ResolveFn<CompanyTable[]> = () =>
+  inject(CatalogService).fileData<CompaniesData, CompanyTable[]>('companies', 'companies.json', (data) => companyTables(data));

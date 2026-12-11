@@ -1,0 +1,175 @@
+import type { Source } from '../../models';
+import type { Ballot } from '../council-vote';
+import { humanDate } from '../utils';
+
+/* Apart from the chart (`companies.ts`): the page's resolver writes the tables
+   into the HTML, and must not take ECharts into the first download. */
+
+/* public/data/companies.json: the companies the municipality owns whole and
+   who ran them since 2011. Who is whose is not said there beyond „this is the
+   same person as that councillor“ (`councillors`): the party and its colour
+   are councillors.json's, so a board member who never sat on the council has
+   none — a party said to stand behind someone is not a party of theirs. */
+
+/** `executive` runs a joint-stock company, `manager` one with a single
+    manager; `management` is the managing board of a two-tier company, whose
+    `supervisory` board is the one the council elects. */
+export type CompanyRole = 'executive' | 'manager' | 'member' | 'supervisory' | 'management' | 'controller';
+
+export interface Company {
+  id: string;
+  /** The short name at the left of its row. */
+  label: string;
+  /** The heading it stands under, one of `CompaniesData.groups`. */
+  group: string;
+  /** Its logo, from the site's root. */
+  logo?: string;
+  /** What it does and answers for, in a sentence or two, and what bears that out. */
+  about?: { text: string; sources: Source[] };
+  /** Its full names, one after the other; the last one's end is `null`. */
+  names: { name: string; from: string; to: string | null }[];
+}
+
+export interface CompanyPost {
+  /** `Company.id`. */
+  company: string;
+  role: CompanyRole;
+  /** The three names, as the Trade Register writes them. */
+  fullName: string;
+  /** The end is `null` while the person holds the post. */
+  value: [string, string | null];
+  /** On the post already when the chart opens; since when was not looked for. */
+  before?: true;
+  /** Which ends of `value` are the day the Trade Register entered the change,
+      for want of the council's own decision. */
+  registered?: ('from' | 'to')[];
+  /** Key of `CompaniesData.decisions`: what elected them. */
+  elected?: string;
+  /** The company's own board made them its executive; `elected` then put them on the board.
+      `'management'`: the managing board of a two-tier company. */
+  byBoard?: true | 'management';
+  /** The day the term runs out, of a post still held: the rest of it is drawn pale. */
+  term?: string;
+  comment?: string;
+  /** Keys of `CompaniesData.sources`. */
+  sources?: string[];
+  /** Sources of this post's own: „Топлофикация София“, read from roles.json. */
+  ownSources?: Source[];
+}
+
+export interface CompanyDecision {
+  /** „Решение № 340 от 11.07.2024 г.“ */
+  label: string;
+  date: string;
+  link?: string;
+  /** What became of it: an appeal. */
+  note?: string;
+  /** Key of `CompaniesData.votes`. */
+  vote?: string;
+}
+
+export interface CompanyVote {
+  link: string;
+  /** More boards than one were elected in this vote. */
+  joint?: true;
+  /** Name, vote, group on the day. */
+  ballots: [string, Ballot, string][];
+}
+
+export interface CompaniesData {
+  groups: string[];
+  companies: Company[];
+  posts: CompanyPost[];
+  /** Stretches in which nobody is on record as running a company; `label` is what the chart prints there. */
+  gaps?: { company: string; value: [string, string | null]; label?: string }[];
+  decisions: Record<string, CompanyDecision>;
+  votes: Record<string, CompanyVote>;
+  /** The colour of each group of the ballots. */
+  voteColors: Record<string, string>;
+  /** Whoever of `posts` is also a councillor: their three names in
+      councillors.json, and the source that ties the two where the names alone do not. */
+  councillors: Record<string, { as: string; source?: string }>;
+  /** Who goes by other two names than the first and the last of the three. */
+  shortNames?: Record<string, string>;
+  sources: Record<string, Source>;
+  mayorParties?: Record<string, string>;
+}
+
+/** Where the chart and the tables start. */
+export const WINDOW_FROM = '2011-11-01';
+
+export const ROLE_NAMES: Record<CompanyRole, string> = {
+  executive: 'Изпълнителен директор',
+  manager: 'Управител',
+  member: 'Член на Съвета на директорите',
+  supervisory: 'Член на Надзорния съвет',
+  management: 'Член на Управителния съвет',
+  controller: 'Контрольор',
+};
+
+/** Whoever runs the company: the thick lane of the chart. */
+export const RUNS: ReadonlySet<CompanyRole> = new Set(['executive', 'manager']);
+
+const ms = (iso: string | null) => (iso === null ? Date.now() : Date.parse(iso));
+
+/** A row of the table under the chart. */
+export interface CompanyTable {
+  company: string;
+  name: string;
+  group: string;
+  logo?: string;
+  /** What stands in a missing logo's place. */
+  mark: string;
+  about?: { text: string; sources: { label: string; href: string }[] };
+  rows: { name: string; role: string; from: string; to: string; decision: string; link?: string }[];
+}
+
+/** An ISO day in words. */
+export const civilDate = (iso: string) => humanDate(Date.parse(iso));
+
+/* „Избран от/с“, short: the council's decision, or the board's choice. */
+function electedBy(post: CompanyPost, decision: CompanyDecision | undefined): string {
+  if (post.byBoard === 'management') return 'Управителния съвет';
+  if (post.byBoard) return 'Съвета на директорите' + (decision ? `; в него – с ${decision.label}` : '');
+  return decision?.label ?? (post.role === 'management' ? 'Надзорния съвет' : '');
+}
+
+/* „Пазари Юг“ → „ПЮ“; a name that is an abbreviation already stays. */
+function markOf(label: string): string {
+  const [first, ...rest] = label.split(/[\s–-]+/);
+  if (/\p{Lu}.*\p{Lu}/u.test(first)) return first;
+  return [first, ...rest].map((word) => word.charAt(0)).join('');
+}
+
+/** Every company's people in words, the latest first: what the build writes into the page. */
+export function companyTables(data: CompaniesData): CompanyTable[] {
+  const start = ms(WINDOW_FROM);
+  return data.groups.flatMap((group) =>
+    data.companies
+      .filter((c) => c.group === group)
+      .map((company) => ({
+        company: company.id,
+        name: company.names.at(-1)?.name ?? company.label,
+        group,
+        ...(company.logo ? { logo: company.logo } : {}),
+        mark: markOf(company.label),
+        ...(company.about
+          ? { about: { text: company.about.text, sources: company.about.sources.map(({ name, link }) => ({ label: name, href: link[0] })) } }
+          : {}),
+        rows: data.posts
+          .filter((post) => post.company === company.id && ms(post.value[1]) > start)
+          .sort((a, b) => b.value[0].localeCompare(a.value[0]) || Number(RUNS.has(b.role)) - Number(RUNS.has(a.role)))
+          .map((post) => {
+            const decision = post.elected ? data.decisions[post.elected] : undefined;
+            return {
+              name: post.fullName,
+              role: ROLE_NAMES[post.role],
+              from: post.before ? `преди ${civilDate(WINDOW_FROM)}` : civilDate(post.value[0]) + (post.registered?.includes('from') ? '*' : ''),
+              to: post.value[1] === null ? 'днес' : civilDate(post.value[1]) + (post.registered?.includes('to') ? '*' : ''),
+              decision: electedBy(post, decision),
+              ...(decision?.link ? { link: decision.link } : {}),
+            };
+          }),
+      }))
+  );
+}
