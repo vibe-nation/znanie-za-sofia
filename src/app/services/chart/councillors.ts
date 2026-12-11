@@ -677,7 +677,8 @@ export function councillorsChart(
     /* `filterMode: 'none'`: a bar out of view is drawn as nothing but keeps its
        number, which the hover's list of a person's bars goes by. */
     dataZoom: [
-      /* The wheel over the chart zooms the years; a drag moves them. */
+      /* The wheel with Ctrl, all the page lets through to the chart
+         (`ctrl-wheel.ts`), zooms the years; a drag moves them. */
       {
         type: 'inside',
         xAxisIndex: 0,

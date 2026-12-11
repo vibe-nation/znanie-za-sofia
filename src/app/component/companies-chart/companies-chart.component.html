@@ -11,6 +11,7 @@
 
     <div class="committees-chart">
       <div
+        #canvas
         class="committees-canvas"
         echarts
         [options]="opts"
@@ -49,5 +50,10 @@
         }
       }
     </div>
+
+    <!-- Not on a phone's width, where neither the wheel nor a drag moves the chart. -->
+    @if (!narrow()) {
+      <app-chart-zoom-note [canvas]="canvas" [style.padding-inline.px]="SIDE_PX" />
+    }
   </section>
 }

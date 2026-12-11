@@ -1,0 +1,6 @@
+<!-- For the mouse alone, so nothing a screen reader need say. -->
+<p class="chart-zoom-note" aria-hidden="true"><kbd>{{ key() }}</kbd> + колелото на мишката увеличава графиката, влаченето мести годините</p>
+
+@if (hint()) {
+  <p class="chart-zoom-hint" aria-hidden="true"><kbd>{{ key() }}</kbd> + колелото на мишката увеличава графиката</p>
+}

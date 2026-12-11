@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import type { ECElementEvent, EChartsType } from 'echarts/core';
 import { NgxEchartsDirective } from 'ngx-echarts';
 import { catchError, of } from 'rxjs';
+import { ChartZoomNoteComponent } from '../chart-zoom-note/chart-zoom-note.component';
 import { HoverDimSwitchComponent } from '../hover-dim-switch/hover-dim-switch.component';
 import { TipDirective } from '../../directives/tip.directive';
 import { DataService } from '../../services/data.service';
@@ -115,7 +116,7 @@ function spellYears({ from, to, ongoing }: ChairShare['spells'][number]): string
   templateUrl: './committees-chart.component.html',
   styleUrl: './committees-chart.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [HoverDimSwitchComponent, NgxEchartsDirective, TipDirective],
+  imports: [ChartZoomNoteComponent, HoverDimSwitchComponent, NgxEchartsDirective, TipDirective],
   host: { '(document:pointerdown)': 'onPagePress($event)', '(document:click)': 'onPageClick($event)' },
 })
 export class CommitteesChartComponent {

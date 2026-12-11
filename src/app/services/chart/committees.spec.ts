@@ -869,9 +869,10 @@ describe('committeesChart', () => {
     expect(formatter({ value: gap })).toContain('Няма данни кой е бил зам.-председател');
   });
 
-  it('leaves the wheel to the page', () => {
+  it('zooms the years with the wheel', () => {
     const inside = committeesChart(data(posts), council).dataZoom.filter((z: any) => z.type === 'inside');
-    expect(inside.map((z: any) => z.zoomLock)).toEqual([true]);
+    expect(inside).toEqual([jasmine.objectContaining({ zoomOnMouseWheel: true, moveOnMouseWheel: false })]);
+    expect(inside[0].zoomLock).toBeFalsy();
   });
 
   it('gives a phone taller rows, for the names over the bars', () => {

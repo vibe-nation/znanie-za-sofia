@@ -506,8 +506,8 @@ export function companiesChart(data: CompaniesData, council: CouncillorsData, vi
       extraCssText: 'box-shadow:0 2px 8px rgba(15,17,21,0.06),0 12px 32px rgba(15,17,21,0.1);border-radius:8px;overflow:hidden;',
     },
     grid: { top: GRID_TOP_PX, bottom: GRID_BOTTOM_PX, left, right, outerBoundsMode: 'none' },
-    /* As in the committees' chart: a bar out of view keeps its number, and the
-       wheel is left to the page. */
+    /* `filterMode: 'none'`, as in the committees' chart: a bar out of view keeps
+       its number. */
     dataZoom: [
       {
         type: 'slider',
@@ -527,7 +527,10 @@ export function companiesChart(data: CompaniesData, council: CouncillorsData, vi
         moveHandleSize: 0,
         showDetail: false,
       },
-      ...(narrow ? [] : [{ type: 'inside', xAxisIndex: 0, filterMode: 'none', zoomLock: true, ...zoom }]),
+      /* The wheel zooms the years and a drag moves them: the wheel with Ctrl
+         alone, which is all the page lets through to the chart
+         (`ctrl-wheel.ts`). On a phone the finger is left to the page. */
+      ...(narrow ? [] : [{ type: 'inside', xAxisIndex: 0, filterMode: 'none', zoomOnMouseWheel: true, moveOnMouseWheel: false, ...zoom }]),
     ],
     xAxis: {
       type: 'time',

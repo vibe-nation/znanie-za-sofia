@@ -22,6 +22,8 @@
       </li>
     </ul>
 
-    <div class="cases-canvas" echarts [options]="opts" [style.height.px]="height()" (chartClick)="onChartClick($event)"></div>
+    <div #canvas class="cases-canvas" echarts [options]="opts" [style.height.px]="height()" (chartClick)="onChartClick($event)"></div>
+
+    <app-chart-zoom-note [canvas]="canvas" [style.padding-inline.px]="GRID_RIGHT_PX" />
   </section>
 }

@@ -125,7 +125,10 @@
       </div>
       <!-- Nothing on the chart says a point opens its card, and the card is
            where a figure's sources are; so the page says it, once, under it. -->
-      <p class="dossier-hint">Натиснете точка от графиката, за да видите източниците ѝ.</p>
+      <div class="dossier-foot">
+        <p class="dossier-hint">Натиснете точка от графиката, за да видите източниците ѝ.</p>
+        <app-chart-zoom-note class="dossier-zoom-note" [canvas]="dossierCanvas" />
+      </div>
       @if (lines().length && legendNarrow()) {
         <app-lines-legend
           [lines]="lines()"

@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import type { ECElementEvent, EChartsType } from 'echarts/core';
 import { NgxEchartsDirective } from 'ngx-echarts';
 import { catchError, of } from 'rxjs';
+import { ChartZoomNoteComponent } from '../chart-zoom-note/chart-zoom-note.component';
 import { HoverDimSwitchComponent } from '../hover-dim-switch/hover-dim-switch.component';
 import { DataService } from '../../services/data.service';
 import { HoverDim } from '../../services/hover-dim';
@@ -29,7 +30,7 @@ const NARROW_PX = 640;
   templateUrl: './companies-chart.component.html',
   styleUrls: ['../committees-chart/committees-chart.component.scss', './companies-chart.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [HoverDimSwitchComponent, NgxEchartsDirective],
+  imports: [ChartZoomNoteComponent, HoverDimSwitchComponent, NgxEchartsDirective],
 })
 export class CompaniesChartComponent {
   /** Portraits of whoever sat on the boards. */

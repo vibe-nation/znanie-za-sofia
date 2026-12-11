@@ -509,6 +509,13 @@ describe('companiesChart', () => {
     expect(items().some((i: any) => i.name === 'няма данни' && !i.content)).toBeTrue();
   });
 
+  it('zooms the years with the wheel, but leaves the finger to the page on a phone', () => {
+    const inside = (view = {}) => companiesChart(d, council, view).dataZoom.filter((z: any) => z.type === 'inside');
+    expect(inside()).toEqual([jasmine.objectContaining({ xAxisIndex: 0, filterMode: 'none', zoomOnMouseWheel: true, moveOnMouseWheel: false })]);
+    expect(inside()[0].zoomLock).toBeFalsy();
+    expect(inside({ narrow: true })).toEqual([]);
+  });
+
   it('gives a bar an id its person can be read from', () => {
     expect(personOfBar(bar('А А А').content.id)).toBe('А А А');
   });

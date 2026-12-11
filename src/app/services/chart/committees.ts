@@ -820,11 +820,10 @@ export function committeesChart(data: CommitteesData, council: CouncillorsData, 
         moveHandleSize: 0,
         showDetail: false,
       },
-      /* A drag moves the years. The wheel is left to the page, which this
-         chart stands in the middle of: `zoomLock`, since ECharts stops the
-         wheel's event even when told to zoom on Ctrl alone. On a phone the
-         finger is left to it too. */
-      ...(narrow ? [] : [{ type: 'inside', xAxisIndex: 0, filterMode: 'none', zoomLock: true, ...zoom }]),
+      /* The wheel zooms the years and a drag moves them: the wheel with Ctrl
+         alone, which is all the page lets through to the chart
+         (`ctrl-wheel.ts`). On a phone the finger is left to the page. */
+      ...(narrow ? [] : [{ type: 'inside', xAxisIndex: 0, filterMode: 'none', zoomOnMouseWheel: true, moveOnMouseWheel: false, ...zoom }]),
     ],
     xAxis: {
       type: 'time',

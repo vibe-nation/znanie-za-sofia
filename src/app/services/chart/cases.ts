@@ -65,6 +65,7 @@ export const CASE_ROW_PX = 26;
 const GRID_TOP_PX = 26;
 const GRID_BOTTOM_PX = 24;
 const GRID_LEFT_MIN_PX = 120;
+export const GRID_RIGHT_PX = 12;
 const AXIS_LABEL_MARGIN_PX = 8;
 const AXIS_FONT_PX = 14;
 const UNKNOWN_PHASE_COLOR = '#9ca3af';
@@ -188,8 +189,9 @@ export function casesChart(data: CasesData, people: readonly PersonPhoto[] = [])
       padding: 0,
       extraCssText: 'box-shadow:0 2px 8px rgba(15,17,21,0.06),0 12px 32px rgba(15,17,21,0.1);border-radius:8px;overflow:hidden;',
     },
-    grid: { top: GRID_TOP_PX, bottom: GRID_BOTTOM_PX, left: gridLeft(labels), right: 12, outerBoundsMode: 'none' },
-    dataZoom: [{ type: 'inside', xAxisIndex: 0, filterMode: 'weakFilter', zoomOnMouseWheel: 'ctrl', moveOnMouseWheel: false }],
+    grid: { top: GRID_TOP_PX, bottom: GRID_BOTTOM_PX, left: gridLeft(labels), right: GRID_RIGHT_PX, outerBoundsMode: 'none' },
+    /* On any turn of the wheel the page lets through to the chart, the ones with Ctrl (`ctrl-wheel.ts`). */
+    dataZoom: [{ type: 'inside', xAxisIndex: 0, filterMode: 'weakFilter', zoomOnMouseWheel: true, moveOnMouseWheel: false }],
     xAxis: {
       type: 'time',
       min,

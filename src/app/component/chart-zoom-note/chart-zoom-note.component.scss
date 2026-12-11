@@ -1,0 +1,48 @@
+:host {
+  display: block;
+  font-family: 'Sofia Sans', sans-serif;
+
+  /* A finger has no wheel, however wide the screen. */
+  @media (hover: none) {
+    display: none;
+  }
+}
+
+.chart-zoom-note {
+  margin: 0.5rem 0 0;
+  color: #6b7280;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  text-align: right;
+}
+
+/* Fixed: a chart may be taller than the window, and whoever turns the wheel may
+   be at any part of it. Under the detail panel (200), over the chart. */
+.chart-zoom-hint {
+  position: fixed;
+  bottom: 2rem;
+  left: 50%;
+  z-index: 20;
+  margin: 0;
+  padding: 0.75rem 1.25rem;
+  border-radius: 0.5rem;
+  background: rgba(15, 17, 21, 0.88);
+  color: #fff;
+  font-size: 1rem;
+  line-height: 1.4;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+kbd {
+  padding: 0.125rem 0.375rem;
+  border: 1px solid #d1d5db;
+  border-radius: 0.25rem;
+  font: inherit;
+  font-weight: 600;
+
+  .chart-zoom-hint & {
+    border-color: rgba(255, 255, 255, 0.45);
+  }
+}

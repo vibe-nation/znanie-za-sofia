@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import type { ECElementEvent, EChartsType } from 'echarts/core';
 import { NgxEchartsDirective } from 'ngx-echarts';
 import { catchError, of } from 'rxjs';
+import { ChartZoomNoteComponent } from '../chart-zoom-note/chart-zoom-note.component';
 import { HoverDimSwitchComponent } from '../hover-dim-switch/hover-dim-switch.component';
 import { DataService } from '../../services/data.service';
 import { HoverDim } from '../../services/hover-dim';
@@ -44,7 +45,7 @@ const KEEPS_PARTY = '.councillors-legend-bar button, .councillors-search-box, .c
   templateUrl: './councillors-chart.component.html',
   styleUrl: './councillors-chart.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [HoverDimSwitchComponent, NgxEchartsDirective],
+  imports: [ChartZoomNoteComponent, HoverDimSwitchComponent, NgxEchartsDirective],
   host: { '(document:pointerdown)': 'onPagePress($event)', '(document:click)': 'onPageClick($event)' },
 })
 export class CouncillorsChartComponent {

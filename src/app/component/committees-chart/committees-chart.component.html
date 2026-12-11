@@ -131,6 +131,11 @@
       }
     </div>
 
+    <!-- Not on a phone's width, where neither the wheel nor a drag moves the chart. -->
+    @if (!narrow()) {
+      <app-chart-zoom-note [canvas]="canvas" [style.padding-inline.px]="SIDE_PX" />
+    }
+
     <!-- The chart says when; this adds it up: how long each group held the
          chair of each committee. A press on a group does what its chip in the
          legend does. -->
