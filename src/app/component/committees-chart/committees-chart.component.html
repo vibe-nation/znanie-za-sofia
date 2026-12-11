@@ -72,9 +72,16 @@
           </li>
         }
       </ul>
-      <button type="button" class="committees-all" [attr.aria-pressed]="allOpen()" (click)="toggleAll()">
-        {{ allOpen() ? 'Скрий членовете' : 'Покажи всички членове' }}
-      </button>
+      <div class="committees-controls">
+        <button type="button" class="committees-all" [attr.aria-pressed]="allOpen()" (click)="toggleAll()">
+          {{ allOpen() ? 'Скрий членовете' : 'Покажи всички членове' }}
+        </button>
+        <!-- Whether the bars the pointer is not on fade. -->
+        <button type="button" role="switch" class="committees-switch" [attr.aria-checked]="hoverDim()" (click)="toggleHoverDim()">
+          <span class="committees-switch-track" aria-hidden="true"><span class="committees-switch-thumb"></span></span>
+          Затъмняване при посочване
+        </button>
+      </div>
     </div>
 
     <div class="committees-chart">

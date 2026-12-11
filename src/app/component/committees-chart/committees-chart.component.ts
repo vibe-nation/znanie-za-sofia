@@ -5,6 +5,7 @@ import { NgxEchartsDirective } from 'ngx-echarts';
 import { catchError, of } from 'rxjs';
 import { TipDirective } from '../../directives/tip.directive';
 import { DataService } from '../../services/data.service';
+import { readHoverDim, storeHoverDim } from '../../services/hover-dim';
 import { sourceRefs } from '../../services/highlights';
 import { type PersonPhoto, councillorPhoto, indexPeople } from '../../services/person-photo';
 import {
@@ -41,7 +42,7 @@ interface ChairBar {
 
 /* What a press may land on without letting go of the pressed group or card. */
 const KEEPS_FOCUS =
-  '.committees-card, .committees-legend button, .committees-all, .committees-canvas, .committees-name, .committees-tenures button, .detail-panel';
+  '.committees-card, .committees-legend button, .committees-all, .committees-switch, .committees-canvas, .committees-name, .committees-tenures button, .detail-panel';
 
 /* What a group's share says under the mouse, as a card: the group and the
    committee, the time in full, then a line a chair with the years and the time
@@ -197,6 +198,11 @@ export class CommitteesChartComponent {
       person's own bars do the same under the pointer, within the chart. */
   protected readonly hoveredRow = signal<number | null>(null);
 
+  /** Whether the hover dims the rest: the switch beside the members' button,
+      one with the companies' chart's and kept between visits. Off, nothing
+      fades, for whoever reads the chart with the pointer. */
+  protected readonly hoverDim = signal(readHoverDim());
+
   /** The rows and the chart's height: the names are written over the canvas. */
   protected readonly layout = computed(() => {
     const data = this.data();
@@ -235,6 +241,7 @@ export class CommitteesChartComponent {
       open: this.open(),
       selected: this.selected(),
       committee: this.pickedCard(),
+      hoverDim: this.hoverDim(),
     });
   });
 
@@ -276,6 +283,12 @@ export class CommitteesChartComponent {
     this.chart?.dispatchAction({ type: 'downplay', seriesId: POSTS_SERIES_ID });
   }
 
+  protected toggleHoverDim(): void {
+    const dims = !this.hoverDim();
+    this.hoverDim.set(dims);
+    storeHoverDim(dims);
+  }
+
   protected toggleMembers(id: string): void {
     this.leaveRow();
     this.open.update((open) => {
@@ -314,9 +327,10 @@ export class CommitteesChartComponent {
     return this.focus() !== null && chair?.bodies[0].id !== this.focus();
   }
 
-  /** The row's name fades while another's is under the mouse, or another's card is pressed. */
+  /** The row's name fades while another's is under the mouse, where the hover
+      dims, or another's card is pressed. */
   protected isDim({ id, row }: CommitteesRow): boolean {
-    const hovered = this.hoveredRow();
+    const hovered = this.hoverDim() ? this.hoveredRow() : null;
     return hovered !== null ? hovered !== row : this.pickedCard() !== null && this.pickedCard() !== id;
   }
 

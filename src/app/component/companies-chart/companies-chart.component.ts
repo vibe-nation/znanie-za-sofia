@@ -4,6 +4,7 @@ import type { ECElementEvent, EChartsType } from 'echarts/core';
 import { NgxEchartsDirective } from 'ngx-echarts';
 import { catchError, of } from 'rxjs';
 import { DataService } from '../../services/data.service';
+import { readHoverDim, storeHoverDim } from '../../services/hover-dim';
 import type { PersonPhoto } from '../../services/person-photo';
 import type { MayorRole } from '../../services/chart/committees';
 import { COMPANIES_SERIES_ID, companiesChart, companiesLayout } from '../../services/chart/companies';
@@ -50,6 +51,9 @@ export class CompaniesChartComponent {
   readonly open = signal<ReadonlySet<string>>(new Set());
   /** The row whose name is under the mouse. */
   protected readonly hoveredRow = signal<string | null>(null);
+  /** Whether the hover dims the rest: the switch beside the names' button,
+      one with the committees' chart's and kept between visits. */
+  protected readonly hoverDim = signal(readHoverDim());
 
   protected readonly layout = computed(() => {
     const data = this.data();
@@ -82,6 +86,7 @@ export class CompaniesChartComponent {
       open: this.open(),
       selected: this.selected(),
       parties: this.parties(),
+      hoverDim: this.hoverDim(),
     });
   });
 
@@ -124,6 +129,18 @@ export class CompaniesChartComponent {
       if (!next.delete(id)) next.add(id);
       return next;
     });
+  }
+
+  protected toggleHoverDim(): void {
+    const dims = !this.hoverDim();
+    this.hoverDim.set(dims);
+    storeHoverDim(dims);
+  }
+
+  /** A row's name fades while another's is under the mouse, where the hover dims. */
+  protected isDim(id: string): boolean {
+    const hovered = this.hoverDim() ? this.hoveredRow() : null;
+    return hovered !== null && hovered !== id;
   }
 
   protected toggleAll(): void {

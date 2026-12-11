@@ -67,7 +67,6 @@ const NAMED_STRIP_PX = 4;
 const STRIP_GAP_PX = 1;
 const DIMMED = 0.5;
 const DIMMED_BY_CARD = 0.4;
-const DIM_MS = 180;
 const PRESSED_GROWTH_PX = 2;
 const DAY_MS = 24 * 3600 * 1000;
 
@@ -149,6 +148,8 @@ export interface CompaniesView {
   selected?: string | null;
   /** The parties of whoever ran a company, for their card. */
   parties?: CompanyParties | null;
+  /** Whether the hover dims the rest, as it does unless told not to. */
+  hoverDim?: boolean;
 }
 
 export interface CompaniesRow {
@@ -300,7 +301,7 @@ function restOfTerm(bar: Bar, term: Term | undefined, content: Pick<GanttContent
 
 /** The companies' chart. The rows' names are the page's to write, where `companiesLayout` says. */
 export function companiesChart(data: CompaniesData, council: CouncillorsData, view: CompaniesView = {}): any {
-  const { people = [], window = null, narrow = false, roles = null, open, selected = null, parties = null } = view;
+  const { people = [], window = null, narrow = false, roles = null, open, selected = null, parties = null, hoverDim = true } = view;
   const photos = indexPeople(people);
   const { rows } = companiesLayout(data, view);
   const rowOf = new Map(rows.map((r) => [r.id, r]));
@@ -544,10 +545,8 @@ export function companiesChart(data: CompaniesData, council: CouncillorsData, vi
         id: COMPANIES_SERIES_ID,
         z: 2,
         tooltip: { formatter: (p: any) => (p.data?.content ? timeRangeLabel(p) : (p.data?.tip ?? '')) },
-        animation: true,
-        animationDuration: 0,
-        animationDurationUpdate: 0,
-        stateAnimation: { duration: DIM_MS, easing: 'cubicOut' },
+        /* The hover dims the rest at once, without a fade, as in the
+           committees' chart, which says why. */
         /* After the bars, an item a row that draws nothing, for the page to
            highlight while the pointer is on the row's name. */
         data: [
@@ -565,7 +564,8 @@ export function companiesChart(data: CompaniesData, council: CouncillorsData, vi
           const bar = bars[params.dataIndex];
           if (!bar) {
             const row = rows[params.dataIndex - bars.length];
-            return { type: 'group', focus: bars.flatMap((b, i) => (b.row.id === row.id ? [i] : [])), blurScope: 'series', children: [] };
+            const focus = bars.flatMap((b, i) => (b.row.id === row.id ? [i] : []));
+            return { type: 'group', ...(hoverDim ? { focus, blurScope: 'series' } : {}), children: [] };
           }
           const { x, y, width, height } = params.coordSys;
           const x0 = api.coord([bar.from, 0])[0];
@@ -630,14 +630,15 @@ export function companiesChart(data: CompaniesData, council: CouncillorsData, vi
                 ...(bar.striped ? { stroke: 'rgba(255,255,255,0.75)', lineWidth: 3 } : {}),
               },
             });
+          /* Without a `focus` a bar has no others to blur, as in the
+             committees' chart: the dimming turned off. */
           return {
             type: 'group',
-            focus: bar.person ? barsOf.get(bar.person) : [params.dataIndex],
-            blurScope: 'series',
+            ...(hoverDim ? { focus: bar.person ? barsOf.get(bar.person) : [params.dataIndex], blurScope: 'series' } : {}),
             children: children.map((child) => ({
               ...child,
               ...(dimmed ? { style: { ...child.style, opacity: DIMMED_BY_CARD }, emphasis: { style: { ...child.emphasis?.style, opacity: 1 } } } : {}),
-              blur: { style: { opacity: dimmed ? DIMMED_BY_CARD : DIMMED } },
+              ...(hoverDim ? { blur: { style: { opacity: dimmed ? DIMMED_BY_CARD : DIMMED } } } : {}),
             })),
           };
         },

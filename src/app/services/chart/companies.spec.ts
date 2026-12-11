@@ -416,6 +416,27 @@ describe('companiesChart', () => {
     expect(bar('Зафир Петров Зарков').content.description).toContain('преди да заеме поста');
   });
 
+  describe('under the pointer', () => {
+    const api = { coord: ([t]: number[]) => [(t - Date.parse('2007-01-01')) / 1e8, 0] };
+    const groups = (view = {}) => {
+      const [series] = companiesChart(d, council, view).series;
+      return series.data.map((_: unknown, i: number) => series.renderItem({ dataIndex: i, coordSys: { x: 0, y: 0, width: 5000, height: 5000 } }, api));
+    };
+
+    it('dims the rest by half', () => {
+      const drawn = groups().filter(Boolean);
+      expect(drawn.every((group: any) => Array.isArray(group.focus) && group.blurScope === 'series')).toBe(true);
+      expect(drawn.flatMap((group: any) => group.children).every((child: any) => child.blur.style.opacity === 0.5)).toBe(true);
+    });
+
+    it('dims nothing with the dimming turned off: no bar has others to blur, nor a row', () => {
+      const drawn = groups({ hoverDim: false }).filter(Boolean);
+      expect(drawn.length).toBeGreaterThan(3);
+      expect(drawn.every((group: any) => group.focus === undefined && group.blurScope === undefined)).toBe(true);
+      expect(drawn.flatMap((group: any) => group.children).every((child: any) => child.blur === undefined)).toBe(true);
+    });
+  });
+
   it('draws the rest of a term still running, pale, to its end', () => {
     const { series } = companiesChart(data([post('А А А', ['2026-11-19', null], { term: '2099-11-19' })]), council);
     const [bar, rest] = series[0].data.filter((i: any) => i.content);

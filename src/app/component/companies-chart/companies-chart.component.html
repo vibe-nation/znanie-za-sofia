@@ -1,9 +1,16 @@
 @if (options(); as opts) {
   <section class="committees" aria-label="Ръководства на общинските дружества">
     <div class="committees-head" [style.padding-inline.px]="narrow() ? SIDE_PX / 2 : SIDE_PX">
-      <button type="button" class="committees-all" [attr.aria-pressed]="allOpen()" (click)="toggleAll()">
-        {{ allOpen() ? 'Скрий имената' : 'Покажи всички имена' }}
-      </button>
+      <div class="committees-controls">
+        <button type="button" class="committees-all" [attr.aria-pressed]="allOpen()" (click)="toggleAll()">
+          {{ allOpen() ? 'Скрий имената' : 'Покажи всички имена' }}
+        </button>
+        <!-- Whether the bars the pointer is not on fade. -->
+        <button type="button" role="switch" class="committees-switch" [attr.aria-checked]="hoverDim()" (click)="toggleHoverDim()">
+          <span class="committees-switch-track" aria-hidden="true"><span class="committees-switch-thumb"></span></span>
+          Затъмняване при посочване
+        </button>
+      </div>
     </div>
 
     <div class="committees-chart">
@@ -21,7 +28,7 @@
             type="button"
             class="committees-name"
             [class.is-narrow]="narrow()"
-            [class.is-dim]="hoveredRow() !== null && hoveredRow() !== row.id"
+            [class.is-dim]="isDim(row.id)"
             [style.top.px]="row.nameMiddle"
             [style.left.px]="row.nameLeft"
             [attr.aria-expanded]="open().has(row.id)"
@@ -38,7 +45,7 @@
           <span
             class="committees-name"
             [class.is-narrow]="narrow()"
-            [class.is-dim]="hoveredRow() !== null && hoveredRow() !== row.id"
+            [class.is-dim]="isDim(row.id)"
             [style.top.px]="row.nameMiddle"
             [style.left.px]="row.nameLeft"
             >{{ row.label }}</span

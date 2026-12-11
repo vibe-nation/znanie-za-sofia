@@ -569,6 +569,28 @@ describe('what the hover dims', () => {
     expect(drawn(options, 0).children.every((c: any) => c.blur.style.opacity < 1)).toBe(true);
   });
 
+  it('dims the rest by half', () => {
+    const options = committeesChart(data(posts), council);
+    expect(drawn(options, 0).children.every((c: any) => c.blur.style.opacity === 0.5)).toBe(true);
+  });
+
+  it('dims nothing with the dimming turned off: no bar has others to blur, nor a row', () => {
+    const options = committeesChart(data(posts), council, { hoverDim: false });
+    const count = postsSeries(options).data.length;
+    for (let i = 0; i < count; i++) {
+      const group = drawn(options, i);
+      expect(group.focus).toBeUndefined();
+      expect(group.blurScope).toBeUndefined();
+      expect(group.children.every((c: any) => c.blur === undefined)).toBe(true);
+    }
+  });
+
+  it('still dims the rest for an open card with the hover’s dimming off', () => {
+    const selected = postsSeries(committeesChart(data(posts), council)).data[1].content.id;
+    const options = committeesChart(data(posts), council, { selected, hoverDim: false });
+    expect(drawn(options, 0).children.every((c: any) => c.style.opacity === 0.4)).toBe(true);
+  });
+
   it('keeps the years out of the bars’ numbering, which the hover goes by', () => {
     expect(committeesChart(data(posts), council).dataZoom.every((z: any) => z.filterMode === 'none')).toBe(true);
   });

@@ -339,6 +339,66 @@
   }
 }
 
+/* The members' button and, beside it, the switch of the hover's dimming. */
+.committees-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.875rem;
+}
+
+/* A switch and not one more filled button: it sets how the chart answers the
+   pointer, and changes nothing in it by itself. */
+.committees-switch {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 1.75rem;
+  margin: 0.125rem 0 0.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ink-2);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+    border-radius: 999px;
+  }
+}
+
+.committees-switch-track {
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  width: 1.75rem;
+  height: 1rem;
+  padding: 2px;
+  border-radius: 999px;
+  background: var(--border);
+  transition: background-color 120ms ease-out;
+
+  [aria-checked='true'] > & {
+    background: var(--ink);
+  }
+}
+
+.committees-switch-thumb {
+  display: block;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 120ms ease-out;
+
+  [aria-checked='true'] > * > & {
+    transform: translateX(0.75rem);
+  }
+}
+
 .committees-chart {
   position: relative;
 }

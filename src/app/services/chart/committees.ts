@@ -174,7 +174,6 @@ const NAMES_GAP_PX = 12;
 
 /* How strong a bar stays when the hover is on another. */
 const DIMMED = 0.5;
-const DIM_MS = 180;
 /* And when the card of another's is open, as on the timeline. */
 const DIMMED_BY_CARD = 0.4;
 /* How much the pressed bar grows out of its lane, up and down. */
@@ -558,6 +557,8 @@ export interface CommitteesView {
   /** The id of the committee whose card is pressed: its bars stay, the rest
       are dimmed, while no person's card is open. */
   committee?: string | null;
+  /** Whether the hover dims the rest, as it does unless told not to. */
+  hoverDim?: boolean;
 }
 
 /** A row of the chart: where it stands, in px from the canvas' top, and where
@@ -682,7 +683,7 @@ function laneBox({ barsTop: top, open }: CommitteesRow, lane: number): { y: numb
  * page's to write, where `committeesLayout` says.
  */
 export function committeesChart(data: CommitteesData, council: CouncillorsData, view: CommitteesView = {}): any {
-  const { people = [], focus = null, window = null, narrow = false, roles = null, open, selected = null, committee: chosen = null } = view;
+  const { people = [], focus = null, window = null, narrow = false, roles = null, open, selected = null, committee: chosen = null, hoverDim = true } = view;
   const posts = postStretches(data, council);
   const gaps = data.gaps ?? [];
   const gapLanes = lanesOf([...data.posts, ...gaps]).slice(data.posts.length);
@@ -877,12 +878,12 @@ export function committeesChart(data: CommitteesData, council: CouncillorsData, 
         id: POSTS_SERIES_ID,
         z: 2,
         tooltip: { formatter: timeRangeLabel },
-        /* For the hover alone, which dims the rest in a moment rather than at
-           once; nothing else moves. */
-        animation: true,
-        animationDuration: 0,
-        animationDurationUpdate: 0,
-        stateAnimation: { duration: DIM_MS, easing: 'cubicOut' },
+        /* No `stateAnimation`: the hover dims the rest at once. A fade is a
+           repaint of the whole canvas on each of its frames, as every bar
+           changes: with the members open some 1,800 elements, 15 ms a frame,
+           and a quick pointer starts another at each bar it crosses, so the
+           chart ran at half its frames with the pointer on it. At once, it
+           is one repaint a bar. */
         /* After the bars, an item a row that draws nothing: the page
            highlights it while the pointer is on the row's name, and the row's
            bars stay lit as a person's do. */
@@ -893,7 +894,7 @@ export function committeesChart(data: CommitteesData, council: CouncillorsData, 
           if (!s) {
             const { row } = rows[params.dataIndex - stretches.length];
             const focus = stretches.flatMap((other, i) => (other.row === row ? [i] : []));
-            return { type: 'group', focus, blurScope: 'series', children: [] };
+            return { type: 'group', ...(hoverDim ? { focus, blurScope: 'series' } : {}), children: [] };
           }
           const color = api.visual('color');
           /* The bar whose card is open is raised out of its lane, ringed in ink
@@ -966,14 +967,16 @@ export function committeesChart(data: CommitteesData, council: CouncillorsData, 
               });
             }
           }
+          /* With the dimming turned off the bars have no `focus`, and so no
+             others to blur: the hover outlines the bar under it and leaves
+             the rest as they are. */
           return {
             type: 'group',
-            focus: barsOf.get(s.post.fullName),
-            blurScope: 'series',
+            ...(hoverDim ? { focus: barsOf.get(s.post.fullName), blurScope: 'series' } : {}),
             children: children.map((child) => ({
               ...child,
               ...(dimmed ? { style: { ...child.style, opacity: DIMMED_BY_CARD }, emphasis: { style: { ...child.emphasis?.style, opacity: 1 } } } : {}),
-              blur: { style: { opacity: dimmed ? DIMMED_BY_CARD : DIMMED } },
+              ...(hoverDim ? { blur: { style: { opacity: dimmed ? DIMMED_BY_CARD : DIMMED } } } : {}),
             })),
           };
         },
