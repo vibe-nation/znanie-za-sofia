@@ -4,7 +4,7 @@ import { personOfBar } from './bar-person';
 import { CompaniesData, CompanyPost, WINDOW_FROM, companyPortrait, companyTables } from './companies-data';
 import { CompanyParties, PartyTie } from './company-parties';
 import { electionHtml, partiesHtml } from './series';
-import { NEUTRAL_COLOR, companiesChart, companiesLayout, companyStretches, councilPast, electionOf, voteKey, voteStrip } from './companies';
+import { NEUTRAL_COLOR, companiesChart, companiesLayout, companyStretches, councilPast, electionOf, voteStrip } from './companies';
 import { CouncilMandate, CouncillorsData, GROUP_FOCUS_PREFIX } from './councillors';
 
 const mandate = (fullName: string, party: string, value: [string, string | null], more: Partial<CouncilMandate> = {}): CouncilMandate => ({
@@ -195,10 +195,6 @@ describe('who voted for', () => {
   it('splits the strip among the groups by their votes for, the largest first', () => {
     expect(voteStrip(electionOf(data([]), elected))).toEqual([{ party: 'БСП', color: '#dc2626', votes: 2 }]);
     expect(voteStrip(electionOf(data([]), post('А А А', ['2013-10-24', null], { elected: 'd612' })))).toEqual([]);
-  });
-
-  it('names in the key every group that voted for, once, and none that only voted against', () => {
-    expect(voteKey(data([]))).toEqual([{ name: 'БСП', color: '#dc2626' }]);
   });
 
   it('draws the strip at the foot of a bar with a roll call alone', () => {

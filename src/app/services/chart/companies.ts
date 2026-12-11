@@ -245,23 +245,6 @@ export function voteStrip(election: ElectionCard | undefined): { party: string; 
   return (sideFor?.parties ?? []).map(({ party, color, people }) => ({ party, color, votes: people.length }));
 }
 
-/** The strip's key: the groups that voted for in any of the votes, those with
-    the most votes first. A group that shares another's colour, being its older
-    or wider self („ПП–ДБ–Спаси София“), goes by the shorter name; a ballot of
-    no group's has no colour and no place. */
-export function voteKey(data: CompaniesData): { name: string; color: string }[] {
-  const groups = new Map<string, { name: string; color: string; votes: number }>();
-  for (const { ballots } of Object.values(data.votes)) {
-    for (const [, ballot, party] of ballots) {
-      const color = data.voteColors[party];
-      if (ballot !== 'За' || !color) continue;
-      const group = groups.get(color) ?? { name: party, color, votes: 0 };
-      groups.set(color, { color, votes: group.votes + 1, name: party.length < group.name.length ? party : group.name });
-    }
-  }
-  return [...groups.values()].sort((a, b) => b.votes - a.votes).map(({ name, color }) => ({ name, color }));
-}
-
 /* What the dates rest on, where that is not the council's decision. */
 function datesNote(post: CompanyPost): string {
   const notes: string[] = [];

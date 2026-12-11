@@ -1,13 +1,6 @@
 @if (options(); as opts) {
   <section class="committees" aria-label="Ръководства на общинските дружества">
     <div class="committees-head" [style.padding-inline.px]="narrow() ? SIDE_PX / 2 : SIDE_PX">
-      <!-- The strips at the bars' feet. -->
-      <p class="companies-key">
-        <span class="companies-key-title">Ивицата под името – кои групи са гласували „за“ (от 2024 г. насам):</span>
-        @for (group of key(); track group.name) {
-          <span class="companies-key-group"><span class="committees-swatch" [style.background]="group.color" aria-hidden="true"></span>{{ group.name }}</span>
-        }
-      </p>
       <button type="button" class="committees-all" [attr.aria-pressed]="allOpen()" (click)="toggleAll()">
         {{ allOpen() ? 'Скрий имената' : 'Покажи всички имена' }}
       </button>

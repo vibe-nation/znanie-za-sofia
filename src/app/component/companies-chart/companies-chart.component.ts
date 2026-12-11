@@ -6,7 +6,7 @@ import { catchError, of } from 'rxjs';
 import { DataService } from '../../services/data.service';
 import type { PersonPhoto } from '../../services/person-photo';
 import type { MayorRole } from '../../services/chart/committees';
-import { COMPANIES_SERIES_ID, companiesChart, companiesLayout, voteKey } from '../../services/chart/companies';
+import { COMPANIES_SERIES_ID, companiesChart, companiesLayout } from '../../services/chart/companies';
 import type { CompaniesData } from '../../services/chart/companies-data';
 import type { CompanyParties } from '../../services/chart/company-parties';
 import type { GanttContent } from '../../services/chart/content';
@@ -50,12 +50,6 @@ export class CompaniesChartComponent {
   readonly open = signal<ReadonlySet<string>>(new Set());
   /** The row whose name is under the mouse. */
   protected readonly hoveredRow = signal<string | null>(null);
-
-  /** Whose colours the strips at the bars' feet are. */
-  protected readonly key = computed(() => {
-    const data = this.data();
-    return data ? voteKey(data) : [];
-  });
 
   protected readonly layout = computed(() => {
     const data = this.data();
