@@ -1,5 +1,5 @@
-.companies-text {
-  max-width: 75rem;
+.companies-text,
+.companies-list {
   /* The chart's own inset (`SIDE_PX`), half of it where the chart is narrow. */
   padding-inline: 40px;
 
@@ -8,40 +8,74 @@
   }
 }
 
-/* A card each; the one whose people are open takes the row, for its table. */
-.companies-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(19rem, 100%), 1fr));
-  grid-auto-flow: dense;
-  gap: 0.75rem;
-  margin-bottom: 2.5rem;
+/* As wide as the chart over it. The rows ask how wide the list is, not the
+   window: the side panel takes its part of the page. */
+.companies-list {
+  container-type: inline-size;
 }
 
-.companies-card {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  padding: 1rem 1.1rem;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
+/* The headings of the chart, again. */
+.companies-group {
+  margin: 1.75rem 0 0.35rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
 
-  &:has(details[open]) {
-    grid-column: 1 / -1;
+/* A company: what it is at the left, who runs it at the right, one under the
+   other where there is no room for both. */
+.companies-row {
+  --logo: 8.5rem;
+
+  display: grid;
+  grid-template-columns: var(--logo) minmax(0, 1fr);
+  gap: 0.75rem 1.5rem;
+  padding-block: 0.9rem;
+  border-top: 1px solid var(--pg-rule);
+
+  @container (min-width: 68rem) {
+    grid-template-columns: var(--logo) minmax(0, 3fr) minmax(0, 4fr);
+    column-gap: 2rem;
+
+    /* The open table runs under both columns, not down the right one beside
+       nothing; the press that opened it stays where it was. */
+    &:has(details[open]) {
+      row-gap: 0.35rem;
+
+      .companies-who {
+        display: contents;
+      }
+
+      .companies-now {
+        grid-column: 3;
+        align-content: start;
+        margin: 0;
+      }
+
+      .companies-table {
+        grid-column: 2 / -1;
+      }
+
+      summary {
+        margin-left: calc((100cqi - var(--logo) - 4rem) * 3 / 7 + 2rem);
+      }
+    }
+  }
+
+  @container (max-width: 36rem) {
+    --logo: 4.5rem;
+
+    column-gap: 1rem;
   }
 }
 
-/* The logos are of every shape: one height of room for all, so the names of a
-   row of cards stand in line. */
+/* The logos are of every shape: one box for all, so the names stand in line. */
 .companies-logo {
   display: flex;
   align-items: center;
-  height: 3.5rem;
-  margin-bottom: 0.75rem;
+  height: 3rem;
 
   img {
-    max-width: min(12rem, 100%);
+    max-width: 100%;
     max-height: 100%;
     object-fit: contain;
     border-radius: 4px;
@@ -51,12 +85,11 @@
 .companies-mark {
   display: grid;
   place-items: center;
-  min-width: 3.5rem;
-  height: 3.5rem;
+  min-width: 3rem;
+  height: 3rem;
   padding: 0 0.5rem;
-  border-radius: 10px;
+  border-radius: 8px;
   background: var(--surface-3);
-  font-size: 1.1rem;
   font-weight: 700;
   color: var(--ink-3);
 }
@@ -65,22 +98,80 @@
   margin: 0;
   font-size: 1.05rem;
   font-weight: 700;
+  line-height: 1.35;
 }
 
 .companies-about {
-  max-width: 52rem;
-  margin: 0.2rem 0 0.4rem;
-  line-height: 1.5;
+  max-width: 44rem;
+  margin: 0.15rem 0 0;
+  line-height: 1.45;
   color: var(--pg-ink-2);
+}
+
+.companies-who {
+  grid-column: 2;
+  min-width: 0;
+
+  @container (min-width: 68rem) {
+    grid-column: 3;
+  }
+
+  /* A phone has no room to spare beside the names. */
+  @container (max-width: 36rem) {
+    grid-column: 1 / -1;
+  }
+}
+
+.companies-now {
+  display: grid;
+  grid-template-columns: 12rem minmax(0, 1fr);
+  gap: 0.15rem 1rem;
+  margin: 0 0 0.35rem;
+  line-height: 1.45;
+
+  dt {
+    white-space: nowrap;
+    color: var(--pg-ink-2);
+  }
+
+  dd {
+    margin: 0;
+  }
+
+  .companies-person {
+    white-space: nowrap;
+  }
+
+  /* Whoever runs the company. */
+  .is-first {
+    font-weight: 700;
+  }
+
+  .is-pending {
+    color: var(--pg-ink-2);
+    font-style: italic;
+  }
+
+  @container (max-width: 36rem) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+
+    dd {
+      margin-bottom: 0.3rem;
+    }
+  }
+}
+
+/* Plain inline, chips too: a line may break before a box, even after a
+   no-break space. Together on one line, with the last word before them. */
+.companies-refs {
+  white-space: nowrap;
 }
 
 /* A source's number: the chips of the timeline's cards. */
 .companies-ref {
-  display: inline-grid;
-  place-items: center;
-  min-width: 1.15rem;
-  height: 1.15rem;
-  padding: 0 0.25rem;
+  margin-right: 0.2rem;
+  padding: 0.1rem 0.35rem;
   border: 1px solid var(--pg-rule);
   border-radius: 0.3rem;
   font-size: 0.75rem;
@@ -93,20 +184,22 @@
   }
 }
 
-/* At the card's foot. */
 .companies-table {
-  margin-top: auto;
-
   > summary {
     width: fit-content;
     font-size: 0.9rem;
     font-weight: 600;
+    color: var(--pg-ink-2);
     cursor: pointer;
+
+    &:hover {
+      color: var(--pg-accent);
+    }
   }
 
   table {
     width: 100%;
-    margin-bottom: 1rem;
+    margin-top: 0.4rem;
     border-collapse: collapse;
     font-size: 0.9rem;
     line-height: 1.4;
@@ -123,6 +216,12 @@
     padding: 0.35rem 1rem 0.35rem 0;
     border-bottom: 1px solid var(--pg-rule);
     vertical-align: top;
+  }
+
+  /* The days. */
+  td:nth-child(3),
+  td:nth-child(4) {
+    white-space: nowrap;
   }
 }
 

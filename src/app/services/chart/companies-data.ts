@@ -110,9 +110,26 @@ export const ROLE_NAMES: Record<CompanyRole, string> = {
 /** Whoever runs the company: the thick lane of the chart. */
 export const RUNS: ReadonlySet<CompanyRole> = new Set(['executive', 'manager']);
 
+/* The bodies of a company as its line in the list under the chart names them,
+   from whoever runs it down. */
+const BODY_NAMES: readonly (readonly [CompanyRole, string])[] = [
+  ['executive', 'Изпълнителен директор'],
+  ['manager', 'Управител'],
+  ['management', 'Управителен съвет'],
+  ['supervisory', 'Надзорен съвет'],
+  ['member', 'Съвет на директорите'],
+  ['controller', 'Контрольор'],
+];
+
 const ms = (iso: string | null) => (iso === null ? Date.now() : Date.parse(iso));
 
-/** A row of the table under the chart. */
+/** The first and the last of a person's three names, or the two they go by. */
+export function calledBy(data: CompaniesData, fullName: string): string {
+  const parts = fullName.trim().split(/\s+/);
+  return data.shortNames?.[fullName] ?? (parts.length < 2 ? fullName : `${parts[0]} ${parts.at(-1)}`);
+}
+
+/** A company in the list under the chart. */
 export interface CompanyTable {
   company: string;
   name: string;
@@ -121,6 +138,8 @@ export interface CompanyTable {
   /** What stands in a missing logo's place. */
   mark: string;
   about?: { text: string; sources: { label: string; href: string }[] };
+  /** Who runs it today, a body each; one whose people are not known says why in `pending`. */
+  now: { body: string; names: string[]; pending?: string }[];
   rows: { name: string; role: string; from: string; to: string; decision: string; link?: string }[];
 }
 
@@ -141,6 +160,23 @@ function markOf(label: string): string {
   return [first, ...rest].map((word) => word.charAt(0)).join('');
 }
 
+/* Whoever the board chose to run the company sits on it too, so they stand in
+   both, as the board would be a member short without them. */
+function bodiesNow(data: CompaniesData, company: string): CompanyTable['now'] {
+  const now = Date.now();
+  const posts = data.posts.filter((post) => post.company === company && post.value[1] === null);
+  const gap = data.gaps?.find((g) => g.company === company && ms(g.value[0]) <= now && now < ms(g.value[1] ?? '9999-12-31'));
+  const boardOf = ({ byBoard }: CompanyPost): CompanyRole | undefined => (byBoard === true ? 'member' : byBoard);
+  return BODY_NAMES.flatMap(([role, body]) => {
+    const names = [...posts.filter((p) => p.role !== role && boardOf(p) === role), ...posts.filter((p) => p.role === role)].map((p) =>
+      calledBy(data, p.fullName)
+    );
+    if (names.length) return [{ body, names }];
+    /* „директорът още не е вписан“, beside the words „Изпълнителен директор“. */
+    return role === 'executive' && gap ? [{ body, names, pending: (gap.label ?? 'няма данни').replace(/^директорът /, '') }] : [];
+  });
+}
+
 /** Every company's people in words, the latest first: what the build writes into the page. */
 export function companyTables(data: CompaniesData): CompanyTable[] {
   const start = ms(WINDOW_FROM);
@@ -156,6 +192,7 @@ export function companyTables(data: CompaniesData): CompanyTable[] {
         ...(company.about
           ? { about: { text: company.about.text, sources: company.about.sources.map(({ name, link }) => ({ label: name, href: link[0] })) } }
           : {}),
+        now: bodiesNow(data, company.id),
         rows: data.posts
           .filter((post) => post.company === company.id && ms(post.value[1]) > start)
           .sort((a, b) => b.value[0].localeCompare(a.value[0]) || Number(RUNS.has(b.role)) - Number(RUNS.has(a.role)))

@@ -6,7 +6,7 @@ import { type CouncilBody, LABEL_FONT, MAYOR, type MayorRole, bodyOn, mayorStret
 import { INDEPENDENT_FOCUS, INDEPENDENT_STRIPE, fade, stripes } from './councillors';
 import type { CouncillorsData, ZoomWindow } from './councillors';
 import { SIDE_PX } from './councillors-layout';
-import { WINDOW_FROM, ROLE_NAMES, type CompaniesData, type CompanyPost, type CompanyRole, civilDate as date } from './companies-data';
+import { WINDOW_FROM, ROLE_NAMES, type CompaniesData, type CompanyPost, type CompanyRole, calledBy, civilDate as date } from './companies-data';
 import type { ElectionCard, GanttContent } from './content';
 import { electionHtml, timeRangeLabel } from './series';
 import { needsDarkText } from './utils';
@@ -66,10 +66,6 @@ const LANE_BLOCKS: readonly (readonly CompanyRole[])[] = [['member', 'supervisor
 
 const ms = (iso: string | null) => (iso === null ? Date.now() : Date.parse(iso));
 const dayBefore = (iso: string) => new Date(Date.parse(iso) - DAY_MS).toISOString().slice(0, 10);
-const shortName = (fullName: string) => {
-  const parts = fullName.trim().split(/\s+/);
-  return parts.length < 2 ? fullName : `${parts[0]} ${parts.at(-1)}`;
-};
 const surname = (fullName: string) => fullName.trim().split(/\s+/).at(-1)!;
 
 /**
@@ -400,7 +396,7 @@ export function companiesChart(data: CompaniesData, council: CouncillorsData, vi
     const named = (company.names.find((n) => ms(n.from) <= s.from && s.from < ms(n.to)) ?? company.names.at(-1))?.name ?? company.label;
     const body = past?.body;
     const color = body?.color ?? NEUTRAL_COLOR;
-    const name = data.shortNames?.[post.fullName] ?? shortName(post.fullName);
+    const name = calledBy(data, post.fullName);
     const as = data.councillors[post.fullName]?.as;
     const election = electionOf(data, post);
     const ends = post.term ? Math.max(ms(post.term), s.to) : s.to;

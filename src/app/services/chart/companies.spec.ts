@@ -226,6 +226,27 @@ describe('companyTables', () => {
     expect(pazar.about).toBeUndefined();
   });
 
+  it('names who runs each company today, the director on the board too, and says where nobody is known to', () => {
+    const d = data(
+      [
+        post('А Б Иванов', ['2024-07-11', null]),
+        post('В Г Петров', ['2024-07-11', null], { role: 'executive', byBoard: true }),
+        post('Д Е Стар', ['2011-11-01', '2024-07-11']),
+        post('Ж З Нов', ['2024-07-11', null], { company: 'pazar' }),
+      ],
+      { gaps: [{ company: 'pazar', value: ['2024-07-11', '2999-01-01'], label: 'директорът още не е вписан' }], shortNames: { 'А Б Иванов': 'А Бе' } }
+    );
+    const [metro, pazar] = companyTables(d);
+    expect(metro.now).toEqual([
+      { body: 'Изпълнителен директор', names: ['В Петров'] },
+      { body: 'Съвет на директорите', names: ['В Петров', 'А Бе'] },
+    ]);
+    expect(pazar.now).toEqual([
+      { body: 'Изпълнителен директор', names: [], pending: 'още не е вписан' },
+      { body: 'Съвет на директорите', names: ['Ж Нов'] },
+    ]);
+  });
+
   it('carries a company’s logo, or the letters that stand for it where there is none', () => {
     const d = data([]);
     d.companies[1].logo = 'assets/companies/metro.png';
