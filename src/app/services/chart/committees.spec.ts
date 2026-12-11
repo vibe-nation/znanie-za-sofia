@@ -83,8 +83,18 @@ const data = (posts: CommitteePost[]): CommitteesData => ({
 
 const postsSeries = (options: any) => {
   const series = options.series.find((s: any) => s.id === 'committee-posts');
-  /* The bars alone: after them comes a handle a row, for the hover. */
-  return { ...series, data: series.data.filter((d: any) => d.content), all: series.data };
+  /* The bars alone: after them come the rest of their terms, and a handle a row, for the hover. */
+  const isTerm = (d: any) => d.content?.type === 'mandate';
+  return { ...series, data: series.data.filter((d: any) => d.content && !isTerm(d)), terms: series.data.filter(isTerm), all: series.data };
+};
+
+/* A day within the term of the 2023 council, for what is drawn past it. */
+const atDay = (iso: string) => {
+  beforeEach(() => {
+    jasmine.clock().install();
+    jasmine.clock().mockDate(new Date(iso));
+  });
+  afterEach(() => jasmine.clock().uninstall());
 };
 
 describe('bodyOn', () => {
@@ -473,6 +483,7 @@ describe('committeesLayout', () => {
 });
 
 describe('what the hover dims', () => {
+  atDay('2026-06-01');
   const posts = [
     post('Димитър Бойков Вучев', 'chair', ['2024-02-08', null]),
     post('Росица Юри Николова', 'vice', ['2024-02-08', '2026-01-01']),
@@ -492,7 +503,8 @@ describe('what the hover dims', () => {
     const options = committeesChart(data(posts), council);
     const names = postsSeries(options).data.map((b: any) => b.name);
     expect(names).toEqual(['Димитър Вучев', 'Росица Николова', 'Росица Николова', 'Димитър Вучев']);
-    expect(drawn(options, 0).focus).toEqual([0, 3]);
+    /* And the rest of their two terms, after the bars. */
+    expect(drawn(options, 0).focus).toEqual([0, 3, 4, 5]);
     expect(drawn(options, 2).focus).toEqual([1, 2]);
     expect(drawn(options, 0).blurScope).toBe('series');
     expect(drawn(options, 0).children.every((c: any) => c.blur.style.opacity < 1)).toBe(true);
@@ -505,10 +517,10 @@ describe('what the hover dims', () => {
   it('has a handle for each row, which keeps the row’s bars lit', () => {
     const options = committeesChart(data(posts), council);
     const all = postsSeries(options).all;
-    expect(all.slice(4).map((d: any) => d.row)).toEqual([0, 1]);
-    expect(drawn(options, 4).focus).toEqual([0, 1, 2]);
-    expect(drawn(options, 5).focus).toEqual([3]);
-    expect(drawn(options, 5).children).toEqual([]);
+    expect(all.slice(6).map((d: any) => d.row)).toEqual([0, 1]);
+    expect(drawn(options, 6).focus).toEqual([0, 1, 2, 4]);
+    expect(drawn(options, 7).focus).toEqual([3, 5]);
+    expect(drawn(options, 7).children).toEqual([]);
   });
 });
 
@@ -551,6 +563,103 @@ describe('a pressed bar', () => {
     const ring = draw(ids[0], 0).lineWidth;
     expect(ring).toBeGreaterThan(draw(ids[0], 3).lineWidth);
     expect(draw(null, 0).lineWidth).toBe(draw(ids[0], 3).lineWidth);
+  });
+});
+
+describe('the rest of the term', () => {
+  atDay('2026-06-01');
+  const now = day('2026-06-01');
+  const end = day('2027-11-13');
+  const MANDATE = {
+    value: ['2023-11-13', '2027-11-20'] as [string, string],
+    comment: 'Краят е прогноза.',
+    sources: [{ name: 'Клетва', link: ['https://example.org/k'] }],
+  };
+  const roles = ROLES.map((role) => (role.name === 'Кмет на София' ? { ...role, mandate: [MANDATE] } : role));
+  const chair = post('Димитър Бойков Вучев', 'chair', ['2024-02-08', null]);
+  const member = post('Стефан Марчев Марков', 'member', ['2024-02-08', null]);
+  const withMayors = (posts: CommitteePost[]) => ({ ...data(posts), mayorParties: MAYORS });
+
+  it('carries a post that still runs on from today, to four years after the council’s first sitting', () => {
+    const { terms } = postsSeries(committeesChart(data([chair]), council));
+    expect(terms.map((t: any) => t.value)).toEqual([[0, now, end]]);
+    expect(terms[0].itemStyle.color).toBe('#2563eb');
+  });
+
+  it('is none of a post that is over', () => {
+    expect(postsSeries(committeesChart(data([{ ...chair, value: ['2024-02-08', '2025-01-30'] }]), council)).terms).toEqual([]);
+  });
+
+  it('is none once the four years are over', () => {
+    jasmine.clock().mockDate(new Date('2027-11-14'));
+    const options = committeesChart(data([chair]), council);
+    expect(postsSeries(options).terms).toEqual([]);
+    expect(options.xAxis.max.getTime()).toBe(Date.now());
+  });
+
+  it('is of the members too, once their committee is open', () => {
+    const count = (open: string[]) => postsSeries(committeesChart(data([chair, member]), council, { open: new Set(open) })).terms.length;
+    expect([count([]), count(['fin'])]).toEqual([1, 2]);
+  });
+
+  it('is of the last part alone of a post split by a move', () => {
+    const { terms } = postsSeries(committeesChart(data([post('Росица Юри Николова', 'vice', ['2024-02-08', null])]), council));
+    expect(terms.map((t: any) => t.itemStyle.color)).toEqual(['#F4B42B']);
+  });
+
+  it('runs a mayor’s to the day roles.json gives, with its note and sources', () => {
+    const [term] = postsSeries(committeesChart(withMayors([]), council, { roles })).terms;
+    expect(term.value).toEqual([0, now, day('2027-11-20')]);
+    expect(term.content).toEqual(jasmine.objectContaining({ group: 'Кмет на София', name: 'Мандат', comment: MANDATE.comment, sources: MANDATE.sources }));
+    expect(term.content.period).toEqual([day('2023-11-13'), day('2027-11-20')]);
+  });
+
+  it('is none of a mayor whose term roles.json does not give', () => {
+    expect(postsSeries(committeesChart(withMayors([]), council, { roles: ROLES })).terms).toEqual([]);
+  });
+
+  it('tells the council’s term, and that its end is expected', () => {
+    /* The source's words are of its first sitting, not of the term. */
+    const sources = [{ name: 'Съвет', link: ['https://example.org/s'], quote: 'Съветник 13.11.2023' }];
+    const sourced = { ...council, terms: council.terms.map((t) => ({ ...t, sources })) };
+    const [{ content }] = postsSeries(committeesChart(data([chair]), sourced)).terms;
+    expect(content.name).toBe('Мандат');
+    expect(content.groupRows).toEqual(['Комисия по финанси и бюджет', 'Председател']);
+    expect(content.period).toEqual([day('2023-11-13'), end]);
+    expect(content.comment).toContain('Краят е прогноза');
+    expect(content.sources).toEqual([{ name: 'Съвет', link: ['https://example.org/s'] }]);
+    /* Whose bars to light, and no chair's own bar. */
+    expect(personOfBar(content.id)).toBe('Димитър Бойков Вучев');
+    expect(content.id).not.toContain('|chair|');
+  });
+
+  it('is striped, where the bar ends', () => {
+    const options = committeesChart(data([chair]), council);
+    const x = (t: number) => ((t - day('2019-01-01')) / (end - day('2019-01-01'))) * 1000;
+    const draw = (dataIndex: number) =>
+      postsSeries(options).renderItem(
+        { dataIndex, coordSys: { x: 0, y: 0, width: 1000, height: 1000 } },
+        { coord: ([t]: number[]) => [x(t), 0], visual: () => '#2563eb' }
+      ).children;
+    const [bar] = draw(0);
+    const [term, ...rest] = draw(1);
+    expect(rest).toEqual([]);
+    expect(term.style.fill.image).toBeDefined();
+    expect(term.shape.x).toBeCloseTo(bar.shape.x + bar.shape.width);
+    expect(term.shape.x + term.shape.width).toBeCloseTo(1000);
+    expect([term.shape.y, term.shape.height]).toEqual([bar.shape.y, bar.shape.height]);
+  });
+
+  it('fits in the years of the chart, past a line at today', () => {
+    const options = committeesChart(withMayors([chair]), council, { roles });
+    expect(options.xAxis.max.getTime()).toBe(day('2027-11-20'));
+    const line = options.series.find((s: any) => s.id === 'committee-now').markLine.data[0];
+    expect(line.xAxis).toBe(now);
+  });
+
+  it('draws with the one kind of series its page brings ECharts', () => {
+    const options = committeesChart(withMayors([chair]), council, { roles });
+    expect(options.series.map((s: any) => s.type)).toEqual(options.series.map(() => 'custom'));
   });
 });
 

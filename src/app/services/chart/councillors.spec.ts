@@ -1,3 +1,4 @@
+import { personOfBar } from './bar-person';
 import {
   CouncillorsData,
   CouncilMandate,
@@ -43,6 +44,11 @@ const data = (councillors: CouncilMandate[]): CouncillorsData => ({
   ],
   councillors,
 });
+
+/* The bars, and the rest of the term past those that still run. */
+const isTerm = (d: any) => d.content.type === 'mandate';
+const barsOf = (chart: any) => chart.series[0].data.filter((d: any) => !isTerm(d));
+const termsOf = (chart: any) => chart.series[0].data.filter(isTerm);
 
 describe('seatRows', () => {
   it('seats the larger party first, by name within a party', () => {
@@ -117,10 +123,10 @@ describe('councillors chart', () => {
   });
 
   it('gives every bar the party colour, its party and council, and a unique id', () => {
-    const series = councillorsChart(d).series[0];
-    expect(series.data.map((x: any) => x.itemStyle.color)).toEqual(['#111111', '#111111', '#111111']);
-    expect(series.data[0].content.group).toBe('A · СОС 2019 – 2023');
-    expect(new Set(series.data.map((x: any) => x.content.id)).size).toBe(3);
+    const bars = barsOf(councillorsChart(d));
+    expect(bars.map((x: any) => x.itemStyle.color)).toEqual(['#111111', '#111111', '#111111']);
+    expect(bars[0].content.group).toBe('A · СОС 2019 – 2023');
+    expect(new Set(bars.map((x: any) => x.content.id)).size).toBe(3);
   });
 
   it('marks each council’s first sitting', () => {
@@ -148,7 +154,7 @@ describe('independents', () => {
 
   it('badges every independent bar and stripes only the dated part', () => {
     const chart = councillorsChart(d);
-    const bars = chart.series[0].data;
+    const bars = barsOf(chart);
     expect(bars.map((b: any) => b.value[9])).toEqual(['Н', 'Н', '']);
     expect(bars[0].content.status).toBe('независим от 08.02.2021 г.');
     const stripes = chart.series.find((s: any) => s.id === MOVES_SERIES_ID);
@@ -157,10 +163,71 @@ describe('independents', () => {
   });
 
   it('keeps only the independents in colour under their focus', () => {
-    const colors = councillorsChart(d, [], INDEPENDENT_FOCUS).series[0].data.map((b: any) => b.itemStyle.color);
+    const colors = barsOf(councillorsChart(d, [], INDEPENDENT_FOCUS)).map((b: any) => b.itemStyle.color);
     expect(colors[0]).toBe('#111111');
     expect(colors[1]).toBe('#111111');
     expect(colors[2]).not.toBe('#222222');
+  });
+});
+
+describe('the rest of the term', () => {
+  beforeEach(() => {
+    jasmine.clock().install();
+    jasmine.clock().mockDate(new Date('2026-06-01'));
+  });
+  afterEach(() => jasmine.clock().uninstall());
+
+  const [now, end] = [Date.parse('2026-06-01'), Date.parse('2027-11-13')];
+  const d: CouncillorsData = {
+    ...data([
+      mandate('A1 Middle Last', 'a', 't1', ['2019-11-12', '2023-11-13']),
+      mandate('A1 Middle Last', 'a', 't2', ['2023-11-13', null]),
+      mandate('A2 Middle Last', 'a', 't2', ['2023-11-13', '2025-01-01']),
+      mandate('A3 Middle Last', 'a', 't2', ['2025-01-01', null], 'A2 Middle Last'),
+      { ...mandate('B1 Middle Last', 'b', 't2', ['2023-11-13', null]), group: { id: 'g', from: '2025-04-24' } },
+    ]),
+    groups: [{ id: 'g', name: 'Спаси София', color: '#10b981' }],
+  };
+
+  it('carries each mandate that still runs on from today, to four years after the first sitting', () => {
+    expect(termsOf(councillorsChart(d)).map((t: any) => t.value.slice(0, 3))).toEqual([
+      [0, now, end],
+      [1, now, end],
+      [2, now, end],
+    ]);
+  });
+
+  it('is in the colour the bar ends in, and fades with it', () => {
+    const colors = (focus: string | null) => termsOf(councillorsChart(d, [], focus)).map((t: any) => t.itemStyle.color);
+    expect(colors(null)).toEqual(['#111111', '#111111', '#10b981']);
+    expect(colors('a').slice(0, 2)).toEqual(['#111111', '#111111']);
+    expect(colors('a')[2]).not.toBe('#10b981');
+  });
+
+  it('tells the council’s term, that its end is expected, and whose bars to light', () => {
+    const { content } = termsOf(councillorsChart(d))[1];
+    expect(content.name).toBe('Мандат');
+    expect(content.group).toBe('СОС 2023 – 2027');
+    expect(content.period).toEqual([Date.parse('2023-11-13'), end]);
+    expect(content.comment).toContain('Краят е прогноза');
+    expect(personOfBar(content.id)).toBe('A3 Middle Last');
+    expect(barsOf(councillorsChart(d)).map((b: any) => b.content.id)).not.toContain(content.id);
+  });
+
+  it('fits in the years of the chart, past a line at today', () => {
+    const chart = councillorsChart(d);
+    expect(chart.xAxis.max.getTime()).toBe(end);
+    const line = chart.series.find((s: any) => s.id === 'council-now');
+    expect(line.markLine.data[0].xAxis).toBe(now);
+    /* The one kind of series the page brings ECharts. */
+    expect(line.type).toBe('custom');
+  });
+
+  it('is none once the four years are over', () => {
+    jasmine.clock().mockDate(new Date('2027-11-14'));
+    const chart = councillorsChart(d);
+    expect(termsOf(chart)).toEqual([]);
+    expect(chart.xAxis.max.getTime()).toBe(Date.now());
   });
 });
 
@@ -201,14 +268,14 @@ describe('council groups', () => {
 
   it('badges only the move to the independents, and colours the move to a group', () => {
     const chart = councillorsChart(d);
-    expect(chart.series[0].data.map((b: any) => b.value[9])).toEqual(['', 'Н', '']);
-    expect(chart.series[0].data[0].content.status).toBe('Спаси София от 24.04.2025 г.');
+    expect(barsOf(chart).map((b: any) => b.value[9])).toEqual(['', 'Н', '']);
+    expect(barsOf(chart)[0].content.status).toBe('Спаси София от 24.04.2025 г.');
     const moves = chart.series.find((s: any) => s.id === MOVES_SERIES_ID).data;
     expect(moves.map((m: any[]) => m[3])).toEqual([1, 0]);
   });
 
   it('keeps only the group in colour under its focus', () => {
-    const colors = councillorsChart(d, [], GROUP_FOCUS_PREFIX + 'g').series[0].data.map((b: any) => b.itemStyle.color);
+    const colors = barsOf(councillorsChart(d, [], GROUP_FOCUS_PREFIX + 'g')).map((b: any) => b.itemStyle.color);
     expect(colors.slice(0, 2)).toEqual(['#222222', '#222222']);
     expect(colors[2]).not.toBe('#222222');
   });
@@ -240,7 +307,7 @@ describe('the name search', () => {
   });
 
   it('lights only the picked people, whatever party is in focus', () => {
-    const colors = councillorsChart(d, [], 'a', FULL_WINDOW, ['Петър Иванов Петров']).series[0].data.map((b: any) => b.itemStyle.color);
+    const colors = barsOf(councillorsChart(d, [], 'a', FULL_WINDOW, ['Петър Иванов Петров'])).map((b: any) => b.itemStyle.color);
     expect(colors.filter((c: string) => c === '#111111' || c === '#222222').length).toBe(2);
   });
 
@@ -270,13 +337,13 @@ describe('years in the council', () => {
   });
 
   it('fades the bars of everyone outside the range, both ends included', () => {
-    const colors = councillorsChart(d, [], null, FULL_WINDOW, [], { min: 4, max: 8 }).series[0].data.map((b: any) => b.itemStyle.color);
+    const colors = barsOf(councillorsChart(d, [], null, FULL_WINDOW, [], { min: 4, max: 8 })).map((b: any) => b.itemStyle.color);
     const lit = colors.filter((c: string) => c === '#111111' || c === '#222222').length;
     expect(lit).toBe(3);
   });
 
   it('narrows a pick too: a picked person outside the range fades', () => {
-    const colors = councillorsChart(d, [], null, FULL_WINDOW, ['Кратък Почти Година'], { min: 4, max: 8 }).series[0].data.map((b: any) => b.itemStyle.color);
+    const colors = barsOf(councillorsChart(d, [], null, FULL_WINDOW, ['Кратък Почти Година'], { min: 4, max: 8 })).map((b: any) => b.itemStyle.color);
     expect(colors.some((c: string) => c === '#111111' || c === '#222222')).toBeFalse();
   });
 });
@@ -309,7 +376,7 @@ describe('the card’s figures', () => {
   });
 
   it('puts them on every bar of the chart', () => {
-    const bars = councillorsChart(d).series[0].data;
+    const bars = barsOf(councillorsChart(d));
     expect(bars.every((b: any) => b.content.facts?.length === 2)).toBeTrue();
   });
 });

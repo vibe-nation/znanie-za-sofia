@@ -5,11 +5,11 @@ import { partyLogo } from '../party-logos';
 import { councillorPhoto, indexPeople, type PersonPhoto } from '../person-photo';
 import { humanDate } from '../utils';
 import { personOfBar } from './bar-person';
-import { GROUP_FOCUS_PREFIX, INDEPENDENT_FOCUS, INDEPENDENT_STRIPE, fade, stripes } from './councillors';
-import type { CouncilMandate, CouncillorsData, ZoomWindow } from './councillors';
+import { GROUP_FOCUS_PREFIX, INDEPENDENT_FOCUS, INDEPENDENT_STRIPE, fade, runningCouncilTerm, stripes } from './councillors';
+import type { CouncilMandate, CouncillorsData, Term, ZoomWindow } from './councillors';
 import { SIDE_PX } from './councillors-layout';
 import type { ElectionCard, GanttContent } from './content';
-import { timeRangeLabel } from './series';
+import { buildCurrentDateRule, mandateHatch, runningTerm, timeRangeLabel } from './series';
 import { needsDarkText } from './utils';
 
 /* public/data/committees.json: who chaired the standing committees of the
@@ -91,6 +91,8 @@ export interface CommitteesData {
 export interface MayorRole {
   name: string;
   items: { name: string; fullName?: string; value: [string, string | null]; comment?: string; description?: string; sources?: Source[] }[];
+  /** The office's terms, where their ends are set: the one that runs now is carried on to its end. */
+  mandate?: Term[];
 }
 
 /** Whom a councillor sits for on a day: the list they were elected on, the
@@ -130,6 +132,7 @@ export const MAYOR_ROW = -1;
 export const POSTS_SERIES_ID = 'committee-posts';
 const GAPS_SERIES_ID = 'committee-gaps';
 const RULES_SERIES_ID = 'committee-rules';
+const NOW_SERIES_ID = 'committee-now';
 const FIRST_MEMBER_LANE = 3;
 
 /* The independents are no party's; the same grey as in the roles' row of the
@@ -371,6 +374,22 @@ export function mayorStretches(data: Pick<CommitteesData, 'mayorParties'>, counc
   });
 }
 
+/** The rest of the term a post is of, from today to the day that is to end. */
+interface RestOfTerm extends PostStretch {
+  term: Term;
+}
+
+/* The posts that still run carried on past today, to the end of the mayor's or
+   the council's term, as the mayor's bar is on the timeline (series.ts). */
+function restsOfTerm(stretches: readonly PostStretch[], council: CouncillorsData, roles: CommitteesView['roles']): RestOfTerm[] {
+  const mayor: Term | undefined = runningTerm(roles?.find((r) => r.name === MAYOR)?.mandate, Date.now());
+  const sitting = runningCouncilTerm(council);
+  return stretches.flatMap((s) => {
+    const term = s.row === MAYOR_ROW ? mayor : sitting;
+    return s.ongoing && term ? [{ ...s, from: s.to, to: ms(term.value[1]), ongoing: false, term }] : [];
+  });
+}
+
 /* One vote elected a hundred people, so its sides are counted once. */
 const cards = new WeakMap<CommitteeElection, ElectionCard>();
 
@@ -573,7 +592,8 @@ export function committeesChart(data: CommitteesData, council: CouncillorsData, 
   /* The mayors of those years, over the committees. */
   const mayors = mayorStretches(data, council, roles).filter((s) => s.to > firstSitting);
   const members = open?.size ? memberStretches(data, council).filter((s) => open.has(s.post.committee)) : [];
-  const stretches = [...mayors, ...posts, ...members];
+  const held = [...mayors, ...posts, ...members];
+  const stretches: (PostStretch | RestOfTerm)[] = [...held, ...restsOfTerm(held, council, roles)];
   const { rows } = committeesLayout(data, council, view);
   const rowAt = new Map(rows.map((r) => [r.row, r]));
   const index = new Map(rows.map((r, i) => [r.row, i]));
@@ -585,9 +605,33 @@ export function committeesChart(data: CommitteesData, council: CouncillorsData, 
 
   const bars = stretches.map((s) => {
     const { post, body, mandate, from, to } = s;
+    const value = [index.get(s.row)!, from, to];
+    const itemStyle = { color: lit(s) ? body.color : fade(body.color) };
     const logo = partyLogo(body.id);
     const names = data.committees[s.row]?.names ?? [];
     const committee = (names.find((n) => ms(n.from) <= from && from < ms(n.to)) ?? names.at(-1))?.name ?? '';
+    const office = {
+      group: s.row === MAYOR_ROW ? MAYOR : `${ROLE_NAMES[post.role]} на ${committee}`,
+      ...(s.row === MAYOR_ROW ? {} : { groupRows: [committee, ROLE_NAMES[post.role]] as [string, string] }),
+    };
+    if ('term' in s) {
+      const period: [number, number] = [ms(s.term.value[0]), to];
+      const content: GanttContent = {
+        /* Of the person's, so that a press lights their bars. */
+        id: `committee|${post.committee}|term|${post.fullName}|${post.value[0]}`,
+        chart: 'gantt',
+        name: 'Мандат',
+        ...office,
+        comment: s.row === MAYOR_ROW ? s.term.comment : `${s.term.comment} Дотогава съставът на комисиите може да се промени.`,
+        sources: s.term.sources,
+        period,
+        from: period[0],
+        to: period[1],
+        type: 'mandate',
+        info: '',
+      };
+      return { content, name: '', value, itemStyle };
+    }
     /* Both parts of a post split by a move show the post's whole time: the
        move changed whose it was, not when it was taken up. */
     const period: [number, number] = [ms(post.value[0]), ms(post.value[1])];
@@ -596,8 +640,7 @@ export function committeesChart(data: CommitteesData, council: CouncillorsData, 
       chart: 'gantt',
       name: mandate.name,
       title: post.fullName,
-      group: s.row === MAYOR_ROW ? MAYOR : `${ROLE_NAMES[post.role]} на ${committee}`,
-      ...(s.row === MAYOR_ROW ? {} : { groupRows: [committee, ROLE_NAMES[post.role]] as [string, string] }),
+      ...office,
       description: whose(s, council),
       byline: whose(s, council),
       ...(body.id === INDEPENDENT_FOCUS ? { bylineBelow: true as const } : {}),
@@ -611,11 +654,11 @@ export function committeesChart(data: CommitteesData, council: CouncillorsData, 
       photo: councillorPhoto(photos, mandate),
       election: electionOf(data, post),
     };
-    return { content, name: mandate.name, value: [index.get(s.row)!, from, to], itemStyle: { color: lit(s) ? body.color : fade(body.color) } };
+    return { content, name: mandate.name, value, itemStyle };
   });
 
   const min = new Date(firstSitting - DAY_MS);
-  const max = new Date(Math.max(Date.now(), ...terms.map((t) => ms(t.value[1]))));
+  const max = new Date(Math.max(Date.now(), ...terms.map((t) => ms(t.value[1])), ...stretches.map((s) => s.to)));
   const span = max.getTime() - min.getTime();
   const lastTwo = ms(terms.at(-2)?.value[0] ?? null) - DAY_MS;
   const zoom = window ?? { start: narrow && terms.length > 2 ? ((lastTwo - min.getTime()) / span) * 100 : 0, end: 100 };
@@ -751,6 +794,7 @@ export function committeesChart(data: CommitteesData, council: CouncillorsData, 
           const whole = grown(clip(params, api, s.row, s.lane, s.from, s.to));
           if (!whole) return null;
           const radius = s.lane === 0 ? 3 : 2;
+          const rest = 'term' in s;
           const sure = s.confirmed[0] < s.confirmed[1] ? grown(clip(params, api, s.row, s.lane, s.confirmed[0], s.confirmed[1])) : null;
           const pale = fade(color);
           const allSure = sure && sure.x === whole.x && sure.width === whole.width;
@@ -758,11 +802,20 @@ export function committeesChart(data: CommitteesData, council: CouncillorsData, 
             ? { stroke: '#0f172a', lineWidth: 2, shadowBlur: 7, shadowColor: 'rgba(15,23,42,0.45)', shadowOffsetY: 1 }
             : { stroke: related ? 'rgba(0,0,0,0.4)' : 'rgba(0,0,0,0.22)', lineWidth: 1 };
           const children: any[] = [];
+          /* Striped and unoutlined: a term not yet served. */
+          if (rest) {
+            children.push({
+              type: 'rect',
+              shape: { ...whole, r: [0, radius, radius, 0] },
+              style: { fill: mandateHatch(color) },
+              emphasis: { style: { fill: mandateHatch(color, true) } },
+            });
+          }
           /* The part nobody bears out: pale, in a dashed outline. */
-          if (!allSure) {
+          if (!rest && !allSure) {
             children.push({ type: 'rect', shape: { ...whole, r: radius }, style: { fill: pale, stroke: color, lineWidth: 1, lineDash: [4, 3] } });
           }
-          if (sure) {
+          if (!rest && sure) {
             /* Square where the post still runs. */
             const r = s.ongoing ? [radius, 0, 0, radius] : radius;
             const shape = { ...sure, r };
@@ -775,7 +828,7 @@ export function committeesChart(data: CommitteesData, council: CouncillorsData, 
             if (s.body.id === INDEPENDENT_FOCUS)
               children.push({ type: 'rect', silent: true, z2: 2, shape, style: { fill: stripes(INDEPENDENT_STRIPE) }, emphasisDisabled: true });
           }
-          if (s.lane === 0 || s.lane >= FIRST_MEMBER_LANE) {
+          if (!rest && (s.lane === 0 || s.lane >= FIRST_MEMBER_LANE)) {
             /* The name stands on the part borne out where it fits there, else
                on the pale one, in the ink each of them takes. */
             const room = (box: any) => box.width - 2 * LABEL_PAD_PX;
@@ -847,6 +900,7 @@ export function committeesChart(data: CommitteesData, council: CouncillorsData, 
           return { type: 'line', shape: { x1: x, y1: top + height, x2: x + width, y2: top + height }, style: { stroke: '#e5e7eb', lineWidth: 1 } };
         },
       },
+      buildCurrentDateRule(NOW_SERIES_ID),
     ],
   };
 }

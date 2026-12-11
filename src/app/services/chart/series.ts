@@ -46,7 +46,7 @@ const textWidthCache = new Map<string, number>();
 
 /* The office's term in force today, when the law fixes its end: of the terms in
    a group's `mandate`, only the one still running reaches past now. */
-function runningTerm(mandate: any[] | undefined, now: number): any | undefined {
+export function runningTerm(mandate: any[] | undefined, now: number): any | undefined {
   return mandate?.find((m: any) => m.value[1] !== null && +new Date(m.value[0]) <= now && now < +new Date(m.value[1]));
 }
 
@@ -57,7 +57,7 @@ function runningTerm(mandate: any[] | undefined, now: number): any | undefined {
    the cursor, and a browser zoom changes the ratio, so a tile drawn for the old
    one would come back blurred. */
 const hatchCache = new Map<string, any>();
-function mandateHatch(color: string, hover = false): any {
+export function mandateHatch(color: string, hover = false): any {
   const dpr = Math.max(1, Math.round(window.devicePixelRatio || 1));
   const key = `${color}|${hover}|${dpr}`;
   const cached = hatchCache.get(key);
@@ -755,6 +755,12 @@ export function buildCurrentDateLine(axisIndex = 0) {
   };
 
   return result;
+}
+
+/** The same line on a series of the kind the bars are, for a page that brings
+    ECharts no other. */
+export function buildCurrentDateRule(id: string): any {
+  return { ...buildCurrentDateLine(), id, type: 'custom', renderItem: () => null };
 }
 
 /* A byline that begins with a party's name has the party's logo in its place,

@@ -1,6 +1,7 @@
 import * as echarts from 'echarts/core';
+import { humanDate } from '../utils';
 import { SIDE_PX } from './councillors-layout';
-import { buildGanttChart } from './series';
+import { buildCurrentDateRule, buildGanttChart, runningTerm } from './series';
 import { buildGanttCategories } from './utils';
 import type { GanttItem } from './content';
 import { type PersonPhoto, councillorPhoto, indexPeople } from '../person-photo';
@@ -26,6 +27,13 @@ export interface CouncilTerm {
   election: string;
   /** The first sitting's day, when the councillors took the oath, and the
       next council's; the end is `null` while the council sits. */
+  value: [string, string | null];
+  comment?: string;
+  sources?: Source[];
+}
+
+/** A term of office, the last of them with the day it is expected to end on. */
+export interface Term {
   value: [string, string | null];
   comment?: string;
   sources?: Source[];
@@ -95,9 +103,29 @@ export const GROUP_FOCUS_PREFIX = 'group:';
 /** The stripes over the part of a bar after a move: to the independents or
     to another group in the council. */
 export const MOVES_SERIES_ID = 'council-moves';
+const NOW_SERIES_ID = 'council-now';
 export const INDEPENDENT_STRIPE = 'rgba(255,255,255,0.55)';
 
 const ms = (iso: string | null) => (iso === null ? Date.now() : new Date(iso).getTime());
+
+/* A council sits four years; councillors.json gives its end only once the next
+   one has sat. */
+const TERM_YEARS = 4;
+
+/** The term of the council that sits today, with the day it is expected to end
+    on; none once that day is past. */
+export function runningCouncilTerm({ terms }: Pick<CouncillorsData, 'terms'>): Term | undefined {
+  const last = terms.at(-1);
+  if (!last) return undefined;
+  const [start, end] = last.value;
+  const term: Term = {
+    value: [start, end ?? `${+start.slice(0, 4) + TERM_YEARS}${start.slice(4)}`],
+    comment: `Мандатът на общинския съвет е четиригодишен. Краят е прогноза: четири години от първото заседание на ${humanDate(start)} На практика мандатът изтича, когато новоизбраните съветници положат клетва след следващите местни избори.`,
+    /* Without their quotes, which are of who sat from when. */
+    sources: last.sources?.map(({ quote: _, ...source }) => source),
+  };
+  return runningTerm([term], Date.now());
+}
 
 /**
  * One row a seat: each council fills its seats party by party, the largest
@@ -453,12 +481,20 @@ export function councillorsChart(
   const parties = new Map(data.parties.map((p) => [p.id, p]));
   const terms = new Map(data.terms.map((t) => [t.id, t]));
   const rowCount = Math.max(0, ...rows) + 1;
+  const term = runningCouncilTerm(data);
 
   /* buildGanttChart lays out groups of bars; a group a seat keeps each seat
      in its own row. The group's name only keys the row — the bars carry the
      party and the council as their group (see below). */
-  const groups = Array.from({ length: rowCount }, (_, row) => ({ name: `място ${row + 1}`, items: [] as any[], badgeStatuses: [] as string[] }));
+  const groups = Array.from({ length: rowCount }, (_, row) => ({
+    name: `място ${row + 1}`,
+    items: [] as any[],
+    badgeStatuses: [] as string[],
+    /* Carries the bar of whoever holds the seat on past today, to the end of the term. */
+    mandate: term ? [term] : [],
+  }));
   const byId = new Map<string, CouncilMandate>();
+  const holders = new Map<string, CouncilMandate>();
   const councilGroups = data.groups ?? [];
   /* People picked in the name search light their own bars and fade the
      rest, as a party pressed in the legend does; the page keeps the two
@@ -518,14 +554,34 @@ export function councillorsChart(
       sources: m.sources,
     });
     byId.set(`${groups[rows[i]].name}|${m.name}|${m.value[0]}`, m);
+    /* Who holds the seat today, by the id buildGanttChart gives the rest of their term. */
+    if (term && m.value[1] === null) holders.set(`${groups[rows[i]].name}|мандат|${term.value[0]}`, m);
   });
 
   const series = buildGanttChart(groups, 0, 10, COUNCILLORS_SERIES_ID, people);
   const careerYears = yearsInCouncil(data);
   const photos = indexPeople(people);
+  /* The rest of the term past a bar that still runs: in the colour the bar
+     ends in (the group's, after a move to one), and by its councillor's name,
+     so that a press lights their bars. */
+  const restOfTerm = (item: GanttItem) => {
+    const { content } = item;
+    const m = holders.get(content.id);
+    if (!m) return;
+    const group = inFocus(m) && !m.independent ? councilGroups.find((g) => g.id === m.group?.id) : undefined;
+    if (group) item.itemStyle = { color: group.color };
+    content.id = `council|${m.fullName}|мандат`;
+    content.name = 'Мандат';
+    const council = terms.get(m.term);
+    content.group = council ? `СОС ${council.name}` : '';
+  };
   /* The row keys out, the party and the council in: the tooltip and the card
      print `group` over the name. */
   series.data.forEach((item: GanttItem) => {
+    if (item.content.type === 'mandate') {
+      restOfTerm(item);
+      return;
+    }
     const m = byId.get(item.content.id);
     if (!m) return;
     const party = parties.get(m.party) ?? UNKNOWN_PARTY;
@@ -542,14 +598,14 @@ export function councillorsChart(
     item.content.facts = councillorFacts(data, m.fullName, careerYears.get(m.fullName) ?? 0);
   });
 
-  /* The axis runs from the first council's first sitting to today, or to the
-     end of the last council if that is later: no room on either side, so the
-     bars take the page's whole width. A day before the sitting, not on it:
-     ECharts leaves out a mark line that falls on the axis' very edge, and
-     with it the first council's name. */
+  /* The axis runs from the first council's first sitting to the end of the
+     last one, expected or past, or to today if that is later: no room on
+     either side, so the bars take the page's whole width. A day before the
+     sitting, not on it: ECharts leaves out a mark line that falls on the
+     axis' very edge, and with it the first council's name. */
   const firstSitting = data.terms.map((t) => t.value[0]).sort()[0];
   const min = firstSitting ? new Date(new Date(firstSitting).getTime() - 24 * 3600 * 1000) : undefined;
-  const max = new Date(Math.max(Date.now(), ...data.terms.map((t) => ms(t.value[1]))));
+  const max = new Date(Math.max(Date.now(), ...[...data.terms, ...(term ? [term] : [])].map((t) => ms(t.value[1]))));
   /* The chart opens on the last twenty years, the five latest councils;
      the slider and the wheel reach back to 1995. */
   const zoom = window ?? defaultWindow(min, max);
@@ -683,6 +739,7 @@ export function councillorsChart(
           return text ? { type: 'group', children: [rect, text] } : rect;
         },
       },
+      buildCurrentDateRule(NOW_SERIES_ID),
     ],
   };
 }
