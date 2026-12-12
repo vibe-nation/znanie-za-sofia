@@ -6,9 +6,9 @@ usage: python3 -I committees.py <data dir> <committees.json> <committee-work.jso
 committee ids are the keys of the counts. <committee-work.json> is rewritten: `asOf`, `from`, `protocols`,
 `reports` and `committees` are counted here, everything else in it (`money`, kept by hand) stays as it is.
 
-Under the heading of an agenda point the protocol gives the committees' opinions before anyone speaks:
-„Постоянната комисия по финанси и бюджет, като водеща, и Постоянната комисия по … подкрепят доклада“.
-  lead      the points whose report the committee led: the one named just before the first „като водеща“;
+lead.py finds, in the paragraph of the opinions under each agenda point, the committee that led the report
+(the one named just before the first „като водеща“) and those named without leading; read its docstring.
+  lead      the points whose report the committee led;
   opinions  the points on which it is named in that paragraph without leading.
 A report that came before the council at two sittings is counted at each. Questions to the mayor and
 procedural points have no such paragraph and are not counted. The reports a committee put off before the
@@ -18,69 +18,10 @@ The report printed at the end is the check: read it before the file is used.
 """
 import collections, json, pathlib, re, sys
 
+sys.path.insert(0, str(pathlib.Path(__file__).parent))
+from lead import NAMES, leading  # noqa: E402
+
 data, committees_path, out = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]), pathlib.Path(sys.argv[3])
-
-# What tells a committee by its name, through the renamings and the OCR: a word or two that no other has.
-NAMES = {
-    'economy': r'икономика|стопанска\s+политика',
-    'finance': r'финанси',
-    'corruption': r'противодействие\s+на\s+коруп',
-    'territory': r'устройство\s+на?\s+терит',
-    'transport': r'транспорт',
-    'environment': r'околната\s+среда',
-    'health': r'здравеопазване',
-    'self-government': r'местно\s+самоуправление',
-    'education': r'образовани',
-    'infrastructure': r'инженерна\s+инфраструктура',
-    'order': r'обществен\s+ред',
-    'children': r'децата',
-    'civil': r'гражданското\s+общество',
-    'international': r'международно\s+сътрудничество',
-    'ethics': r'етика',
-}
-ITEM = re.compile(r"^\s*Точка\s+(\d+)\s*\)?\s*[({]([^)]*)\)\s*$")
-# Where the opinions end: the first speaker, or the vote.
-SPEAKER = re.compile(r"(?:Господин|Госпожа|Г-н|Г-жа)\s[^:]{3,90}:|Общинският\s+съвет\s+гласува|Резултат\s+от\s+гласуването")
-COMMITTEE = re.compile(r"(?:остоя\w{1,4}т[ае]|остоянно\s+действаща(?:та)?)\s+комиси[яи]|(?<=\sи\s)[Кк]омисия(?:та)?\s+(?=по\s|за\s)", re.I)
-# Of a committee alone: a report may be about the municipality „като водещ партньор“.
-LEADS = re.compile(r"като\s+водеща\b")
-PARAGRAPH = 6000
-
-
-def committee(text, last=False):
-    """The committee a name starts with: of several words that tell one, the first in the text, or the last."""
-    found = [(m.start(), key) for key, pattern in NAMES.items() for m in re.finditer(pattern, text, re.I)]
-    return (max(found) if last else min(found))[1] if found else None
-
-
-def mentions(paragraph):
-    """Every committee named in the paragraph, with its place: a name runs to the next one, or 110 characters."""
-    starts = [m.end() for m in COMMITTEE.finditer(paragraph)]
-    for i, start in enumerate(starts):
-        end = min(start + 110, starts[i + 1] if i + 1 < len(starts) else len(paragraph))
-        yield start, committee(paragraph[start:end]), paragraph[start:end]
-
-
-def points(text):
-    """The agenda points of a protocol, each once: its number and the paragraph of the opinions."""
-    lines, seen, current = text.split('\n'), set(), None
-    for line in lines + ['Точка 0 (край)']:
-        m = ITEM.match(line)
-        if not m:
-            if current is not None:
-                current[1].append(line)
-            continue
-        if current is not None:
-            number, body = current
-            block = re.sub(r'\s+', ' ', ' '.join(body))
-            cut = SPEAKER.search(block)
-            paragraph = block[:cut.start() if cut else PARAGRAPH][:PARAGRAPH]
-            # A point the council came back to has the heading twice: the first with opinions counts.
-            if number not in seen and (COMMITTEE.search(paragraph) or LEADS.search(paragraph)):
-                seen.add(number)
-                yield number, paragraph
-        current = (int(m.group(1)), [])
-
 
 known = [c['id'] for c in json.loads(committees_path.read_text(encoding='utf-8'))['committees']]
 if set(known) != set(NAMES):
@@ -95,27 +36,20 @@ for path in sorted((data / 'protocols-text').glob('protokol-*.txt')):
 lead, opinions = collections.Counter(), collections.Counter()
 unnamed, no_lead, unknown, total, examples = [], [], collections.Counter(), 0, []
 for session, path in texts.items():
-    for number, paragraph in points(path.read_text(encoding='utf-8', errors='replace')):
-        named = list(mentions(paragraph))
-        for _, key, name in named:
-            if not key:
-                unknown[re.sub(r'\W+$', '', name[:60])] += 1
-        word = LEADS.search(paragraph)
-        leader = None
-        if word:
-            before = [key for place, key, _ in named if place < word.start() and key]
-            # The OCR may have lost the words „Постоянната комисия“ and kept the name: it stands right before.
-            leader = before[-1] if before else committee(paragraph[max(0, word.start() - 110):word.start()], last=True)
-            if not leader:
-                unnamed.append(f'{session} т. {number}: {paragraph[max(0, word.start() - 120):word.start() + 20]}')
-        elif any(key for _, key, _ in named):
+    for point in leading(path.read_text(encoding='utf-8', errors='replace')):
+        number, leader, named = point['number'], point['leader'], point['named']
+        if point['unnamed']:
+            unnamed.append(f"{session} т. {number}: {point['context']}")
+        elif not leader and any(named):
             no_lead.append(f'{session} т. {number}')
         if leader:
             total += 1
             lead[leader] += 1
-            examples.append((session, number, leader, paragraph[max(0, word.start() - 150):word.start() + 12]))  # type: ignore[union-attr]
-        for key in {key for _, key, _ in named if key and key != leader}:
+            examples.append((session, number, leader, point['context']))
+        for key in {key for key in named if key and key != leader}:
             opinions[key] += 1
+        for name in point['unknown']:
+            unknown[name] += 1
 
 months = sorted(session[:7] for session in texts)
 previous = json.loads(out.read_text(encoding='utf-8')) if out.exists() else {}
