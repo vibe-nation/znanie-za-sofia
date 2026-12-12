@@ -1,0 +1,335 @@
+"""Write public/data/council-votes.json: the one file the site's page of the council's votes reads.
+
+usage: python3 -I site.py <data dir> <committees.json> <councillors.json> <out> [--checked <date> <votes> <protocols>]
+
+<data dir> is the folder analyze.py writes to: decisions.csv (the votes that count), ballots.csv, seats.csv,
+declared.csv, with votes-mandate.json, sessions.json and protocols-text/ beside them. <committees.json> gives the
+committees' ids and labels, <councillors.json> the three names and the party colours; supervisory-board-vote.json,
+beside it, the colours of the groups that are no one party's. --checked records that a sample was checked by hand
+against the PDF files (the day, how many votes, how many protocols); without it the record of the file already at
+<out> is kept, the one field that outlives a run.
+
+The file is compact, as it holds some 140 000 ballots: one line, no indentation, and nothing empty or null.
+  groups    every group a seat was held under, by its seats at the last session, largest first;
+  members   everyone who held a seat, by name: index of `seats` and `declared`;
+  sessions  the sessions with a vote: their seats as [member, group] or [member, group, 1] when the group of that
+            seat rests on no dated source (groups.json): such a seat's ballots count nowhere;
+  points    the agenda points with a vote: the subject (or the heading where no subject was read) and the
+            committee that led the report, with the protocol's words, only where lead.py recognised it;
+  votes     a character for each seat of the session, in the order of `seats`: f за, a против, s въздържал се,
+            - no ballot, d no ballot and one declared after the roll call, c a recorded ballot the councillor
+            declared afterwards (as wrong, or again); `declared` holds what was declared. `counted` is the roll
+            call as recorded, `announced` what the chair read out; `reasons` say why a vote is not verified,
+            and a vote without them is verified;
+  audit     how many votes, how many verified, by reason, the declared ballots and the votes of scanned protocols;
+  check     stats.summarize over the verified votes, with only the recorded ballots of sure seats: the numbers the
+            page's own TypeScript has to give.
+"""
+import argparse
+import collections
+import csv
+import json
+import pathlib
+import re
+import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).parent))  # -I keeps the script's folder out of the path
+from lead import leading  # noqa: E402
+from stats import summarize  # noqa: E402
+
+DESCRIPTION = ('Roll-call votes of the Sofia Municipal Council (Столичен общински съвет), mandate 2023–2027, read from '
+               "the council's protocols: the seats of each session, a character per seat for each vote (f for, "
+               'a against, s abstained, - no ballot, d declared after the vote without a ballot, c a recorded ballot '
+               'declared afterwards), the agenda points with the committee that led each report, and what is '
+               'verified; only verified votes and sure seats count in `check`. Written by site.py of the sos-votes skill.')
+LETTER = {'За': 'f', 'Против': 'a', 'Въздържал се': 's'}
+STATS = {'f': 'for', 'a': 'against', 's': 'abstain'}
+REASONS = ('count-mismatch', 'count-unread', 'outcome-unread', 'no-quorum')
+ROSTER_TERM = '2023'
+
+# The table of src/app/services/translit.ts (the Streamlined System), copied: the page builds the same addresses
+# with personSlug, and a member whose slug differs between the two would have no page.
+TO_LATIN = {
+    'а': 'a', 'б': 'b', 'в': 'v', 'г': 'g', 'д': 'd', 'е': 'e', 'ж': 'zh', 'з': 'z', 'и': 'i', 'й': 'y', 'к': 'k',
+    'л': 'l', 'м': 'm', 'н': 'n', 'о': 'o', 'п': 'p', 'р': 'r', 'с': 's', 'т': 't', 'у': 'u', 'ф': 'f', 'х': 'h',
+    'ц': 'ts', 'ч': 'ch', 'ш': 'sh', 'щ': 'sht', 'ъ': 'a', 'ь': 'y', 'ю': 'yu', 'я': 'ya',
+}
+
+
+def slug(name):
+    """personSlug of slugs.ts: the name in Latin, lower case, every run of anything else a hyphen.
+
+    Lower case from the start: the TypeScript keeps the case until its last step, which comes to the same."""
+    text, out, i = name.lower(), [], 0
+    while i < len(text):
+        ch = text[i]
+        # The law's one general exception: word-final -ия is -ia, not -iya.
+        if ch == 'и' and text[i + 1:i + 2] == 'я' and text[i + 2:i + 3] not in TO_LATIN:
+            out.append('ia')
+            i += 2
+            continue
+        out.append(TO_LATIN.get(ch, ch))
+        i += 1
+    return re.sub(r'[^a-z0-9]+', '-', ''.join(out)).strip('-')
+
+
+def sure_ballots(ballots, seats, group_names):
+    """The (group, for/against/abstain) of the ballots stats.summarize counts: recorded, of a sure seat, not declared.
+
+    A `c` ballot is left out with the `d` ones: the councillor said afterwards it was not their vote, and the
+    page counts neither the roll call's nor the declared one."""
+    return [(group_names[seat[1]], STATS[x]) for x, seat in zip(ballots, seats) if x in STATS and len(seat) == 2]
+
+
+def compact(entry):
+    """The entry without its empty and null fields (0 and false stay: they say something)."""
+    return {k: v for k, v in entry.items() if v is not None and v != '' and v != [] and v != {}}
+
+
+def rows(path):
+    with open(path, encoding='utf-8', newline='') as f:
+        return list(csv.DictReader(f))
+
+
+def load(path):
+    return json.loads(pathlib.Path(path).read_text(encoding='utf-8'))
+
+
+def protocol_texts(data):
+    """{session id: path} of the protocols read, the OCR text where there is one (as committees.py chooses)."""
+    texts = {}
+    for path in sorted((data / 'protocols-text').glob('protokol-*.txt')):
+        session, kind = path.name[len('protokol-'):-len('.txt')].rsplit('.', 1)
+        if kind == 'ocr' or session not in texts:
+            texts[session] = path
+    return texts
+
+
+def body(councillor, date):
+    """What a seat-holder sat as on the day by councillors.json: ('group', id), ('independent',), ('party', id),
+    or None for someone not in the roster (a substitute)."""
+    if councillor is None:
+        return None
+    changes = [(c['from'], key) for key, c in (('group', councillor.get('group')),
+                                                 ('independent', councillor.get('independent')))
+               if c and c['from'] <= date]
+    if not changes:
+        return ('party', councillor['party'])
+    key = max(changes)[1]
+    return ('group', councillor['group']['id']) if key == 'group' else ('independent',)
+
+
+def group_colours(seats, dates, roster, councillors, others):
+    """{group: colour}. A group whose seats are all one party's (or one council group's of councillors.json) takes
+    its colour; the rest take supervisory-board-vote.json's. A substitute, outside the roster and in no group,
+    takes the colour councillors.json gives those without a group. A group with no colour stops the script."""
+    parties = {p['id']: p['color'] for p in councillors['parties']}
+    council_groups = {g['id']: g['color'] for g in councillors.get('groups', [])}
+    bodies = collections.defaultdict(set)
+    for session, held in seats.items():
+        for name, group, _ in held:
+            bodies[group].add(body(roster.get(name), dates[session]))
+    colours, missing = {}, []
+    for group, found in bodies.items():
+        only = next(iter(found)) if len(found) == 1 else False
+        if only is None:
+            colour = parties.get('nogroup')
+        elif only and only[0] == 'party':
+            colour = parties.get(only[1])
+        elif only and only[0] == 'group':
+            colour = council_groups.get(only[1])
+        else:
+            colour = others.get(group)
+        if colour:
+            colours[group] = colour
+        else:
+            missing.append(group)
+    if missing:
+        sys.exit(f'no colour for the group(s) {", ".join(sorted(missing))}: add it to supervisory-board-vote.json '
+                 "`colors` or councillors.json, or say why it is one party's")
+    return colours
+
+
+def largest_fields(doc, n=10):
+    """The n largest fields by bytes: a list of objects counts by field across its items (`votes.ballots`)."""
+    size = lambda value: len(json.dumps(value, ensure_ascii=False, separators=(',', ':')).encode('utf-8'))
+    sizes = collections.Counter()
+    for key, value in doc.items():
+        if isinstance(value, list) and value and all(isinstance(x, dict) for x in value):
+            for item in value:
+                for field, x in item.items():
+                    sizes[f'{key}.{field}'] += size(x) + len(field.encode('utf-8')) + 4
+        else:
+            sizes[key] += size(value)
+    return sizes.most_common(n)
+
+
+def main():
+    parser = argparse.ArgumentParser(description='Write the votes page file of the site.')
+    parser.add_argument('data', type=pathlib.Path)
+    parser.add_argument('committees', type=pathlib.Path)
+    parser.add_argument('councillors', type=pathlib.Path)
+    parser.add_argument('out', type=pathlib.Path)
+    parser.add_argument('--checked', nargs=3, metavar=('DATE', 'VOTES', 'PROTOCOLS'))
+    args = parser.parse_args()
+    data = args.data
+
+    decisions = rows(data / 'decisions.csv')
+    mandate = {f"{v['session_id']}-{v['seq']}": v for v in load(data / 'votes-mandate.json')}
+    session_info = {s['id']: s for s in load(data / 'sessions.json')}
+    councillors = load(args.councillors)
+    roster = {c['name']: c for c in councillors['councillors'] if c['term'] == ROSTER_TERM}
+    others = load(args.councillors.with_name('supervisory-board-vote.json'))['colors']
+    committees = [{'id': c['id'], 'label': c['label']} for c in load(args.committees)['committees']]
+    committee_ids = {c['id'] for c in committees}
+
+    # The sessions of the file: those with a vote in decisions.csv, in the order of their ids (the date first).
+    session_ids = sorted({d['session_id'] for d in decisions})
+    session_index = {s: i for i, s in enumerate(session_ids)}
+    dates = {s: session_info[s]['date'] for s in session_ids}
+    seats = collections.defaultdict(list)
+    for s in rows(data / 'seats.csv'):
+        if s['session_id'] in session_index:
+            seats[s['session_id']].append((s['name'], s['group'], s['unsure'] == '1'))
+
+    names = sorted({name for held in seats.values() for name, _, _ in held})
+    member = {name: i for i, name in enumerate(names)}
+    members = [compact({'name': n, 'fullName': roster.get(n, {}).get('fullName'), 'slug': slug(n)}) for n in names]
+    twins = [s for s, k in collections.Counter(m['slug'] for m in members).items() if k > 1]
+    if twins:
+        sys.exit(f'two members share a slug: {twins}')
+
+    colours = group_colours(seats, dates, roster, councillors, others)
+    last = collections.Counter(g for _, g, _ in seats[session_ids[-1]])
+    total = collections.Counter(g for held in seats.values() for _, g, _ in held)
+    substitute = {g for g in colours if all(n not in roster for held in seats.values() for n, h, _ in held if h == g)}
+    group_names = sorted(colours, key=lambda g: (g in substitute, -last[g], -total[g], g))
+    group_index = {g: i for i, g in enumerate(group_names)}
+
+    # Each session's seats in the order of the members, which is the order of the characters of its ballots.
+    session_seats = {}
+    for sid in session_ids:
+        seats[sid].sort(key=lambda s: member[s[0]])
+        session_seats[sid] = [[member[n], group_index[g]] + ([1] if unsure else []) for n, g, unsure in seats[sid]]
+
+    texts = protocol_texts(data)
+    leaders = {}
+    for sid in session_ids:
+        if sid in texts:
+            leaders[sid] = {p['number']: p for p in leading(texts[sid].read_text(encoding='utf-8', errors='replace'))
+                            if p['leader']}
+    unknown = {p['leader'] for found in leaders.values() for p in found.values()} - committee_ids
+    if unknown:
+        sys.exit(f'lead.py names committees that committees.json does not have: {sorted(unknown)}')
+
+    # One point for each agenda item with a vote; item 0 holds the votes on the agenda and the procedure.
+    point_of, point_text = {}, {}
+    for d in decisions:
+        key = (d['session_id'], int(d['item']))
+        v = mandate[d['vote_id']]
+        subject = ' '.join(v['subject'].split()) if v['subject'] else None
+        text = (subject, None if subject else v['heading'])
+        if point_text.setdefault(key, text) != text:
+            sys.exit(f'the votes of point {key} have different subjects: {point_text[key]} / {text}')
+    points = []
+    for i, (sid, no) in enumerate(sorted(point_text, key=lambda k: (session_index[k[0]], k[1]))):
+        point_of[(sid, no)] = i
+        subject, heading = point_text[(sid, no)]
+        lead = leaders.get(sid, {}).get(no) if no else None
+        points.append(compact({'session': session_index[sid], 'no': no, 'subject': subject, 'heading': heading,
+                               'committee': lead and lead['leader'], 'committeeQuote': lead and lead['quote']}))
+
+    recorded = collections.defaultdict(dict)
+    for b in rows(data / 'ballots.csv'):
+        recorded[b['vote_id']][b['name']] = LETTER[b['vote']]
+    declared = collections.defaultdict(list)
+    for d in rows(data / 'declared.csv'):
+        declared[d['vote_id']].append(d)
+
+    votes, reasons, check_votes = [], collections.Counter({r: 0 for r in REASONS}), collections.defaultdict(list)
+    written_declared = scanned = verified = 0
+    scanned_sessions = set()
+    for d in decisions:
+        vid, sid = d['vote_id'], d['session_id']
+        v = mandate[vid]
+        why = [r for r in d['reasons'].split(';') if r]
+        if (d['verified'] == '1') == bool(why):
+            sys.exit(f'{vid}: verified is {d["verified"]} and the reasons are {why}')
+        if not why and d['result'] not in ('passed', 'failed'):
+            sys.exit(f'{vid}: verified, and its result is {d["result"]}')
+        on_record, said = recorded[vid], {x['name'] for x in declared[vid]}
+        strays = (set(on_record) | said) - {n for n, _, _ in seats[sid]}
+        if strays:
+            sys.exit(f'{vid}: ballots of people without a seat at the session: {sorted(strays)}')
+        ballots = ''.join(('c' if n in said else on_record[n]) if n in on_record else ('d' if n in said else '-')
+                          for n, _, _ in seats[sid])
+        entries = [compact({'member': member[x['name']], 'vote': LETTER[x['vote']],
+                            'was': LETTER[x['was']] if x['was'] else None, 'quote': x['quote']})
+                   for x in declared[vid]]
+        announced = [v['announced'][k] for k in ('for', 'against', 'abstain')]
+        votes.append(compact({
+            'id': vid, 'point': point_of[(sid, int(d['item']))], 'kind': d['kind'], 'motion': v['motion'],
+            'outcome': v['outcome'], 'result': d['result'],
+            'announced': announced if any(x is not None for x in announced) else None,
+            'counted': [v['named_totals'][k] for k in ('for', 'against', 'abstain')], 'reasons': why,
+            'page': int(d['page']),
+            'printedPage': v['printed_page'] if v['printed_page'] not in (None, int(d['page'])) else None,
+            'quote': v['quote'], 'ballots': ballots, 'declared': entries, 'notes': v['notes']}))
+        reasons.update(why)
+        written_declared += len(entries)
+        scanned += bool(v['scanned'])
+        if v['scanned']:
+            scanned_sessions.add(sid)
+        if not why:
+            verified += 1
+            counted = {'totals': {'for': int(d['for']), 'against': int(d['against']), 'abstain': int(d['abstain'])},
+                       'passed': d['result'] == 'passed',
+                       'ballots': sure_ballots(ballots, session_seats[sid], group_names)}
+            check_votes['all'].append(counted)
+            check_votes[dates[sid][:4]].append(counted)
+
+    sessions = []
+    for sid in session_ids:
+        info = session_info[sid]
+        if not info.get('protocol'):
+            sys.exit(f'{sid} has votes and no protocol link in sessions.json')
+        sessions.append({'id': sid, 'no': info['no'], 'date': info['date'], 'protocol': info['protocol'],
+                         'scanned': sid in scanned_sessions, 'seats': session_seats[sid]})
+
+    if args.checked:
+        day, n_votes, n_protocols = args.checked
+        checked = {'date': day, 'votes': int(n_votes), 'protocols': int(n_protocols)}
+    elif args.out.exists():
+        checked = load(args.out).get('audit', {}).get('checkedByHand')
+    else:
+        checked = None
+
+    first, final = session_info[session_ids[0]], session_info[session_ids[-1]]
+    doc = {
+        'description': DESCRIPTION,
+        'from': {'no': first['no'], 'date': first['date']},
+        'asOf': {'no': final['no'], 'date': final['date']},
+        'protocols': len(texts),
+        'groups': [{'name': g, 'color': colours[g]} for g in group_names],
+        'committees': committees,
+        'members': members,
+        'sessions': sessions,
+        'points': points,
+        'votes': votes,
+        'audit': {'votes': len(votes), 'verified': verified, 'reasons': dict(reasons), 'declared': written_declared,
+                  'scanned': scanned, 'checkedByHand': checked},
+        'check': {key: summarize(check_votes[key]) for key in ['all'] + sorted(k for k in check_votes if k != 'all')},
+    }
+    raw = json.dumps(doc, ensure_ascii=False, separators=(',', ':')) + '\n'
+    args.out.write_text(raw, encoding='utf-8')
+
+    print('audit:', json.dumps(doc['audit'], ensure_ascii=False))
+    print(f"{len(sessions)} sessions, {len(points)} points, {len(members)} members, {len(group_names)} groups; "
+          f"votes with a committee: {sum('committee' in points[v['point']] for v in votes)}")
+    print(f'{args.out}: {len(raw.encode("utf-8")):,} bytes')
+    for field, n in largest_fields(doc):
+        print(f'  {field:24} {n:>10,}')
+
+
+if __name__ == '__main__':
+    main()
