@@ -332,7 +332,7 @@ export function companiesChart(data: CompaniesData, council: CouncillorsData, vi
           name,
           title: s.post.fullName,
           group: MAYOR,
-          description: s.body.name,
+          description: s.partyText ?? s.body.name,
           comment: s.post.comment,
           sources: s.sources,
           period: [s.from, s.to],

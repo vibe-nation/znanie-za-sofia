@@ -22,6 +22,10 @@ import {
   peopleCount,
   seatRows,
   yearsInCouncil,
+  type CouncilMayors,
+  MAYOR_GROUP,
+  councillorsChartHeight,
+  mayorTenures,
 } from './councillors';
 
 const mandate = (fullName: string, party: string, term: string, value: [string, string | null], replaces?: string): CouncilMandate => ({
@@ -443,5 +447,70 @@ describe('the card’s figures', () => {
   it('puts them on every bar of the chart', () => {
     const bars = barsOf(councillorsChart(d));
     expect(bars.every((b: any) => b.content.facts?.length === 2)).toBeTrue();
+  });
+});
+
+describe('the mayors’ row', () => {
+  const d = data([mandate('Анна Б В', 'a', 't1', ['2019-11-12', '2023-11-13']), mandate('Борис Г Д', 'b', 't2', ['2023-11-13', null])]);
+  const mayors: CouncilMayors = {
+    items: [
+      { name: 'Стар Кмет', fullName: 'Стар Х Кмет', value: ['2015-11-12', '2019-11-12'] },
+      { name: 'Първи Кмет', fullName: 'Първи Х Кмет', value: ['2018-01-01', '2020-01-01'] },
+      { name: 'Първи Кмет', fullName: 'Първи Х Кмет', value: ['2020-01-01', '2023-11-13'] },
+      { name: 'Нов Кмет', fullName: 'Нов Х Кмет', value: ['2023-11-13', null] },
+    ],
+    mandate: [{ value: ['2023-11-13', '2099-11-13'], comment: 'Прогноза.' }],
+    parties: { 'Първи Х Кмет': 'a', 'Нов Х Кмет': 'b' },
+  };
+
+  it('keeps the mayors of the councils’ years, a party only from when it sat', () => {
+    expect(mayorTenures(d, mayors).map((t) => [t.item.value[0], t.party?.id])).toEqual([
+      ['2018-01-01', undefined],
+      ['2020-01-01', 'a'],
+      ['2023-11-13', 'b'],
+    ]);
+  });
+
+  it('takes a tenure’s own party first', () => {
+    const own: CouncilMayors = { ...mayors, items: [{ ...mayors.items[3], party: 'a' }] };
+    expect(mayorTenures(d, own).map((t) => t.party?.id)).toEqual(['a']);
+  });
+
+  it('names whose candidate a mayor was only where the tenure says so', () => {
+    const description = (item: Partial<CouncilMayors['items'][number]>) => {
+      const own: CouncilMayors = { ...mayors, items: [{ ...mayors.items[3], ...item }] };
+      return barsOf(councillorsChart(d, [], null, FULL_WINDOW, [], null, true, own))[0].content.description;
+    };
+    expect(description({ party: 'a' })).toBe('Кандидат на A');
+    expect(description({ party: 'a', partyMember: true })).toBe('A');
+    expect(description({})).toBe('B');
+  });
+
+  it('puts them in a row over the seats, an empty one between, which it adds to the height', () => {
+    const chart = councillorsChart(d, [], null, FULL_WINDOW, [], null, true, mayors);
+    const rowOf = (name: string) => barsOf(chart).find((b: any) => b.name === name).value[0];
+    expect(rowOf('Първи Кмет')).toBe(0);
+    expect(rowOf('Нов Кмет')).toBe(0);
+    expect(rowOf('Анна')).toBe(2);
+    expect(councillorsChartHeight(d, mayors) - councillorsChartHeight(d)).toBe(44);
+    expect(councillorRowTop(d, ['Анна Б В'], mayors)! - councillorRowTop(d, ['Анна Б В'])!).toBe(44);
+  });
+
+  it('carries the mayor on to the end of the term, by the committees’ ids', () => {
+    const chart = councillorsChart(d, [], null, FULL_WINDOW, [], null, true, mayors);
+    const rest = termsOf(chart).find((t: any) => t.content.group === MAYOR_GROUP);
+    expect(rest.value[0]).toBe(0);
+    expect(rest.value[2]).toBe(Date.parse('2099-11-13'));
+    expect(rest.content.id).toBe('committee||term|Нов Х Кмет|2023-11-13');
+    const bar = barsOf(chart).find((b: any) => b.name === 'Нов Кмет');
+    expect(personOfBar(bar.content.id)).toBe('Нов Х Кмет');
+    expect(bar.content.description).toBe('B');
+  });
+
+  it('lights a mayor by their party’s chip', () => {
+    const chart = councillorsChart(d, [], 'b', FULL_WINDOW, [], null, true, mayors);
+    const color = (name: string) => barsOf(chart).filter((b: any) => b.name === name)[0].itemStyle.color;
+    expect(color('Нов Кмет')).toBe('#222222');
+    expect(color('Първи Кмет')).toBe(fade('#9ca3af'));
   });
 });

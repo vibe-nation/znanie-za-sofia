@@ -14,25 +14,26 @@
 }
 
 .committees {
-  padding: 2rem 0 1.5rem;
+  padding: 4rem 0 1.5rem;
 }
 
+/* The subsections', under the section's own (`.pg-section`). */
 .committees-title {
   margin: 0;
-  font-size: clamp(1.35rem, 3vw, 1.75rem);
+  font-size: clamp(1.2rem, 2.4vw, 1.4rem);
   font-weight: 800;
   line-height: 1.15;
   letter-spacing: -0.015em;
 }
 
-/* Under the heading: what a chair does and what a vice-chair, in the measure
-   of a line of reading. */
-.committees-posts-note {
-  max-width: 46rem;
-  margin: 0.5rem 0 0;
-  font-size: 0.9375rem;
-  line-height: 1.5;
-  color: var(--ink-2);
+/* The first of them, nearer to the section's heading while the text between
+   the two is folded. */
+app-fold-text + .committees-title {
+  margin-top: 1.25rem;
+}
+
+app-fold-text.is-open + .committees-title {
+  margin-top: 2.25rem;
 }
 
 /* What each committee does: a card each, dressed as the timeline's
@@ -42,7 +43,7 @@
   grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
   gap: 0.75rem;
   list-style: none;
-  margin: 0.9rem 0 1.75rem;
+  margin: 0.9rem 0 3rem;
   padding: 0;
 
   /* A row drawn sideways, the next card showing at the edge of the screen:
@@ -393,17 +394,30 @@
 /* Opens the members of every committee. The one filled shape of the head, so
    it reads as a control and not as one more group. */
 .committees-all {
-  height: 1.75rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  height: 2.125rem;
   margin: 0.125rem 0 0.5rem;
-  padding: 0 0.75rem;
+  padding: 0 0.95rem;
   border: 0;
   border-radius: 999px;
   background: var(--surface-3);
   font: inherit;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--ink-2);
   cursor: pointer;
+
+  svg {
+    width: 1.1rem;
+    height: 1.1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
 
   &:hover {
     background: var(--border);
@@ -421,6 +435,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0 0.875rem;
+  margin-top: 1.25rem;
 }
 
 /* On the button's line, which has a margin of its own. */
@@ -504,7 +519,7 @@ button.committees-name {
 /* Last: how long each group held the chair of each committee. The
    names stand in the column the chart keeps for them, the bars under its own. */
 .committees-tenures {
-  margin-top: 2.5rem;
+  margin-top: 3rem;
 }
 
 .committees-tenures-rows {
@@ -584,7 +599,16 @@ button.committees-name {
    own width: the open card takes part of the page. */
 .committees-work {
   container-type: inline-size;
-  margin-top: 2rem;
+  margin-top: 3rem;
+}
+
+/* Under a subsection's heading: what it shows, in a line. */
+.committees-lead {
+  max-width: 46rem;
+  margin: 0.35rem 0 0;
+  font-size: 1rem;
+  line-height: 1.45;
+  color: var(--ink-2);
 }
 
 .committees-work-table {
@@ -646,6 +670,10 @@ button.committees-name {
 
 .committees-work-name {
   @include committee-name;
+
+  /* As wide as the longest name and no wider: the table's spare width goes
+     to the figures. */
+  width: 1%;
 }
 
 td.is-number {
@@ -690,6 +718,10 @@ td.is-number {
 
 .committees-work-money-note {
   display: block;
+
+  &.is-short {
+    white-space: nowrap;
+  }
   margin-top: 0.1rem;
   font-size: 0.9375rem;
   line-height: 1.35;

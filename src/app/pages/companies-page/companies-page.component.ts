@@ -9,7 +9,8 @@ import { catchError, forkJoin, map, of } from 'rxjs';
 import { CompaniesChartComponent } from '../../component/companies-chart/companies-chart.component';
 import { DetailCardBodyComponent } from '../../component/detail-card-body/detail-card-body.component';
 import { NavigationComponent } from '../../component/navigation/navigation.component';
-import type { PersonEntry } from '../../models';
+import { FoldTextComponent } from '../../component/fold-text/fold-text.component';
+import type { PersonEntry, SourcedText } from '../../models';
 import { companyPortrait, type CompanyPerson, type CompanyTable } from '../../services/chart/companies-data';
 import type { GanttContent } from '../../services/chart/content';
 import { DataService } from '../../services/data.service';
@@ -35,7 +36,7 @@ const DESCRIPTION =
  */
 @Component({
   selector: 'app-companies-page',
-  imports: [NavigationComponent, CompaniesChartComponent, DetailCardBodyComponent],
+  imports: [NavigationComponent, CompaniesChartComponent, DetailCardBodyComponent, FoldTextComponent],
   providers: [provideEchartsCore({ echarts })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:keydown.escape)': 'close()' },
@@ -44,7 +45,7 @@ const DESCRIPTION =
     <app-navigation />
     <main class="pg pg--full">
       <div class="companies-text">
-        <h1 class="pg-title">{{ title }}</h1>
+        <app-fold-text [title]="title" name="companies-about" [texts]="aboutTexts()" />
       </div>
       @defer (on idle) {
         <app-companies-chart [people]="people()" [selected]="content()?.id ?? null" (picked)="open($event)" />
@@ -209,6 +210,11 @@ export class CompaniesPageComponent {
 
   /** From the route's resolver. */
   readonly tables = input<CompanyTable[]>([]);
+
+  /** Whose the companies are: from a resolver too. */
+  readonly about = input<SourcedText | null>(null);
+
+  protected readonly aboutTexts = computed(() => [this.about() ?? []].flat());
 
   private readonly dataService = inject(DataService);
 

@@ -1,12 +1,11 @@
 @if (options(); as opts) {
-  <section class="committees" aria-labelledby="committees-title">
+  <section class="committees" aria-label="Комисии">
     <div class="committees-head" [style.padding-inline.px]="narrow() ? SIDE_PX / 2 : SIDE_PX">
-      <h2 class="committees-title" id="committees-title">Комисии мандат 2023–2027</h2>
+      <!-- What the committees are for, and what a chair does and what a
+           vice-chair, before the cards name them. -->
+      <app-fold-text title="Комисии" name="committees-about" [level]="2" [texts]="notes()" />
 
-      <!-- What a chair does and what a vice-chair, before the cards name them. -->
-      @if (postsNote(); as note) {
-        <p class="committees-posts-note">{{ note.text }}<span class="committees-refs">&#8288;@for (ref of note.refs; track ref.no) {<a class="committees-ref" [href]="ref.href" target="_blank" rel="noopener" [appTip]="ref.tip ?? ref.label" [attr.aria-label]="'Източник ' + ref.no + ': ' + ref.label">{{ ref.no }}</a>}</span></p>
-      }
+      <h3 class="committees-title">Комисии мандат 2023–2027</h3>
 
       <!-- What each committee does, a card each, with its sources as numbered
            chips. The word joiner keeps the first chip on the line of the
@@ -21,7 +20,7 @@
               [attr.aria-pressed]="pickedCard() === card.id"
               [attr.aria-label]="card.label + ' – членовете в графиката'"
               (click)="pickCard(card.id)"></button>
-            <h3 class="committees-card-name">{{ card.label }}</h3>
+            <h4 class="committees-card-name">{{ card.label }}</h4>
             <p class="committees-about">{{ card.text }}<span class="committees-refs">&#8288;@for (ref of card.refs; track ref.no) {<a class="committees-ref" [href]="ref.href" target="_blank" rel="noopener" [appTip]="ref.tip ?? ref.label" [attr.aria-label]="'Източник ' + ref.no + ': ' + ref.label">{{ ref.no }}</a>}</span></p>
             <!-- Who chairs it today and for whom; of an independent, that they
                  are one, and the list they were elected on. -->
@@ -53,7 +52,7 @@
         }
       </ul>
 
-      <h2 class="committees-title">Комисии 2011–2027</h2>
+      <h3 class="committees-title">Комисии 2011–2027</h3>
 
       <!-- The groups that held a post, each with its chairs and vice-chairs,
            a box each, the two joined: the chairs on the group's colour, the
@@ -84,6 +83,10 @@
       </ul>
       <div class="committees-controls">
         <button type="button" class="committees-all" [attr.aria-pressed]="allOpen()" (click)="toggleAll()">
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <circle cx="6" cy="5" r="2.5" />
+            <path d="M1.5 13.5c0-2.5 2-4 4.5-4s4.5 1.5 4.5 4M10.5 2.8a2.5 2.5 0 0 1 0 4.4M12 9.8c1.6.5 2.5 1.8 2.5 3.7" />
+          </svg>
           {{ allOpen() ? 'Скрий членовете' : 'Покажи всички членове' }}
         </button>
         <app-hover-dim-switch />
@@ -148,7 +151,8 @@
          under its heading's words (`data-label`). -->
     @if (work(); as table) {
       <div class="committees-work" [style.padding-inline.px]="narrow() ? SIDE_PX / 2 : SIDE_PX">
-        <h2 class="committees-title">Колко работа минава през всяка комисия</h2>
+        <h3 class="committees-title">Тежестта на комисиите</h3>
+        <p class="committees-lead">Колко доклада на съвета води всяка комисия, по колко дава становище и колко пари има в ресора ѝ.</p>
         <table class="committees-work-table">
           <thead>
             <tr>
@@ -158,13 +162,13 @@
                 <span class="committees-work-hint" tabindex="0" [appTip]="WORK_TIPS.lead">Доклади</span>
               </th>
               <th scope="col">
-                <span class="committees-work-hint" tabindex="0" [appTip]="WORK_TIPS.leadShare">Дял</span>
+                <span class="committees-work-hint" tabindex="0" [appTip]="WORK_TIPS.leadShare">%</span>
               </th>
               <th scope="col" class="is-number">
-                <span class="committees-work-hint" tabindex="0" [appTip]="WORK_TIPS.opinions">Становища по чужди доклади</span>
+                <span class="committees-work-hint" tabindex="0" [appTip]="WORK_TIPS.opinions">Становища</span>
               </th>
               <th scope="col">
-                <span class="committees-work-hint" tabindex="0" [appTip]="WORK_TIPS.opinionShare">Дял</span>
+                <span class="committees-work-hint" tabindex="0" [appTip]="WORK_TIPS.opinionShare">%</span>
               </th>
               <th scope="col">
                 <span class="committees-work-hint" tabindex="0" [appTip]="WORK_TIPS.money">Пари в ресора ({{ table.year }})</span>
@@ -201,7 +205,7 @@
                     <span class="committees-work-share">{{ row.leadShare }}</span>
                   </span>
                 </td>
-                <td class="is-number" data-label="Становища по чужди доклади">{{ row.opinions }}</td>
+                <td class="is-number" data-label="Становища">{{ row.opinions }}</td>
                 <td data-label="Дял">
                   <span class="committees-work-figure">
                     <span class="committees-work-bar" aria-hidden="true"><span [style.width.%]="row.opinionBar"></span></span>
@@ -213,7 +217,7 @@
                     <span class="committees-work-money">
                       <b>{{ money.text }}</b
                       ><span class="committees-refs">&#8288;@for (ref of money.refs; track ref.no) {<a class="committees-ref" [href]="ref.href" target="_blank" rel="noopener" [appTip]="ref.tip ?? ref.label" [attr.aria-label]="'Източник ' + ref.no + ': ' + ref.label">{{ ref.no }}</a>}</span>
-                      <span class="committees-work-money-note">{{ money.note }}</span>
+                      <span class="committees-work-money-note" [class.is-short]="money.short">{{ money.note }}</span>
                     </span>
                   } @else {
                     <span class="committees-work-none" aria-label="няма намерена сума">–</span>
@@ -239,11 +243,11 @@
          legend does. -->
     @if (tenures().rows.length) {
       <div class="committees-tenures" [style.padding-inline.px]="narrow() ? SIDE_PX / 2 : SIDE_PX">
-        <h2 class="committees-title">Кой колко е председателствал</h2>
+        <h3 class="committees-title">Кой колко е председателствал</h3>
         <ul class="committees-tenures-rows" [class.is-narrow]="narrow()">
           @for (row of tenures().rows; track row.id) {
             <li class="committees-tenure" [class.is-all]="row.id === null">
-              <h3 class="committees-tenure-name">{{ row.label }}</h3>
+              <h4 class="committees-tenure-name">{{ row.label }}</h4>
               <div class="committees-tenure-body">
                 <!-- The same groups as the buttons under it, for the eye alone. -->
                 <div class="committees-tenure-bar" aria-hidden="true">

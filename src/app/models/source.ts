@@ -1,3 +1,9 @@
+/** A short text of a page and where it is from (`page-texts.json`). */
+export interface SourcedText {
+  text: string;
+  sources: Source[];
+}
+
 export interface Source {
   name: string;
   link: string[];

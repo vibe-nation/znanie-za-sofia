@@ -283,7 +283,9 @@ a {
     padding-inline: 1.25rem var(--phone-ribbon-inset);
   }
 
+  /* The two names do not fit in one line of a small phone. */
   .site-nav {
+    flex-wrap: wrap;
     flex-basis: 100%;
     margin-inline-start: -0.7rem;
   }

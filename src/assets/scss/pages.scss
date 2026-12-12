@@ -78,6 +78,57 @@
   letter-spacing: -0.015em;
 }
 
+/* A main section of a page with several (the councillors'). */
+.pg-section {
+  margin: 0;
+  font-size: clamp(1.4rem, 3.2vw, 1.9rem);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+}
+
+/* A heading that folds the text under it: the heading as it was, with a
+   chevron after it. */
+.pg-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  svg {
+    flex: none;
+    width: 0.55em;
+    height: 0.55em;
+    fill: none;
+    stroke: var(--pg-ink-3);
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform 0.15s ease;
+  }
+
+  &:hover svg {
+    stroke: currentColor;
+  }
+
+  &[aria-expanded='true'] svg {
+    transform: rotate(180deg);
+  }
+
+  &:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 4px;
+    border-radius: 2px;
+  }
+}
+
 /* A person's name leads to them on the timeline. */
 .pg-title-link {
   color: inherit;

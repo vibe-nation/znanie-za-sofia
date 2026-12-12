@@ -1,0 +1,27 @@
+@if (level() === 1) {
+  <h1 class="pg-title"><ng-container [ngTemplateOutlet]="heading" /></h1>
+} @else {
+  <h2 class="pg-section"><ng-container [ngTemplateOutlet]="heading" /></h2>
+}
+
+<ng-template #heading>
+  @if (paragraphs().length) {
+    <button type="button" class="pg-toggle" [attr.aria-controls]="name()" [attr.aria-expanded]="open()" (click)="open.set(!open())">
+      {{ title() }}
+      <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 L6 8 L9.5 4.5" /></svg>
+    </button>
+  } @else {
+    {{ title() }}
+  }
+</ng-template>
+
+<!-- Hidden, not left out, while it is folded: the build writes it into the
+     page either way, for a search engine. The word joiner keeps the first
+     chip on the line of the last word. -->
+@if (paragraphs().length) {
+  <div [id]="name()" [hidden]="!open()">
+    @for (paragraph of paragraphs(); track $index) {
+      <p class="fold-text">{{ paragraph.text }}<span class="fold-refs">&#8288;@for (ref of paragraph.refs; track ref.no) {<a class="fold-ref" [href]="ref.href" target="_blank" rel="noopener" [appTip]="ref.tip ?? ref.label" [attr.aria-label]="'Източник ' + ref.no + ': ' + ref.label">{{ ref.no }}</a>}</span></p>
+    }
+  </div>
+}

@@ -314,6 +314,17 @@ describe('mayorStretches', () => {
     expect(stretches.map((s) => barLabel(s, 1000, (t) => t.length))).toEqual(['Йорданка Фандъкова · ГЕРБ', 'Васил Терзиев · ПП–ДБ']);
   });
 
+  it('takes a tenure’s own party first, and says whose candidate only then', () => {
+    const roles = ROLES.map((r) =>
+      r.name === 'Кмет на София' ? { ...r, items: r.items.map((i) => (i.name === 'Васил Терзиев' ? { ...i, party: 'gerb' } : i)) } : r
+    );
+    const own = mayorStretches({ ...data([]), mayorParties: MAYORS }, council, roles);
+    expect(own.map((s) => [s.body.id, s.partyText])).toEqual([
+      ['gerb', 'ГЕРБ'],
+      ['gerb', 'Кандидат на ГЕРБ'],
+    ]);
+  });
+
   it('is none without the roles or without the parties', () => {
     expect(mayorStretches({ ...data([]), mayorParties: MAYORS }, council, null)).toEqual([]);
     expect(mayorStretches(data([]), council, ROLES)).toEqual([]);

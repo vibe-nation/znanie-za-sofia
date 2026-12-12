@@ -1,0 +1,13 @@
+.council-text {
+  /* The chart's own inset (`SIDE_PX`), half of it where the chart is narrow. */
+  padding-inline: 40px;
+
+  @media (max-width: 640px) {
+    padding-inline: 20px;
+  }
+}
+
+/* Near the page's heading, with no text between the two. */
+.pg-title + .pg-section {
+  margin-top: 1.25rem;
+}

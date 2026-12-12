@@ -10,7 +10,9 @@ import { HoverDim } from '../../services/hover-dim';
 import { type PersonPhoto, councillorPhoto, indexPeople, initialsOf, shortNameOf } from '../../services/person-photo';
 import { readRecentSearches, storeRecentSearches, withRecentSearch } from '../../services/recent-searches';
 import type { GanttContent } from '../../services/chart/content';
+import { MAYOR, type CommitteesData, type MayorRole } from '../../services/chart/committees';
 import {
+  type CouncilMayors,
   CouncillorHit,
   CouncillorsData,
   councillorHits,
@@ -58,12 +60,22 @@ export class CouncillorsChartComponent {
       card closes. */
   readonly open = input<string | null>(null);
 
-  private readonly data = toSignal(
-    inject(DataService)
-      .getData<CouncillorsData>('councillors.json')
-      .pipe(catchError(() => of(null))),
-    { initialValue: null }
-  );
+  private readonly dataService = inject(DataService);
+  private readonly data = this.file<CouncillorsData>('councillors.json');
+  /* The mayors' row: who and when from the timeline's offices, whose candidate
+     from the committees' file, which the committees' chart under this one
+     reads too. Without either the chart has no such row. */
+  private readonly roles = this.file<MayorRole[]>('roles.json');
+  private readonly committees = this.file<CommitteesData>('committees.json');
+  private readonly mayors = computed<CouncilMayors | null>(() => {
+    const role = this.roles()?.find((r) => r.name === MAYOR);
+    const parties = this.committees()?.mayorParties;
+    return role && parties ? { items: role.items, mandate: role.mandate, parties } : null;
+  });
+
+  private file<T>(name: string) {
+    return toSignal(this.dataService.getData<T>(name).pipe(catchError(() => of(null))), { initialValue: null });
+  }
 
   /** The party whose bars stay lit, the rest faded — or `INDEPENDENT_FOCUS`
       for the councillors who moved to the independents; `null` shows all. */
@@ -118,7 +130,7 @@ export class CouncillorsChartComponent {
 
   protected readonly height = computed(() => {
     const data = this.data();
-    return data ? councillorsChartHeight(data) : 0;
+    return data ? councillorsChartHeight(data, this.mayors()) : 0;
   });
 
   private chart: EChartsType | null = null;
@@ -228,7 +240,7 @@ export class CouncillorsChartComponent {
     this.keepWindow();
     const open = this.open();
     const lit = open && !this.pickedNames().includes(open) ? [...this.pickedNames(), open] : this.pickedNames();
-    return councillorsChart(data, this.people(), this.focusParty(), this.window, lit, this.yearsRange(), this.hoverDim());
+    return councillorsChart(data, this.people(), this.focusParty(), this.window, lit, this.yearsRange(), this.hoverDim(), this.mayors());
   });
 
   protected setQuery(event: Event): void {
@@ -303,7 +315,7 @@ export class CouncillorsChartComponent {
   protected scrollTo(fullName: string): void {
     const data = this.data();
     const el = this.canvas()?.nativeElement;
-    const top = data ? councillorRowTop(data, [fullName]) : null;
+    const top = data ? councillorRowTop(data, [fullName], this.mayors()) : null;
     if (!el || top === null || typeof window === 'undefined') return;
     const y = el.getBoundingClientRect().top + top;
     if (y > 80 && y < window.innerHeight - 80) return;

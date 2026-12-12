@@ -79,6 +79,68 @@ export interface CouncillorsData {
   councillors: CouncilMandate[];
 }
 
+/** The mayors' row over the seats: who and when is the row „Кмет на София“ of
+    roles.json, the one the timeline draws, with the term that runs now; the
+    party of each, `CouncilParty.id`, is the tenure's own `party` where it has
+    one, else committees.json's `mayorParties` by the three names. A tenure's
+    own `party` is whose candidate the mayor was, as its sources say, unless
+    `partyMember` makes it only the party the mayor was a member of. */
+export interface CouncilMayors {
+  items: {
+    name: string;
+    fullName?: string;
+    party?: string;
+    partyMember?: boolean;
+    value: [string, string | null];
+    comment?: string;
+    sources?: Source[];
+  }[];
+  mandate?: Term[];
+  parties: Record<string, string>;
+}
+
+/** The mayors' row's name, as the tooltip and the card print it over the name. */
+export const MAYOR_GROUP = 'Кмет на София';
+
+/** The mayors whose time overlaps the councils', each with their party. A
+    tenure's own `party` (roles.json, with the sources that bear it out) comes
+    first: Стефан Софиянски's changed between his mandates. `mayorParties`
+    names a person, not a tenure, so its party is taken only for a tenure that
+    began once that party had sat on the council: Бойко Борисов, ГЕРБ's in
+    2007, was elected in 2005 as an independent, before ГЕРБ was founded. A
+    mayor without a party is drawn in the grey of an unknown one. */
+export function mayorTenures(
+  data: CouncillorsData,
+  mayors: CouncilMayors | null
+): { item: CouncilMayors['items'][number]; fullName: string; party?: CouncilParty }[] {
+  if (!mayors) return [];
+  const firstSitting = data.terms.map((t) => t.value[0]).sort()[0];
+  if (!firstSitting) return [];
+  const parties = new Map(data.parties.map((p) => [p.id, p]));
+  const seated = new Map<string, number>();
+  for (const m of data.councillors) seated.set(m.party, Math.min(seated.get(m.party) ?? Infinity, ms(m.value[0])));
+  return mayors.items
+    .filter((item) => ms(item.value[1]) > ms(firstSitting))
+    .map((item) => {
+      const fullName = item.fullName ?? item.name;
+      const id = mayors.parties[fullName];
+      const party = item.party
+        ? parties.get(item.party)
+        : id && ms(item.value[0]) >= (seated.get(id) ?? Infinity) - SEAT_TOLERANCE_MS
+          ? parties.get(id)
+          : undefined;
+      return { item, fullName, ...(party ? { party } : {}) };
+    });
+}
+
+/** What the card of a mayor's tenure says of the party: „Кандидат на“ only
+    where the tenure's own sources say whose candidate the mayor was; else the
+    party's name, no more. Shared by every chart with a mayors' row. */
+export function mayorPartyText({ item, party }: Pick<ReturnType<typeof mayorTenures>[number], 'item' | 'party'>): string | undefined {
+  if (!party) return undefined;
+  return item.party && !item.partyMember ? `Кандидат на ${party.name}` : party.name;
+}
+
 export const COUNCILLORS_SERIES_ID = 'gantt-councillors';
 /* The room a row takes: the bar is 80% of it, which has to clear the 12px a
    name needs inside a bar and the 14px of the independents' „Н“ badge
@@ -341,11 +403,18 @@ export function stripes(color: string): any {
   return pattern;
 }
 
-/** The chart's height for the data: a row a seat, plus the axis. */
-export function councillorsChartHeight(data: CouncillorsData): number {
-  const rows = Math.max(0, ...seatRows(data)) + 1;
+/** The chart's height for the data: the mayors' row where there is one, a row
+    a seat, plus the axis. */
+export function councillorsChartHeight(data: CouncillorsData, mayors: CouncilMayors | null = null): number {
+  const rows = Math.max(0, ...seatRows(data)) + 1 + mayorRows(data, mayors);
   return GRID_TOP_PX + rows * COUNCIL_ROW_PX + GRID_BOTTOM_PX;
 }
+
+/* The rows over the seats: the mayors' and an empty one under it, which keeps
+   the mayors apart from the seats (the chart has no names of rows to tell
+   them), or none. */
+const mayorRows = (data: CouncillorsData, mayors: CouncilMayors | null) => (mayorTenures(data, mayors).length ? MAYOR_ROWS : 0);
+const MAYOR_ROWS = 2;
 
 /** One person in the name search over the councillors. */
 export interface CouncillorHit {
@@ -422,10 +491,10 @@ export function councillorFacts(data: CouncillorsData, fullName: string, years: 
 
 /** How far down the chart, in px from its top, the highest row of any of
     these councillors starts; `null` if none of them is in the data. */
-export function councillorRowTop(data: CouncillorsData, fullNames: readonly string[]): number | null {
+export function councillorRowTop(data: CouncillorsData, fullNames: readonly string[], mayors: CouncilMayors | null = null): number | null {
   const names = new Set(fullNames);
   const rows = seatRows(data).filter((_, i) => names.has(data.councillors[i].fullName));
-  return rows.length ? GRID_TOP_PX + Math.min(...rows) * COUNCIL_ROW_PX : null;
+  return rows.length ? GRID_TOP_PX + (Math.min(...rows) + mayorRows(data, mayors)) * COUNCIL_ROW_PX : null;
 }
 
 const YEAR_MS = 365.25 * 24 * 3600 * 1000;
@@ -509,8 +578,8 @@ export function defaultWindow(min: Date | undefined, max: Date): ZoomWindow {
 }
 
 /**
- * The councillors' chart: a bar a mandate in its party's colour, a row a seat,
- * and a line at each council's first sitting.
+ * The councillors' chart: the mayors over the seats, a bar a mandate in its
+ * party's colour, a row a seat, and a line at each council's first sitting.
  */
 export function councillorsChart(
   data: CouncillorsData,
@@ -520,12 +589,17 @@ export function councillorsChart(
   picked: readonly string[] = [],
   years: YearsRange | null = null,
   /* Whether the hover dims the rest, as it does unless told not to. */
-  hoverDim = true
+  hoverDim = true,
+  /* The mayors' row; none without it. */
+  mayors: CouncilMayors | null = null
 ): any {
-  const rows = seatRows(data);
+  /* The mayors' row first, an empty one, and the seats under them. */
+  const tenures = mayorTenures(data, mayors);
+  const offset = tenures.length ? MAYOR_ROWS : 0;
+  const rows = seatRows(data).map((row) => row + offset);
   const parties = new Map(data.parties.map((p) => [p.id, p]));
   const terms = new Map(data.terms.map((t) => [t.id, t]));
-  const rowCount = Math.max(0, ...rows) + 1;
+  const rowCount = Math.max(offset, ...rows) + 1;
   const term = runningCouncilTerm(data);
 
   /* buildGanttChart lays out groups of bars; a group a seat keeps each seat
@@ -538,6 +612,11 @@ export function councillorsChart(
     /* Carries the bar of whoever holds the seat on past today, to the end of the term. */
     mandate: term ? [term] : [],
   }));
+  const mayorAt = new Map<string, (typeof tenures)[number]>();
+  if (offset) {
+    /* The mayor's own term, carried on past today as on the timeline. */
+    groups[0] = { name: MAYOR_GROUP, items: [], badgeStatuses: [], mandate: mayors?.mandate ?? [] };
+  }
   const byId = new Map<string, CouncilMandate>();
   const holders = new Map<string, CouncilMandate>();
   const councilGroups = data.groups ?? [];
@@ -562,6 +641,25 @@ export function councillorsChart(
           : focus.startsWith(GROUP_FOCUS_PREFIX)
             ? m.group?.id === focus.slice(GROUP_FOCUS_PREFIX.length)
             : m.party === focus);
+  /* A mayor is lit as a councillor of their party would be: by the party's
+     chip, or by a pick of their name; never by the years in the council,
+     where they never sat, nor by a group's chip or the independents'. */
+  const mayorLit = (fullName: string, party: string | undefined) =>
+    !years && (pickedNames.size ? pickedNames.has(fullName) : focus === null || (party !== undefined && party === focus));
+  for (const tenure of offset ? tenures : []) {
+    const { item, fullName, party } = tenure;
+    const color = (party ?? UNKNOWN_PARTY).color;
+    const description = mayorPartyText(tenure);
+    groups[0].items.push({
+      name: item.name,
+      value: item.value,
+      color: mayorLit(fullName, party?.id) ? color : fade(color),
+      ...(description ? { description } : {}),
+      comment: item.comment,
+      sources: item.sources,
+    });
+    mayorAt.set(`${MAYOR_GROUP}|${item.name}|${item.value[0]}`, tenure);
+  }
   /* What covers a mandate's bar from the day of a move. */
   const moves = new Map<CouncilMandate, Move>();
   data.councillors.forEach((m, i) => {
@@ -617,13 +715,34 @@ export function councillorsChart(
   const barsOf = new Map<string, number[]>();
   const personAt: string[] = [];
   const moveAt: (Move | undefined)[] = [];
-  const own = (i: number, m: CouncilMandate) => {
-    personAt[i] = m.fullName;
-    barsOf.set(m.fullName, [...(barsOf.get(m.fullName) ?? []), i]);
+  const own = (i: number, { fullName }: { fullName: string }) => {
+    personAt[i] = fullName;
+    barsOf.set(fullName, [...(barsOf.get(fullName) ?? []), i]);
   };
+  /* The mayor who holds the office today, whose term the row carries on. */
+  const mayorNow = tenures.find((t) => t.item.value[1] === null);
   /* The row keys out, the party and the council in: the tooltip and the card
      print `group` over the name. */
   series.data.forEach((item: GanttItem, i: number) => {
+    /* The mayors' bars by the ids of the committees' chart, whose mayors' row
+       they are (`committees.ts`): a press on one lights the same mayor there. */
+    if (item.content.group === MAYOR_GROUP) {
+      const { content } = item;
+      if (content.type === 'mandate') {
+        if (!mayorNow) return;
+        own(i, mayorNow);
+        content.id = `committee||term|${mayorNow.fullName}|${mayorNow.item.value[0]}`;
+        content.name = 'Мандат';
+        return;
+      }
+      const tenure = mayorAt.get(content.id);
+      if (!tenure) return;
+      own(i, tenure);
+      content.id = `committee||chair|${tenure.fullName}|${ms(tenure.item.value[0])}`;
+      content.title = tenure.fullName;
+      content.photo = councillorPhoto(photos, { name: tenure.item.name, fullName: tenure.fullName });
+      return;
+    }
     if (item.content.type === 'mandate') {
       const holder = restOfTerm(item);
       if (holder) own(i, holder);
@@ -648,13 +767,15 @@ export function councillorsChart(
   });
 
   /* The axis runs from the first council's first sitting to the end of the
-     last one, expected or past, or to today if that is later: no room on
-     either side, so the bars take the page's whole width. A day before the
+     last one, expected or past, or of the mayor's term, or to today if that
+     is later: no room on either side, so the bars take the page's whole
+     width. A day before the
      sitting, not on it: ECharts leaves out a mark line that falls on the
      axis' very edge, and with it the first council's name. */
   const firstSitting = data.terms.map((t) => t.value[0]).sort()[0];
   const min = firstSitting ? new Date(new Date(firstSitting).getTime() - 24 * 3600 * 1000) : undefined;
-  const max = new Date(Math.max(Date.now(), ...[...data.terms, ...(term ? [term] : [])].map((t) => ms(t.value[1]))));
+  const mayorTerm = offset ? runningTerm(mayors?.mandate, Date.now()) : undefined;
+  const max = new Date(Math.max(Date.now(), ...[...data.terms, ...(term ? [term] : []), ...(mayorTerm ? [mayorTerm] : [])].map((t) => ms(t.value[1]))));
   /* The chart opens on the last twenty years, the five latest councils;
      the slider and the wheel reach back to 1995. */
   const zoom = window ?? defaultWindow(min, max);

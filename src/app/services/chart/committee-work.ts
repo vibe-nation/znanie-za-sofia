@@ -27,8 +27,10 @@ export interface CommitteeWork {
   /** By `Committee.id`: the reports the committee led, and those it gave an opinion on without leading. */
   committees: Record<string, { lead: number; opinions: number }>;
   money?: { year: number; committees: Record<string, CommitteeMoney> };
-  /** What a chair does and what a vice-chair, in a sentence or two with its
-      sources: under the heading of the cards. Kept by hand, as the money is. */
+  /** What the committees are for, in a sentence or two with its sources: under
+      the heading „Комисии“. Kept by hand, as the money is. */
+  about?: { text: string; sources: Source[] };
+  /** What a chair does and what a vice-chair: the paragraph after it, by hand too. */
   posts?: { text: string; sources: Source[] };
 }
 

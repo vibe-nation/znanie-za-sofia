@@ -4,6 +4,7 @@ import type { ECElementEvent, EChartsType } from 'echarts/core';
 import { NgxEchartsDirective } from 'ngx-echarts';
 import { catchError, of } from 'rxjs';
 import { ChartZoomNoteComponent } from '../chart-zoom-note/chart-zoom-note.component';
+import { FoldTextComponent } from '../fold-text/fold-text.component';
 import { HoverDimSwitchComponent } from '../hover-dim-switch/hover-dim-switch.component';
 import { TipDirective } from '../../directives/tip.directive';
 import { DataService } from '../../services/data.service';
@@ -38,6 +39,9 @@ import { durationParts, fullDuration } from '../../services/utils';
 /* Narrower than this the committees' names go over their bars. The chart's
    own width, not the window's: the open card takes part of the page. */
 const NARROW_PX = 640;
+
+/* The longest money note that is kept on one line in the work's table. */
+const SHORT_NOTE = 45;
 
 /* A chair's bar, as its tooltip reads it: the card's content and the bar's colour. */
 interface ChairBar {
@@ -124,7 +128,7 @@ function spellYears({ from, to, ongoing }: ChairShare['spells'][number]): string
   templateUrl: './committees-chart.component.html',
   styleUrl: './committees-chart.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ChartZoomNoteComponent, HoverDimSwitchComponent, NgxEchartsDirective, TipDirective],
+  imports: [ChartZoomNoteComponent, FoldTextComponent, HoverDimSwitchComponent, NgxEchartsDirective, TipDirective],
   host: { '(document:pointerdown)': 'onPagePress($event)', '(document:click)': 'onPageClick($event)' },
 })
 export class CommitteesChartComponent {
@@ -250,11 +254,11 @@ export class CommitteesChartComponent {
     };
   });
 
-  /** Under the heading of the cards: what a chair does and what a vice-chair,
-      with the sources as chips. */
-  protected readonly postsNote = computed(() => {
-    const posts = this.workFile()?.posts;
-    return posts ? { text: posts.text, refs: sourceRefs(posts.sources) } : null;
+  /** Under the section's heading: what the committees are for, then what a
+      chair does and what a vice-chair, a paragraph each. */
+  protected readonly notes = computed(() => {
+    const file = this.workFile();
+    return [file?.about ?? [], file?.posts ?? []].flat();
   });
 
   /** Under the chart: how many of the council's reports each committee led
@@ -280,7 +284,13 @@ export class CommitteesChartComponent {
         opinions,
         opinionBar: barWidth(opinionShare),
         opinionShare: shareLabel(opinionShare),
-        money: money && { text: moneyLabel(money.amount), note: money.note, refs: sourceRefs(money.sources) },
+        money: money && {
+          text: moneyLabel(money.amount),
+          note: money.note,
+          /* A note of a few words stays on one line; a long one wraps. */
+          short: money.note.length <= SHORT_NOTE,
+          refs: sourceRefs(money.sources),
+        },
         /* The portrait, or the initials where there is none. */
         chair: chair && { ...chair, photo: councillorPhoto(photos, chair), initials: initialsOf(chair.name) },
       })),

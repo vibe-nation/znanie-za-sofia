@@ -5,7 +5,7 @@ import { partyLogo } from '../party-logos';
 import { councillorPhoto, indexPeople, type PersonPhoto } from '../person-photo';
 import { type DurationParts, humanDate, sumDurations } from '../utils';
 import { personOfBar } from './bar-person';
-import { GROUP_FOCUS_PREFIX, INDEPENDENT_FOCUS, INDEPENDENT_STRIPE, fade, runningCouncilTerm, stripes } from './councillors';
+import { GROUP_FOCUS_PREFIX, INDEPENDENT_FOCUS, INDEPENDENT_STRIPE, fade, mayorPartyText, mayorTenures, runningCouncilTerm, stripes } from './councillors';
 import type { CouncilMandate, CouncillorsData, Term, ZoomWindow } from './councillors';
 import { SIDE_PX } from './councillors-layout';
 import type { ElectionCard, GanttContent } from './content';
@@ -94,7 +94,17 @@ export interface CommitteesData {
 /** A row of roles.json, as far as the mayors' row is read from it. */
 export interface MayorRole {
   name: string;
-  items: { name: string; fullName?: string; value: [string, string | null]; comment?: string; description?: string; sources?: Source[] }[];
+  items: {
+    name: string;
+    fullName?: string;
+    /** Of the mayors: whose candidate (`CouncilParty.id`), or with `partyMember` whose member. */
+    party?: string;
+    partyMember?: boolean;
+    value: [string, string | null];
+    comment?: string;
+    description?: string;
+    sources?: Source[];
+  }[];
   /** The office's terms, where their ends are set: the one that runs now is carried on to its end. */
   mandate?: Term[];
 }
@@ -127,6 +137,8 @@ export interface PostStretch {
   sources: Source[];
   /** The part of it the sources bear out. Empty (start at the end) where none is. */
   confirmed: [number, number];
+  /** Of a mayor: what the card says of the party (`mayorPartyText`). */
+  partyText?: string;
 }
 
 /** The row of roles.json the mayors are read from, and its name here. */
@@ -353,28 +365,33 @@ export function memberStretches(data: CommitteesData, council: CouncillorsData):
 
 /**
  * The mayors, as bars like a chair's: who and when is the row „Кмет на София“
- * of roles.json, the one the timeline draws; the party is this file's. A mayor
- * whose party it does not know is left out.
+ * of roles.json, the one the timeline draws; the party is the tenure's own,
+ * else this file's, by the rule the councillors' chart keeps (`mayorTenures`),
+ * so that the two rows of mayors agree. A mayor whose party is not known is
+ * left out.
  */
 export function mayorStretches(data: Pick<CommitteesData, 'mayorParties'>, council: CouncillorsData, roles: readonly MayorRole[] | null): PostStretch[] {
-  const items = roles?.find((r) => r.name === MAYOR)?.items ?? [];
-  return items.flatMap(({ name, fullName = name, value, comment, sources }) => {
-    const party = data.mayorParties?.[fullName];
-    const body = party ? partyBody(council, party) : null;
+  const role = roles?.find((r) => r.name === MAYOR);
+  if (!role || !data.mayorParties) return [];
+  return mayorTenures(council, { items: role.items, mandate: role.mandate, parties: data.mayorParties }).flatMap((tenure) => {
+    const { item, fullName, party } = tenure;
+    const body = party ? partyBody(council, party.id) : null;
     if (!body || !party) return [];
+    const { name, value, comment, sources } = item;
     const [from, to] = [ms(value[0]), ms(value[1])];
     return [
       {
         post: { committee: '', role: 'chair' as const, fullName, value, comment },
         sources: sources ?? [],
         body,
-        mandate: { name, fullName, party, list: '', term: '' },
+        mandate: { name, fullName, party: party.id, list: '', term: '' },
         from,
         to,
         ongoing: value[1] === null,
         row: MAYOR_ROW,
         lane: 0,
         confirmed: [from, to] as [number, number],
+        partyText: mayorPartyText(tenure),
       },
     ];
   });
@@ -743,7 +760,7 @@ export function committeesChart(data: CommitteesData, council: CouncillorsData, 
     /* Both parts of a post split by a move show the post's whole time: the
        move changed whose it was, not when it was taken up. */
     const period: [number, number] = [ms(post.value[0]), ms(post.value[1])];
-    const { text, elected, list } = whose(s, council);
+    const { text, elected, list } = s.partyText ? { text: s.partyText } : whose(s, council);
     /* The group's logo or, of an independent, that of the list they were elected on. */
     const logo = partyLogo(elected ? mandate.party : body.id);
     const content: GanttContent = {

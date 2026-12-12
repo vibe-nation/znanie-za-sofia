@@ -13,7 +13,6 @@ import { DetailCardBodyComponent } from '../../component/detail-card-body/detail
 import type { PersonEntry } from '../../models';
 import { councillorOfBar } from '../../services/chart/bar-person';
 import type { GanttContent } from '../../services/chart/content';
-import { SIDE_PX } from '../../services/chart/councillors-layout';
 import { DataService } from '../../services/data.service';
 import { toPersonRoster } from '../../services/person-photo';
 import { SeoService } from '../../services/seo.service';
@@ -31,27 +30,31 @@ const DESCRIPTION =
  * `/obshtinski-savetnitsi`: everyone who sat on the Sofia municipal council,
  * the chart of `CouncillorsChartComponent`, and under it who chaired the
  * council's committees, `CommitteesChartComponent`. The build writes the
- * heading to HTML; the charts are drawn in the browser only (`@defer`), which
- * also keeps ECharts out of the page's first download. A pressed bar opens its
- * card in the same side panel as on the timeline.
+ * headings to HTML; the charts are drawn in the browser only (`@defer`), which
+ * also keeps ECharts out of the page's first download. A pressed bar opens its card in the same side
+ * panel as on the timeline.
  */
 @Component({
   selector: 'app-councillors-page',
   imports: [NavigationComponent, CouncillorsChartComponent, CommitteesChartComponent, DetailCardBodyComponent],
   providers: [provideEchartsCore({ echarts })],
+  styleUrl: './councillors-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:keydown.escape)': 'close()' },
   template: `
     <app-navigation />
     <main class="pg pg--full">
-      <!-- In from the page's edge as far as the bars are, so the heading
-           stands over them, the legend and the search. -->
-      <h1 class="pg-title" [style.margin-left.px]="SIDE_PX">Общински съветници</h1>
+      <!-- In from the page's edge as far as the bars are, so the headings
+           stand over them, the legend and the search. -->
+      <div class="council-text">
+        <h1 class="pg-title">Столичен общински съвет</h1>
+        <h2 class="pg-section">Общински съветници 1995–2026</h2>
+      </div>
       @defer (on idle) {
         <app-councillors-chart [people]="people()" [open]="openCouncillor()" (picked)="open($event)" />
         <app-committees-chart [people]="people()" [selected]="content()?.id ?? null" (picked)="open($event)" />
       } @placeholder {
-        <p class="pg-lead" [style.margin-left.px]="SIDE_PX">Столичен общински съвет от 1995 г. насам.</p>
+        <p class="council-text pg-lead">Столичен общински съвет от 1995 г. насам.</p>
       }
     </main>
 
@@ -66,8 +69,6 @@ const DESCRIPTION =
   `,
 })
 export class CouncillorsPageComponent {
-  protected readonly SIDE_PX = SIDE_PX;
-
   private readonly dataService = inject(DataService);
 
   /** Portraits: the council's own, by the councillor's three names, then those

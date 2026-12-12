@@ -117,7 +117,7 @@ Skip this step when the data directory has no `dashboard.json`: no dashboard was
 
 ### 7. The committees' work
 
-`public/data/committee-work.json` is the table „Колко работа минава през всяка комисия“ on `/obshtinski-savetnitsi`. Its counts come from the same protocol texts, so bring them up to date whenever a protocol was added (and on request, „обнови показателите на комисиите“: then do steps 1–4 first, to have the newest protocols):
+`public/data/committee-work.json` is the table „Тежестта на комисиите“ on `/obshtinski-savetnitsi`. Its counts come from the same protocol texts, so bring them up to date whenever a protocol was added (and on request, „обнови показателите на комисиите“: then do steps 1–4 first, to have the newest protocols):
 
 ```bash
 python3 -I .agents/skills/sos-votes/scripts/committees.py \
