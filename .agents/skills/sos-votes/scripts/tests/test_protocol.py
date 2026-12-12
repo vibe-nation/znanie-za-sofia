@@ -92,6 +92,24 @@ class Outcome(unittest.TestCase):
         self.assertEqual(read_outcome('Не ес приема предложението на вносителя.'), 'unread')
         self.assertEqual(read_outcome('Предложението на господин Бонев е прието.'), 'passed')
 
+    def test_an_outcome_qualified_in_effect_is_unread(self):
+        # session 2024-07-11-15: the committee's opinion against the report was adopted, so in effect the report
+        # was not; which of the two "the motion" was is not for the parser to say
+        for text in ('Становището на водещата комисия е прието. Реално не подкрепяме доклада.',
+                     'Становището на водещата комисия е прието. Реално докладът е отхвърлен.',
+                     'Становището на водещата комисия е прието. Реално докладът не е приет.'):
+            self.assertEqual(read_outcome(text), 'unread', text)
+
+    def test_an_outcome_qualified_the_same_way_in_effect_is_unread_too(self):
+        # session 2024-09-26-20: the 42 "За" were for the committee's opinion, that is against the report
+        self.assertEqual(read_outcome('Не се приема предложението на вносителя, съгласно становището на водещата '
+                                      'комисия, която не подкрепя доклада. Реално не подкрепяме доклада.'), 'unread')
+        self.assertEqual(read_outcome('Предложението се приема. Реално точка 17 отпада от дневния ред.'), 'unread')
+
+    def test_reality_inside_a_speakers_sentence_qualifies_nothing(self):
+        self.assertEqual(read_outcome('Предложението не е прието. Колеги, няма реално да подкрепим доклада.'),
+                         'failed')
+
     def test_outcome_across_a_line_break_and_case(self):
         self.assertEqual(read_outcome('Предложението\nсе ПРИЕМА.'), 'passed')
 

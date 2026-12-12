@@ -1,5 +1,5 @@
 {
- "_": "Council groups over the 2023-2027 mandate, read by analyze.py. A ballot gets the group as of the vote's date. Dates are YYYY-MM-DD: the first session at which the change shows.",
+ "_": "Council groups over the 2023-2027 mandate, read by analyze.py. A ballot gets the group as of the vote's date. Dates are YYYY-MM-DD: the first session at which the change shows. A move whose date no source gives may carry unsureFrom and sureFrom: the councillor's group is unsure from unsureFrom to the day before sureFrom (to the end of the mandate without sureFrom); analyze.py flags those ballots and seats `unsure`, and no number counts them. unsureFrom is the day after the last dated source that shows the old group, or the inferred date itself when that comes first; sureFrom the day of the first dated source that shows the new group.",
  "by_list": {
   "gerb": "ГЕРБ–СДС",
   "bsp": "БСП",
@@ -32,7 +32,7 @@
   {"name": "Красимир Гълъбов", "from": "2024-02-08", "group": "Независими", "source": "BTA/Novinite: expelled from Възраждане on 08.02.2024"},
   {"name": "Севделина Петрова", "from": "2024-02-08", "group": "Независими", "source": "BTA/Novinite: expelled from Възраждане on 08.02.2024"},
   {"name": "Васил Драганов", "from": "2024-02-08", "group": "Независими", "source": "BTA/Novinite: expelled from Възраждане on 08.02.2024"},
-  {"name": "Благовест Георгиев", "from": "2024-04-11", "group": "Независими", "source": "INFERRED from his votes: no official date found"},
+  {"name": "Благовест Георгиев", "from": "2024-04-11", "group": "Независими", "unsureFrom": "2024-04-11", "sureFrom": "2024-05-21", "source": "INFERRED from his votes (from 2024-04-11); no official date found, and no speaker tag of his in the protocols. The council's list of councillors on the Wayback Machine still has him in the ПП–ДБ (Спаси София) list on 2024-04-23 (https://web.archive.org/web/20240423170925/https://council.sofia.bg/councilors2023-2027) and among the independents, undated, from 2024-05-21 (https://web.archive.org/web/20240521134012/https://council.sofia.bg/councilors2023-2027); earlier captures (2023-11-30, 2023-12-04, 2023-12-16) list him with ПП–ДБ, later ones (2024-06-20, 2024-07-23, 2024-10-01, 2025-02-13) with the independents. As the list of 2024-04-23 contradicts the inferred date, his group is unsure from that date on, until the first capture that shows him independent."},
   {"name": "Ваня Григорова", "from": "2025-06-12", "group": "Независими", "source": "council.sofia.bg councillor list and speaker tags"},
   {"name": "Димитър Шалъфов", "from": "2025-06-26", "group": "Независими", "source": "council.sofia.bg councillor list and speaker tags"},
   {"name": "Драгомир Драгомиров", "from": "2025-06-26", "group": "Независими", "source": "council.sofia.bg councillor list and speaker tags"}
@@ -42,7 +42,7 @@
   "Драгомир Иванов": "Драгомир Драгомиров"
  },
  "substitutes": {
-  "_": "People who vote in place of a councillor and are not in the roster. Shown under their own label; the replaced councillor holds no seat at sessions where the substitute votes.",
-  "Антон Бранков": {"for": "Иван Алексиев", "label": "Временен (за Иван Алексиев)", "source": "votes exactly at the sessions where Алексиев is absent"}
+  "_": "People who vote in place of a councillor and are not in the roster. Shown under their own label; the replaced councillor holds no seat at sessions where the substitute votes. \"unsure\": true when no source says whom they stood in for: every ballot and seat of theirs is flagged unsure, and no number counts them.",
+  "Антон Бранков": {"for": "Иван Алексиев", "label": "Временен (за Иван Алексиев)", "unsure": true, "source": "INFERRED: votes exactly at the sessions where Алексиев is absent"}
  }
 }

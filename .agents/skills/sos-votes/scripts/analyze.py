@@ -2,11 +2,20 @@
 
 usage: python3 -I analyze.py <votes.json> <sessions.json> <councillors.json> <out dir> [<groups.json>]
 
-Writes decisions.csv, ballots.csv (with the group at the time), members.csv, seats.csv and summary.json.
+Writes decisions.csv, ballots.csv (with the group at the time), declared.csv, members.csv, seats.csv and summary.json.
 Group changes, name aliases and substitutes come from groups.json (next to this script by default).
-Only votes with a roll call of 20+ names count; a vote followed by a revote in the same session is dropped.
+Only votes with a roll call of 20+ names count; a quorum check is no decision and is left out; a vote followed by
+a revote in the same session is dropped, also when the revote has no roll call of its own or a quorum check
+stands between the two.
+
+A ballot or a seat is `unsure` when the councillor's group on that day rests on no dated source (between
+unsureFrom and sureFrom of a move in groups.json), or the voter is a substitute groups.json marks unsure. Such a
+ballot is written out with the group it would have, flagged, and enters none of the numbers of summary.json.
 """
-import collections, csv, itertools, json, os, pathlib, sys
+import collections, csv, json, os, pathlib, sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).parent))  # -I keeps the script's folder out of the path
+from stats import is_contested, summarize  # noqa: E402
 
 votes_path, sessions_path, roster_path, outdir = sys.argv[1:5]
 groups_path = sys.argv[5] if len(sys.argv) > 5 else pathlib.Path(__file__).with_name('groups.json')
@@ -17,6 +26,8 @@ G = load(groups_path)
 J = G['joint']
 BREAKAWAY = set(J['breakaway'])
 MOVES = sorted((m['name'], m['from'], m['group']) for m in G['moves'])
+# [unsureFrom, sureFrom) of each move that has one: no sureFrom leaves the group unsure to the end of the mandate
+UNSURE = [(m['name'], m['unsureFrom'], m.get('sureFrom', '9999')) for m in G['moves'] if 'unsureFrom' in m]
 ALIASES = {k: v for k, v in G['aliases'].items() if k != '_'}
 SUBSTITUTES = {k: v for k, v in G['substitutes'].items() if k != '_'}
 
@@ -38,37 +49,49 @@ def group_at(name, date):
     return G['by_list'].get(party, '—')
 
 
+def unsure_at(name, date):
+    if name in SUBSTITUTES:
+        return bool(SUBSTITUTES[name].get('unsure'))
+    return any(n == name and a <= date < b for n, a, b in UNSURE)
+
+
 votes = load(votes_path)
 proto = {s['id']: s.get('protocol') for s in load(sessions_path)}
 for v in votes:
     v['votes'] = {ALIASES.get(n, n): x for n, x in v['votes'].items()}
-for a, b in zip(votes, votes[1:]):
-    a['superseded'] = b['session_id'] == a['session_id'] and b['kind'] == 'revote'
-votes[-1]['superseded'] = False
-roll = [v for v in votes if len(v['votes']) >= 20 and not v['superseded']]
+    v['declared'] = [{**d, 'name': ALIASES.get(d['name'], d['name'])} for d in v['declared']]
+# A vote is superseded by a revote right after it in the same session. Quorum checks are no votes on anything: one
+# between a vote and its revote ("Няма кворум" → "Проверка на кворума" → "Прегласуване") does not shield the vote,
+# and one the protocol heads "Прегласуване" revotes nothing.
+decided = [v for v in votes if v['result'] != 'quorum']
+for a, b in zip(decided, decided[1:] + [None]):
+    a['superseded'] = b is not None and b['session_id'] == a['session_id'] and b['kind'] == 'revote'
+roll = [v for v in decided if len(v['votes']) >= 20 and not v['superseded']]
 for v in roll:
-    cast = sum(v['totals'].values())
-    v['contested'] = (min(v['totals']['for'], v['totals']['against'] + v['totals']['abstain']) / cast >= 0.2 if cast else False) or not v['passed']
+    v['contested'] = is_contested(v['totals'], v['passed'])
     v['groups'] = {n: group_at(n, v['date']) for n in v['votes']}
+    v['unsure'] = {n for n in v['votes'] if unsure_at(n, v['date'])}
 
 unknown = sorted({n for v in roll for n, g in v['groups'].items() if g == '—'})
 LABEL = {'for': 'За', 'against': 'Против', 'abstain': 'Въздържал се'}
+flag = lambda unsure: '1' if unsure else ''
 vid = lambda v: f"{v['session_id']}-{v['seq']}"
 out = lambda name: open(f'{outdir}/{name}', 'w', newline='', encoding='utf-8')
 with out('decisions.csv') as f:
     w = csv.writer(f)
     w.writerow(['vote_id', 'session', 'session_id', 'date', 'year', 'item', 'subject', 'kind', 'motion', 'outcome', 'passed',
-                'for', 'against', 'abstain', 'contested', 'protocol'])
+                'for', 'against', 'abstain', 'contested', 'protocol', 'result', 'verified', 'reasons', 'page'])
     for v in roll:
         w.writerow([vid(v), v['session'], v['session_id'], v['date'], v['date'][:4], v['item'], v['subject'], v['kind'],
                     v.get('motion', ''), v['outcome'], int(v['passed']), v['totals']['for'], v['totals']['against'],
-                    v['totals']['abstain'], int(v['contested']), proto.get(v['session_id']) or ''])
+                    v['totals']['abstain'], int(v['contested']), proto.get(v['session_id']) or '',
+                    v['result'], int(v['verified']), ';'.join(v['reasons']), v['page']])
 with out('ballots.csv') as f:
     w = csv.writer(f)
-    w.writerow(['vote_id', 'name', 'vote', 'group'])
+    w.writerow(['vote_id', 'name', 'vote', 'group', 'unsure'])
     for v in roll:
         for n, x in sorted(v['votes'].items()):
-            w.writerow([vid(v), n, LABEL[x], v['groups'][n]])
+            w.writerow([vid(v), n, LABEL[x], v['groups'][n], flag(n in v['unsure'])])
 last = {}
 for v in roll:
     for n in v['votes']:
@@ -80,38 +103,21 @@ with out('members.csv') as f:
         w.writerow([n, g, d])
 
 
-def summarize(vs):
-    con = [v for v in vs if v['contested']]
-    pos = {}
-    for v in con:
-        by = collections.defaultdict(collections.Counter)
-        for n, x in v['votes'].items():
-            by[v['groups'][n]][x] += 1
-        pos[vid(v)] = by
-    cohesion = {}
-    for g in {g for p in pos.values() for g in p}:
-        num = den = 0
-        for p in pos.values():
-            c = p.get(g)
-            if c and sum(c.values()) >= 2:
-                num += max(c.values()); den += sum(c.values())
-        if den:
-            cohesion[g] = round(num / den, 3)
-    groups = sorted(cohesion)
-    agree = {}
-    for a, b in itertools.combinations(groups, 2):
-        both = [(p[a].most_common(1)[0][0], p[b].most_common(1)[0][0]) for p in pos.values() if a in p and b in p]
-        if len(both) >= 10:
-            agree[f'{a}|{b}'] = (round(sum(x == y for x, y in both) / len(both), 3), len(both))
-    return {'votes': len(vs), 'contested': len(con), 'failed': sum(not v['passed'] for v in vs),
-            'cohesion': dict(sorted(cohesion.items(), key=lambda x: -x[1])), 'agreement': agree}
+# summary.json counts every vote decisions.csv holds, as the dashboard does (the site counts the verified ones only),
+# but no unsure ballot: a group's cohesion is not to rest on a guess of who was in it.
+def counted(v):
+    return {'totals': v['totals'], 'passed': v['passed'],
+            'ballots': [(v['groups'][n], x) for n, x in v['votes'].items() if n not in v['unsure']]}
 
 
-summary = {'all': summarize(roll)}
+summary = {'all': summarize([counted(v) for v in roll])}
 for y in sorted({v['date'][:4] for v in roll}):
-    summary[y] = summarize([v for v in roll if v['date'][:4] == y])
+    summary[y] = summarize([counted(v) for v in roll if v['date'][:4] == y])
 json.dump(summary, open(f'{outdir}/summary.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
-print(f"{len(votes)} votes, {len(roll)} roll-call (after revotes), sessions {len({v['session_id'] for v in roll})}; unknown group: {unknown}")
+print(f"{len(votes)} votes, {len(roll)} roll-call (after revotes and quorum checks), sessions "
+      f"{len({v['session_id'] for v in roll})}; unknown group: {unknown}")
+unsure = collections.Counter(n for v in roll for n in v['unsure'])
+print(f"unsure ballots (left out of summary.json): {sum(unsure.values())}", dict(sorted(unsure.items())))
 for k, s in summary.items():
     print(k, s['votes'], s['contested'], s['failed'], s['cohesion'])
 
@@ -128,11 +134,30 @@ for v in roll:
     for sub, s in SUBSTITUTES.items():  # a substitute holds the seat of the councillor they replace
         if sub in seats_by_session[sid]:
             seats_by_session[sid].pop(s['for'], None)
+date_of = {v['session_id']: v['date'] for v in roll}
 with out('seats.csv') as f:
     w = csv.writer(f)
-    w.writerow(['session_id', 'name', 'group'])
+    w.writerow(['session_id', 'name', 'group', 'unsure'])
     for sid in sorted(seats_by_session):
         for n, g in sorted(seats_by_session[sid].items()):
-            w.writerow([sid, n, g])
+            w.writerow([sid, n, g, flag(unsure_at(n, date_of[sid]))])
 sizes = collections.Counter(len(x) for x in seats_by_session.values())
 print('seats per session:', sorted(sizes.items()))
+
+# declared.csv: the ballots councillors declared after the roll call ("не успях да гласувам, да се зачете „За“"),
+# for the votes of decisions.csv. A declaration is only theirs to make for a seat they hold: one naming somebody
+# without a seat that day (the councillor a substitute stood in for, a misread name) is left out and counted.
+written = left_out = 0
+with out('declared.csv') as f:
+    w = csv.writer(f)
+    w.writerow(['vote_id', 'name', 'vote', 'was', 'group', 'unsure', 'quote'])
+    for v in roll:
+        for d in v['declared']:
+            n = d['name']
+            if n not in seats_by_session[v['session_id']]:
+                left_out += 1
+                continue
+            written += 1
+            w.writerow([vid(v), n, LABEL[d['vote']], LABEL[d['was']] if d['was'] else '', group_at(n, v['date']),
+                        flag(unsure_at(n, v['date'])), d['quote']])
+print(f'declared ballots: {written} written, {left_out} left out (no seat at the session)')

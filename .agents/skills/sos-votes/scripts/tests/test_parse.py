@@ -49,6 +49,37 @@ LATER = '''Резултат от гласуването: 'за' - 2, 'проти
      1. Анна Стойкова: За
      2. Борис Бонев: Въздържал се
 '''
+# Headings whose committee paragraph or debate starts mid-line, once behind OCR noise, and roll calls whose
+# header OCR misspells.
+RUN_ON = '''Точка 1 (Първа)
+Доклад № СОА24-ВК66-2 от г-н Б. Бонев, относно
+определяне на представители в областния съвет. Изказвания:
+Резултат от гласуването: 'за' - 1, 'против' - 0 и 'въздържали се' - 0. Приема се.
+Обшо гласували: 1
+     1. Анна Стойкова: За
+
+Точка 2 (Втора)
+Доклад № СОА24-ВК66-3 от г-н Б. Бонев, относно
+учредяване на право на строеж в бъдеща сграда. Постоянната комисия по
+икономика, като водеща, подкрепя доклада.
+Резултат от гласуването: 'за' - 1, 'против' - 0 и 'въздържали се' - 0. Приема се.
+Общшо гласували: 1
+     1. Анна Стойкова: За
+
+Точка 3 (Трета)
+Доклад № СОА24-ВК66-4 от г-н Б. Бонев, относно
+разпоредителна сделка на болница „св. Йоан Кръстител” и КАД. па Постоянната комисия по
+икономика, като водеща, подкрепя доклада.
+Резултат от гласуването: 'за' - 1, 'против' - 0 и 'въздържали се' - 0. Приема се.
+     1. Анна Стойкова: За
+
+Точка 4 (Четвърта)
+Доклад № СОА24-ВК66-5 от г-н Б. Бонев, относно
+отчет за 2024 г. на Постоянната комисия по екология.
+Постоянната комисия по екология, като водеща, подкрепя доклада.
+Резултат от гласуването: 'за' - 1, 'против' - 0 и 'въздържали се' - 0. Приема се.
+     1. Анна Стойкова: За
+'''
 
 
 class Parse(unittest.TestCase):
@@ -60,7 +91,8 @@ class Parse(unittest.TestCase):
             (tmp / 'sessions.json').write_text(json.dumps(
                 [{'id': '2024-01-01-01', 'no': 1, 'date': '2024-01-01'},
                  {'id': '2024-01-15-02', 'no': 2, 'date': '2024-01-15'},
-                 {'id': '2024-01-29-03', 'no': 3, 'date': '2024-01-29'}]), encoding='utf-8')
+                 {'id': '2024-01-29-03', 'no': 3, 'date': '2024-01-29'},
+                 {'id': '2024-02-12-04', 'no': 4, 'date': '2024-02-12'}]), encoding='utf-8')
             (tmp / 'councillors.json').write_text(json.dumps({'councillors': [
                 {'name': n, 'term': '2023'} for n in ('Анна Стойкова', 'Борис Бонев', 'Радослав Александров')]},
                 ensure_ascii=False), encoding='utf-8')
@@ -71,6 +103,7 @@ class Parse(unittest.TestCase):
             (tmp / 'texts' / 'protokol-2024-01-15-02.ocr.txt').write_text(PAGE_1 + '1\n' + PAGE_2 + '2\n',
                                                                           encoding='utf-8')
             (tmp / 'texts' / 'protokol-2024-01-29-03.layer.txt').write_text(LATER, encoding='utf-8')
+            (tmp / 'texts' / 'protokol-2024-02-12-04.layer.txt').write_text(RUN_ON, encoding='utf-8')
             run = subprocess.run([sys.executable, '-I', str(SCRIPT), tmp / 'sessions.json', tmp / 'texts',
                                   tmp / 'councillors.json', tmp / 'votes.json'], capture_output=True, text=True)
             if run.returncode:
@@ -131,6 +164,19 @@ class Parse(unittest.TestCase):
         self.assertFalse(no_quorum['passed'])
         self.assertFalse(no_quorum['verified'])
         self.assertEqual(no_quorum['reasons'], ['no-quorum'])
+
+    def run_on(self):
+        return [v for v in self.votes if v['session_id'] == '2024-02-12-04']
+
+    def test_subject_ends_where_the_committee_or_the_debate_starts_mid_line(self):
+        self.assertEqual([v['subject'] for v in self.run_on()],
+                         ['Определяне на представители в областния съвет',
+                          'Учредяване на право на строеж в бъдеща сграда',
+                          'Разпоредителна сделка на болница „св. Йоан Кръстител” и КАД',
+                          'Отчет за 2024 г. на Постоянната комисия по екология'])
+
+    def test_outcome_stops_at_a_misspelt_roll_call_header(self):
+        self.assertEqual([v['outcome'] for v in self.run_on()], ['Приема се.'] * 4)
 
 
 if __name__ == '__main__':

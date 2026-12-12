@@ -106,7 +106,13 @@ def norm_name(n):
 
 
 HEADING_END = re.compile(r'^\s*(?:Постоянн|Комисия|Господин|Госпожа|Г-н|Г-жа)')
-ROLL_HEADER = re.compile(r'^\s*Общо\s+гласували', re.I)
+ROLL_HEADER = re.compile(r'^\s*Об[щш]{1,2}о\s+гласували', re.I)  # OCR: "Обшо", "Общшо"
+# The heading's end in the middle of a line: the committees' paragraph or "Изказвания:" after the subject's full
+# stop, sometimes behind a scrap of OCR ("КАД. па Постоянната", "Банкя“. -ч, Постоянната"), with the "П" lost
+# ("остоянната") or the committee's own line lost ("… център). въз основа на състоялите се разисквания"). The scrap
+# is never a preposition: "отчет за 2024 г. на Постоянната комисия" is a subject that names a committee.
+SUBJECT_END = re.compile(r'\.\s+(?:(?!(?:на|по|от|за|до|в|с|и|към)\s)[^\w\s]*\w{0,2}[^\w\s]*\s+)?'
+                         r'(?:П?остоянн|Комисия|Изказвания|въз основа на състоялите се)')
 KEYS = ('for', 'against', 'abstain')
 
 
@@ -125,7 +131,10 @@ def item_heading(lines, i):
 def item_subject(block):
     """The report's 'относно ...' clause of the heading, cleaned, or None when the heading has none."""
     m = re.search(r'относно\s+(.*?)\.?\s*$', '\n'.join(block), re.S)
-    return clean_subject(m.group(1)) if m else None
+    if not m:
+        return None
+    end = SUBJECT_END.search(m.group(1))
+    return clean_subject(m.group(1)[:end.start()] if end else m.group(1))
 
 
 def quote_of(line):

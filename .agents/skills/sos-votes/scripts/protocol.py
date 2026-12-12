@@ -29,6 +29,11 @@ _ACCEPTED = re.compile(r'приемат? се|се приемат?|е прие(?
 # A misprinted negation ("Предложението на е прието", "Не ес приема") reads as acceptance, yet its counts show a
 # rejection: a negation-like word before "прие…" that is not one of the rejections above leaves the outcome unread.
 _MISPRINT = re.compile(r'\bна е прие|\bне\s+[а-я]{1,3}\s+прие', re.I)
+# "Реално …" after the outcome says what the vote meant in effect: "Становището на водещата комисия е прието. Реално
+# докладът е отхвърлен." (session 2024-07-11-15). The motion was then the committee's opinion, not the report, so a
+# ballot "За" may have been one against the report, whether the words seem to agree or not. Only a sentence that
+# begins with it: a speaker's "няма реално да подкрепим" in the middle of one qualifies nothing.
+_IN_EFFECT = re.compile(r'(?:^|(?<=[.!?]))\s*Реално\b')
 # OCR reads the count's digits as these letters and signs; anything else is left unread rather than guessed.
 _LOOKALIKES = str.maketrans({**dict.fromkeys('Оо', '0'), **dict.fromkeys('Oo([]|', '0'), **dict.fromkeys('Зз', '3'),
                              **dict.fromkeys('бБ', '6'), **dict.fromkeys('lI', '1')})
@@ -77,8 +82,12 @@ def read_outcome(text):
 
     A rejection is cut out before acceptance is looked for ("не се приема" holds "се приема"); words of both
     kinds, or of neither, leave the outcome unread for a person to settle. "No decision for want of quorum" is
-    'no-quorum' only when it is all the chairman says of the outcome and names the quorum.
+    'no-quorum' only when it is all the chairman says of the outcome and names the quorum. An outcome the
+    chairman qualifies "Реално …" is unread, agreeing or not: the motion was a committee's opinion on the report, and
+    what a ballot on it meant for the report is not for the parser to settle.
     """
+    if _IN_EFFECT.search(text):
+        return 'unread'
     if _NO_DECISION.search(text):
         rest = _NO_DECISION.sub(' ', text)
         plain = re.search(r'кворум', text, re.I) and not (_REJECTED.search(rest) or _ACCEPTED.search(rest))

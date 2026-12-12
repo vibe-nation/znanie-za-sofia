@@ -1,0 +1,68 @@
+"""The definitions behind every number of the votes: a contested vote, a group's majority, cohesion, agreement.
+
+analyze.py (summary.json, the dashboard) and site.py (the site's own check) both count with these, so the two
+cannot drift apart. The site's page counts in TypeScript and must repeat them exactly: its numbers are checked
+against what site.py writes.
+
+Pure functions, standard library only. A vote here is {'totals': {for, against, abstain}, 'passed': bool,
+'ballots': [(group, vote), ...]}: the caller decides which ballots are sure enough to count.
+"""
+import collections
+import itertools
+
+KEYS = ('for', 'against', 'abstain')
+
+
+def majority(counts):
+    """The single most frequent of for/against/abstain, or None on a tie for first or with no ballots.
+
+    A tie is no position: the old code let the roll call's order decide, which made a group's "position" depend
+    on whose name comes first in the alphabet.
+    """
+    top = max((counts.get(k, 0) for k in KEYS), default=0)
+    winners = [k for k in KEYS if counts.get(k, 0) == top]
+    return winners[0] if top and len(winners) == 1 else None
+
+
+def is_contested(totals, passed):
+    """The minority (the smaller of "for" and "against + abstain") is at least a fifth of the votes cast, or the
+    motion was not adopted. Counted in integers, so that exactly a fifth is never lost to rounding."""
+    cast = sum(totals[k] for k in KEYS)
+    minority = min(totals['for'], totals['against'] + totals['abstain'])
+    return not passed or (cast > 0 and 5 * minority >= cast)
+
+
+def summarize(votes):
+    """{'votes', 'contested', 'failed', 'cohesion': {group: share}, 'agreement': {'A|B': [share, n]}}.
+
+    Cohesion of a group: on contested votes where at least two of its members voted, the share of their ballots
+    that match the group's most frequent vote; a tie counts its larger half, as it is the most any one position
+    got. Agreement of two groups: the share of contested votes, among those where both have a majority, on which
+    the two majorities are the same; only pairs with at least 10 such votes, and only groups that have a cohesion
+    (a one-member group has no position to agree with).
+    """
+    contested = [v for v in votes if is_contested(v['totals'], v['passed'])]
+    counts = []
+    for v in contested:
+        by = collections.defaultdict(collections.Counter)
+        for group, x in v['ballots']:
+            by[group][x] += 1
+        counts.append(by)
+    cohesion = {}
+    for g in {g for by in counts for g in by}:
+        num = den = 0
+        for by in counts:
+            c = by.get(g)
+            if c and sum(c.values()) >= 2:
+                num += max(c.values())
+                den += sum(c.values())
+        if den:
+            cohesion[g] = round(num / den, 3)
+    agreement = {}
+    for a, b in itertools.combinations(sorted(cohesion), 2):
+        both = [(majority(by[a]), majority(by[b])) for by in counts if a in by and b in by]
+        both = [(x, y) for x, y in both if x and y]
+        if len(both) >= 10:
+            agreement[f'{a}|{b}'] = [round(sum(x == y for x, y in both) / len(both), 3), len(both)]
+    return {'votes': len(votes), 'contested': len(contested), 'failed': sum(not v['passed'] for v in votes),
+            'cohesion': dict(sorted(cohesion.items(), key=lambda x: (-x[1], x[0]))), 'agreement': agreement}
