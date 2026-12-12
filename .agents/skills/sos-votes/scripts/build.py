@@ -49,6 +49,23 @@ print(f'roll calls matching the announced totals: {match} of {len(lists)} ({rate
 if rate < 0.99:
     failed.append('match rate below 99%: the parser misreads something, look at the mismatches parse.py printed')
 
+# What the page may count: only verified votes enter its numbers, so the reasons of the rest are printed here
+# (a vote may have more than one). Quorum checks are no decision and are left out by the analysis.
+reasons = collections.Counter(r for v in lists for r in v['reasons'])
+ballots = [b for v in lists for b in v['declared']]
+print(f'audit of roll-call votes: {len(lists)} in all')
+for label, n in [('verified', sum(v['verified'] for v in lists)),
+                 ('count-mismatch', reasons['count-mismatch']),
+                 ('count-unread', reasons['count-unread']),
+                 ('outcome-unread', reasons['outcome-unread']),
+                 ('no-quorum', reasons['no-quorum']),
+                 ('quorum checks (left out)', sum(v['result'] == 'quorum' for v in lists))]:
+    print(f'  {label:<24} {n}')
+print(f"  {'with a declared ballot':<24} {sum(bool(v['declared']) for v in lists)}   (ballots: {len(ballots)}, "
+      f"of them corrections: {sum(b['was'] is not None for b in ballots)}; "
+      f"sentences naming nobody: {sum(len(v['notes']) for v in lists)})")
+print(f"  {'from scanned protocols':<24} {sum(v['scanned'] for v in lists)}")
+
 print(f'roll-call votes: {sum(after.values())} in {len(after)} sessions')
 new = sorted(set(after) - set(before))
 if before:

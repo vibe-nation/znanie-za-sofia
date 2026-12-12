@@ -10,13 +10,25 @@ import re
 
 _QUOTES = '„“"”\'‘’'
 # A ballot is a whole word: after an opening quote in any case ("„за“", "„Въздържали се“", OCR's "„Въздържалсе“"),
-# without one only capitalised, so "да се зачете за заседанието" is not a ballot.
+# without one only capitalised, so "да се зачете за заседанието" is not a ballot. The word is all that is quoted:
+# a closing quote, a sign or the end of the text follows it (OCR reads a closing quote as "44"), so neither
+# "„за заседанието“" nor "За заседанието" is one.
 _VOTES = r'за|против|въздържал(?:а|и)?\s*се'
 _VOTE_WORD = (r'(?:[' + _QUOTES + r']+\s*(?i:(?P<quoted>' + _VOTES + r'))|(?-i:(?P<plain>За|Против|Въздържал(?:а|и)?\s*се)))'
-              r'(?![а-яА-Я])')
-# After the roll call the chairman's words are one sentence: "Приема се", "Не се приема", "Избран е".
-_REJECTED = re.compile(r'не се приемат?|не е прие(?:то|т|та)|не са приети|не е избран\w*|отхвърл', re.I)
-_ACCEPTED = re.compile(r'приемат? се|се приемат?|е прие(?:то|т|та)|са приети|приема предлож|е избран\w*', re.I)
+              r'(?=\s*(?:[' + _QUOTES + r'\d.,;:!?)]|$))')
+# After the roll call the chairman's words are one sentence: "Приема се", "Не се приема", "Избран е". A vote on a
+# decision returned by the mayor or the governor is followed by the decision itself: "Изменя Решение № …",
+# "Потвърждава се Решение № …", "Повторно приема и изменя Решение № …".
+_REJECTED = re.compile(r'не се приемат?|не се прие\b|не е прие(?:то|т|та)|не са приети|не е избран\w*|отхвърл', re.I)
+# "Няма взето решение, тъй като няма кворум" ends a vote on a report too few took part in: nobody rejected it, nothing
+# was decided. It is no quorum check either, which says no more than "Има кворум" or "Няма кворум".
+_NO_DECISION = re.compile(r'(?:няма|не е)\s+(?:(?:взето|прието)\s+)?решение'
+                          r'|няма кворум за (?:приемане|вземане|взимане)', re.I)
+_ACCEPTED = re.compile(r'приемат? се|се приемат?|е прие(?:то|т|та)|са приети|приема предлож|е избран\w*'
+                       r'|приема и изменя|приема изменен|изменя(?: се)? решение|потвърждава се решение', re.I)
+# A misprinted negation ("Предложението на е прието", "Не ес приема") reads as acceptance, yet its counts show a
+# rejection: a negation-like word before "прие…" that is not one of the rejections above leaves the outcome unread.
+_MISPRINT = re.compile(r'\bна е прие|\bне\s+[а-я]{1,3}\s+прие', re.I)
 # OCR reads the count's digits as these letters and signs; anything else is left unread rather than guessed.
 _LOOKALIKES = str.maketrans({**dict.fromkeys('Оо', '0'), **dict.fromkeys('Oo([]|', '0'), **dict.fromkeys('Зз', '3'),
                              **dict.fromkeys('бБ', '6'), **dict.fromkeys('lI', '1')})
@@ -61,14 +73,20 @@ def read_count(raw):
 
 
 def read_outcome(text):
-    """'quorum', 'passed', 'failed' or 'unread', from the chairman's words after a result.
+    """'quorum', 'no-quorum', 'passed', 'failed' or 'unread', from the chairman's words after a result.
 
     A rejection is cut out before acceptance is looked for ("не се приема" holds "се приема"); words of both
-    kinds, or of neither, leave the outcome unread for a person to settle.
+    kinds, or of neither, leave the outcome unread for a person to settle. "No decision for want of quorum" is
+    'no-quorum' only when it is all the chairman says of the outcome and names the quorum.
     """
+    if _NO_DECISION.search(text):
+        rest = _NO_DECISION.sub(' ', text)
+        plain = re.search(r'кворум', text, re.I) and not (_REJECTED.search(rest) or _ACCEPTED.search(rest))
+        return 'no-quorum' if plain else 'unread'
     rejected = bool(_REJECTED.search(text))
-    accepted = bool(_ACCEPTED.search(_REJECTED.sub(' ', text)))
-    if rejected and accepted:
+    rest = _REJECTED.sub(' ', text)
+    accepted = bool(_ACCEPTED.search(rest))
+    if (rejected and accepted) or _MISPRINT.search(rest):
         return 'unread'
     if rejected:
         return 'failed'

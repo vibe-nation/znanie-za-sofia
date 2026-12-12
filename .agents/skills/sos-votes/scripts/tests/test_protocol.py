@@ -59,6 +59,39 @@ class Outcome(unittest.TestCase):
         self.assertEqual(read_outcome('Господин Х не е избран.'), 'failed')
         self.assertEqual(read_outcome('Госпожа Х не е избрана за заместник-председател.'), 'failed')
 
+    def test_decision_read_out_as_adopted(self):
+        # after a vote on a decision returned by the mayor or the governor, the protocol prints the decision itself
+        for text in ('Повторно приема и изменя Решение № 604 по Протокол № 66 от 23.07.2026 г.',
+                     'Приема изменено и допълнено Решение № 605 по Протокол № 66.',
+                     'Изменя Решение № 381 по Протокол № 62/28.05.2026 година на Столичния общински съвет.',
+                     'Изменя се Решение № 383 от 29.05.2025 г. по Протокол № 39.',
+                     'Потвърждава се Решение № 1090 по Протокол № 53/18.12.2025 г.'):
+            self.assertEqual(read_outcome(text), 'passed', text)
+
+    def test_no_decision_for_want_of_quorum(self):
+        # a vote on a report that too few took part in: nobody rejected it, and it is no quorum check either
+        for text in ('Няма взето решение, тъй като няма кворум при гласуване на доклада.',
+                     'Не е взето решение, тъй като няма кворум.',
+                     'Няма прието решение, тъй като няма кворум за приемането му.',
+                     'Няма решение, тъй като няма кворум за вземане на решението.',
+                     'Няма кворум за приемане на решение.',
+                     'Няма кворум за взимане на решение'):
+            self.assertEqual(read_outcome(text), 'no-quorum', text)
+        self.assertEqual(read_outcome('Няма кворум. Повторна проверка на кворума.'), 'quorum')
+
+    def test_no_decision_without_quorum_named_or_with_other_words_is_unread(self):
+        self.assertEqual(read_outcome('Няма взето решение.'), 'unread')
+        self.assertEqual(read_outcome('Няма взето решение, тъй като няма кворум. Приема се.'), 'unread')
+
+    def test_past_tense_rejection(self):
+        self.assertEqual(read_outcome('Колеги, не се прие това предложение.'), 'failed')
+
+    def test_misprinted_negation_is_unread(self):
+        # protocol 7 prints "на" for "не" under 21 votes for, protocol 16 "ес" for "се": neither is plain words
+        self.assertEqual(read_outcome('Предложението на е прието.'), 'unread')
+        self.assertEqual(read_outcome('Не ес приема предложението на вносителя.'), 'unread')
+        self.assertEqual(read_outcome('Предложението на господин Бонев е прието.'), 'passed')
+
     def test_outcome_across_a_line_break_and_case(self):
         self.assertEqual(read_outcome('Предложението\nсе ПРИЕМА.'), 'passed')
 
@@ -148,6 +181,12 @@ class Declared(unittest.TestCase):
         text = 'Г-н Р. Александров казва, че гласът му да се зачете за заседанието.'
         got, notes = declared(text, SEATS)
         self.assertEqual((got, len(notes)), ([], 1))  # nothing is guessed; a person reads the sentence
+
+    def test_a_vote_word_followed_by_more_words_is_no_ballot(self):
+        # the ballot is the whole of what is quoted: a closing quote or the sentence's end comes right after it
+        for tail in ('„за заседанието“.', 'За заседанието.', '„Против решението“.'):
+            got, notes = declared(f'Г-н Р. Александров казва, че гласът му да се зачете {tail}', SEATS)
+            self.assertEqual((got, len(notes)), ([], 1), tail)
 
     def test_ballot_with_one_quote_missing(self):
         got, _ = declared('Г-н Р. Александров казва, че не е успял да гласува и гласът му да се зачете За“.', SEATS)
