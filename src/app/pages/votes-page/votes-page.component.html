@@ -47,7 +47,6 @@
         [period]="period()"
         [member]="m"
         [photos]="photos()"
-        [ballot]="ballot()"
         [pick]="pick()"
         [committee]="chosen().committee"
         [committeeFromView]="committeeFromView()"
@@ -116,6 +115,16 @@
             Показани са гласуванията от заседанията, на които <strong>{{ name }}</strong> е в състава на съвета.
           </p>
         }
+        @if (m !== null) {
+          <!-- How they voted: counts that narrow this list, and nothing above it. -->
+          <app-votes-ballot-filter
+            [votes]="d"
+            [period]="period()"
+            [member]="m"
+            [ballot]="ballot()"
+            [category]="category()"
+            (ballotChange)="ballot.set($event)" />
+        }
         @if (pickLine(); as line) {
           <p class="votes-member votes-pick" aria-live="polite">
             {{ line }}
@@ -124,6 +133,10 @@
         }
 
         <div class="votes-filters">
+          @if (hasCategories()) {
+            <!-- What the points are about, as a tree: by subject, kind of decision, submitter, district, company. -->
+            <app-votes-category-tree [nodes]="categoryNodes()" [selected]="category()" [path]="categoryPath()" (picked)="setCategory($event)" />
+          }
           <label class="votes-filter votes-filter--text">
             <span class="votes-filter-label">Търсене в темата</span>
             <input
@@ -144,24 +157,11 @@
               }
             </select>
           </label>
-          @if (m !== null) {
-            <label class="votes-filter">
-              <span class="votes-filter-label">Глас</span>
-              <select class="votes-input" name="glas" (change)="setBallot($any($event.target).value)">
-                <option value="" [selected]="ballot() === null">всички</option>
-                <option value="for" [selected]="ballot() === 'for'">За</option>
-                <option value="against" [selected]="ballot() === 'against'">Против</option>
-                <option value="abstain" [selected]="ballot() === 'abstain'">Въздържал се</option>
-                <option value="none" [selected]="ballot() === 'none'">Не гласува</option>
-                <option value="declared" [selected]="ballot() === 'declared'">Заявено след гласуването</option>
-              </select>
+          @if (m !== null && !memberUnsure()) {
+            <label class="votes-check">
+              <input type="checkbox" name="razlichno" [checked]="againstOwnGroup()" (change)="againstOwnGroup.set($any($event.target).checked)" />
+              различно от своята група
             </label>
-            @if (!memberUnsure()) {
-              <label class="votes-check">
-                <input type="checkbox" name="razlichno" [checked]="againstOwnGroup()" (change)="againstOwnGroup.set($any($event.target).checked)" />
-                различно от своята група
-              </label>
-            }
           }
           <label class="votes-check">
             <input type="checkbox" name="razdelen" [checked]="contestedOnly()" (change)="contestedOnly.set($any($event.target).checked)" />

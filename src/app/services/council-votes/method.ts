@@ -188,6 +188,17 @@ function groups(input: MethodInput): string {
  * them: where from, what is verified, why not, the scans, the hand check,
  * what is missing, the words, the groups, and how far the data goes.
  */
+/* The list's dropdown „Категория“ (`categories.ts`; the rules are `categories.py` of the `sos-votes` skill). */
+const CATEGORY_WORDS =
+  'Категориите в списъка (по предмет, по вид на решението, по вносител, по район и по дружество) са определени с правила по думите в темата на точката, ' +
+  'а вносителят е взет от реда „Доклад … от …“ под заглавието на точката в протокола. ' +
+  'Категориите са на точката, затова всички гласувания по нея са в едни и същи категории. ' +
+  'Една точка може да е в няколко категории, така че числата до тях не се събират до броя на гласуванията. ' +
+  'Правилата четат думи, а не смисъл: може да пропуснат точка или да я сложат в категория, в която не е. ' +
+  'Точка, в чиято тема правилата не разпознават нищо, няма категория, а доклад, чийто вносител не се чете, е в „Неразчетен вносител“. ' +
+  'Съветник вносител стои при групата, в която е бил в деня на заседанието. ' +
+  'Категориите само стесняват списъка и броя на гласовете над него; останалите числа на страницата не зависят от тях';
+
 export function methodTexts(input: MethodInput): string[] {
   return [
     sources(input),
@@ -199,6 +210,7 @@ export function methodTexts(input: MethodInput): string[] {
     GROUP_WORDS,
     REPORT_WORDS,
     BALLOT_WORDS,
+    CATEGORY_WORDS,
     groups(input),
     `Данни до протокол № ${input.asOf.no} от ${day(input.asOf.date)}`,
   ].filter((text): text is string => text !== null);

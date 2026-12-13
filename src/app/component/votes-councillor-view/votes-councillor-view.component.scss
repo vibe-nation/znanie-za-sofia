@@ -1,4 +1,4 @@
-/* One councillor's view: the head, the counts and the strip, the groups they
+/* One councillor's view: the head, how often they voted, the groups they
    vote with, their ballots by committee. The colours are the pages' own
    (`.pg` in pages.scss) and the roll call's (`council-vote.ts`). On a phone
    the bars and their counts stack and the buttons wrap. */
@@ -141,77 +141,6 @@
 .vcv-part-share {
   margin-left: 0.35rem;
   font-variant-numeric: tabular-nums;
-}
-
-.vcv-ballots {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-/* A count that is a filter: pressed, it is inked in, as the period switch. */
-.vcv-ballot {
-  appearance: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  min-height: 2.5rem;
-  padding: 0.35rem 0.9rem;
-  border: 1px solid var(--search-rim);
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--ink);
-  font: inherit;
-  cursor: pointer;
-
-  strong {
-    font-variant-numeric: tabular-nums;
-  }
-
-  &:hover:not(:disabled) {
-    border-color: var(--ink);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--ink);
-    outline-offset: 2px;
-  }
-
-  &[aria-pressed='true'] {
-    border-color: var(--ink);
-    background: var(--ink);
-    color: var(--surface);
-  }
-
-  &:disabled {
-    cursor: default;
-    opacity: 0.55;
-  }
-}
-
-.vcv-ballot--declared {
-  font-size: 0.9rem;
-}
-
-.vcv-dot {
-  flex: none;
-  width: 0.7rem;
-  height: 0.7rem;
-  border-radius: 50%;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.6);
-}
-
-.vcv-strip {
-  display: flex;
-  height: 0.6rem;
-  margin: 0.75rem 0 0;
-  overflow: hidden;
-  border-radius: 999px;
-  background: var(--surface-3);
-}
-
-.vcv-strip-part {
-  height: 100%;
 }
 
 .vcv-section {

@@ -1,0 +1,86 @@
+/* The councillor's ballots over the list of their votes: counts that are
+   filters, and the strip of their shares. The colours are the roll call's
+   (`council-vote.ts`); on a phone the buttons wrap. */
+
+:host {
+  display: block;
+  margin: 0.25rem 0 1rem;
+}
+
+.vbf-ballots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* A count that is a filter: pressed, it is inked in, as the period switch. */
+.vbf-ballot {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.5rem;
+  padding: 0.35rem 0.9rem;
+  border: 1px solid var(--search-rim);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+
+  strong {
+    font-variant-numeric: tabular-nums;
+  }
+
+  &:hover:not(:disabled) {
+    border-color: var(--ink);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  &[aria-pressed='true'] {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--surface);
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.55;
+  }
+}
+
+.vbf-ballot--declared {
+  font-size: 0.9rem;
+}
+
+.vbf-dot {
+  flex: none;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.6);
+}
+
+.vbf-strip {
+  display: flex;
+  height: 0.6rem;
+  margin: 0.75rem 0 0;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-3);
+}
+
+.vbf-strip-part {
+  height: 100%;
+}
+
+.vbf-small {
+  margin: 0.4rem 0 0;
+  color: var(--pg-ink-2);
+  font-size: 0.85rem;
+  line-height: 1.45;
+}

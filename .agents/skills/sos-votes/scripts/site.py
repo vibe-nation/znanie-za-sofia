@@ -6,7 +6,8 @@ usage: python3 -I site.py <data dir> <committees.json> <councillors.json> <out> 
 <data dir> is the folder analyze.py writes to: decisions.csv (the votes that count), ballots.csv, seats.csv,
 declared.csv, with votes-mandate.json, missed-results.json (parse.py), sessions.json and protocols-text/ beside
 them. <committees.json> gives the committees' ids and labels, <councillors.json> the three names and the party
-colours; supervisory-board-vote.json, beside it, the colours of the groups that are no one party's. --checked records
+colours; supervisory-board-vote.json, beside it, the colours of the groups that are no one party's, and
+companies.json, beside it too, the municipal companies' names for the categories. --checked records
 that a sample was checked by hand against the PDF files (the day, how many votes, how many protocols, all rounds
 together); without it the record of the file already at <out> is kept, the one field that outlives a run, so a run
 after <out> was deleted or reverted loses or rolls back the record.
@@ -24,6 +25,10 @@ Two files are written, both or neither: every check that stops the script runs b
   groups       every group a seat was held under (`name`, `color`), by its seats at the last session, largest first;
                the indices of `seats` point into it;
   committees   the standing committees (`id`, `label`) of committees.json;
+  categories   the tree of categories the points are sorted by (categories.py), flat and in pre-order, a parent
+               before its children: `id` (Latin, the page's address of the node, the same from run to run), `label`,
+               and `parent`, an index into this list, missing for the five roots (by subject, by kind of decision,
+               by submitter, by district, by company). Only the nodes some point is in, and their ancestors;
   members      everyone who held a seat, by name (the roll call's two names), with `fullName` (the three names of
                councillors.json, missing for a substitute outside it) and `slug` (personSlug of the name, as the page
                builds it): index of `seats` and `declared`;
@@ -33,7 +38,10 @@ Two files are written, both or neither: every check that stops the script runs b
   points       the agenda points with a vote: `session` (index), `no`, the subject (or the heading where no subject
                was read) and the committee that led the report, with the protocol's words (`committeeQuote`), only
                where lead.py recognised it. A heading whose number parse.py could not tell is a point of its own,
-               without `no` and without a committee, after the numbered point before it;
+               without `no` and without a committee, after the numbered point before it. `tags`: the indices of the
+               `categories` the point is in, the most specific node of each (a point in a node is in its ancestors
+               too), ascending; missing for a point no rule labels. Who submitted the report is read from the
+               protocol's text, so a point of a session without one, or without a number, has no such label;
   votes        one entry a vote of decisions.csv: `id` (the session's id and the vote's place in it, which a parser
                change may renumber), `point` (index), `kind`, `motion`, `outcome` (the chair's words), `result`
                (passed, failed, unread, no-quorum), `announced` (what the chair read out, null where a count did not
@@ -64,6 +72,7 @@ import re
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))  # -I keeps the script's folder out of the path
+from categories import headings, slug, tags, tree  # noqa: E402,F401  (slug: the members' addresses)
 from lead import leading  # noqa: E402
 from stats import summarize  # noqa: E402
 
@@ -76,32 +85,6 @@ LETTER = {'За': 'f', 'Против': 'a', 'Въздържал се': 's'}
 STATS = {'f': 'for', 'a': 'against', 's': 'abstain'}
 REASONS = ('count-mismatch', 'count-unread', 'outcome-unread', 'opinion-vote', 'no-quorum')
 ROSTER_TERM = '2023'
-
-# The table of src/app/services/translit.ts (the Streamlined System), copied: the page builds the same addresses
-# with personSlug, and a member whose slug differs between the two would have no page.
-TO_LATIN = {
-    'а': 'a', 'б': 'b', 'в': 'v', 'г': 'g', 'д': 'd', 'е': 'e', 'ж': 'zh', 'з': 'z', 'и': 'i', 'й': 'y', 'к': 'k',
-    'л': 'l', 'м': 'm', 'н': 'n', 'о': 'o', 'п': 'p', 'р': 'r', 'с': 's', 'т': 't', 'у': 'u', 'ф': 'f', 'х': 'h',
-    'ц': 'ts', 'ч': 'ch', 'ш': 'sh', 'щ': 'sht', 'ъ': 'a', 'ь': 'y', 'ю': 'yu', 'я': 'ya',
-}
-
-
-def slug(name):
-    """personSlug of slugs.ts: the name in Latin, lower case, every run of anything else a hyphen.
-
-    Lower case from the start: the TypeScript keeps the case until its last step, which comes to the same."""
-    text, out, i = name.lower(), [], 0
-    while i < len(text):
-        ch = text[i]
-        # The law's one general exception: word-final -ия is -ia, not -iya.
-        if ch == 'и' and text[i + 1:i + 2] == 'я' and text[i + 2:i + 3] not in TO_LATIN:
-            out.append('ia')
-            i += 2
-            continue
-        out.append(TO_LATIN.get(ch, ch))
-        i += 1
-    return re.sub(r'[^a-z0-9]+', '-', ''.join(out)).strip('-')
-
 
 def sure_ballots(ballots, seats, group_names):
     """The (group, for/against/abstain) of the ballots stats.summarize counts: recorded, of a sure seat, not declared.
@@ -216,6 +199,10 @@ def main():
     roster = {c['name']: c for c in councillors['councillors'] if c['term'] == ROSTER_TERM}
     others = load(args.councillors.with_name('supervisory-board-vote.json'))['colors']
     committees = [{'id': c['id'], 'label': c['label']} for c in load(args.committees)['committees']]
+    municipal = load(args.councillors.with_name('companies.json'))['companies']
+    # The other form of a councillor's name, where the reports have one and the roll call another.
+    aliases = {form: name for form, name in load(pathlib.Path(__file__).with_name('groups.json'))['aliases'].items()
+               if form != '_'}
     committee_ids = {c['id'] for c in committees}
 
     # The sessions of the file: those with a vote in decisions.csv, in the order of their ids (the date first).
@@ -248,11 +235,12 @@ def main():
         session_seats[sid] = [[member[n], group_index[g]] + ([1] if unsure else []) for n, g, unsure in seats[sid]]
 
     texts = protocol_texts(data)
-    leaders = {}
+    leaders, heads = {}, {}
     for sid in session_ids:
         if sid in texts:
-            leaders[sid] = {p['number']: p for p in leading(texts[sid].read_text(encoding='utf-8', errors='replace'))
-                            if p['leader']}
+            text = texts[sid].read_text(encoding='utf-8', errors='replace')
+            leaders[sid] = {p['number']: p for p in leading(text) if p['leader']}
+            heads[sid] = headings(text)
     unknown = {p['leader'] for found in leaders.values() for p in found.values()} - committee_ids
     if unknown:
         sys.exit(f'lead.py names committees that committees.json does not have: {sorted(unknown)}')
@@ -279,7 +267,12 @@ def main():
         point_key[d['vote_id']] = previous = key
         if point_text.setdefault(key, text) != text:
             sys.exit(f'the votes of point {key[:2]} have different subjects: {point_text[key]} / {text}')
-    points = []
+    # The categories of each point (categories.py): by its subject, and by who submitted its report, read from the
+    # heading under „Точка N“ in the protocol's text. `made` gathers the nodes the points themselves make.
+    points, labels, made = [], [], {}
+    seat_names = {sid: {n: n for n, _, _ in held} for sid, held in seats.items()}
+    for sid, names in seat_names.items():
+        names.update({form: name for form, name in aliases.items() if name in names})
     for i, key in enumerate(sorted(point_text, key=lambda k: (session_index[k[0]], *k[1:]))):
         point_of[key] = i
         sid, no = key[0], (key[1] if key[2] == 0 else None)
@@ -287,6 +280,13 @@ def main():
         lead = leaders.get(sid, {}).get(no) if no else None
         points.append(compact({'session': session_index[sid], 'no': no, 'subject': subject, 'heading': heading,
                                'committee': lead and lead['leader'], 'committeeQuote': lead and lead['quote']}))
+        labels.append(tags(subject, no, heads.get(sid, {}).get(no) if no else None, seat_names[sid],
+                           {n: (g, unsure) for n, g, unsure in seats[sid]}, municipal, made))
+    categories = tree(set().union(*labels), made, group_names)
+    node = {c['id']: i for i, c in enumerate(categories)}
+    for point, found in zip(points, labels):
+        if found:
+            point['tags'] = sorted(node[key] for key in found)
 
     recorded = collections.defaultdict(dict)
     for b in rows(data / 'ballots.csv'):
@@ -364,6 +364,7 @@ def main():
         'protocols': len(texts),
         'groups': [{'name': g, 'color': colours[g]} for g in group_names],
         'committees': committees,
+        'categories': categories,
         'members': members,
         'sessions': sessions,
         'points': points,
@@ -382,6 +383,13 @@ def main():
     print('audit:', json.dumps(doc['audit'], ensure_ascii=False))
     print(f"{len(sessions)} sessions, {len(points)} points, {len(members)} members, {len(group_names)} groups; "
           f"votes with a committee: {sum('committee' in points[v['point']] for v in votes)}")
+    # How much the rules of categories.py label: a root that falls far from run to run means a rule lost its words.
+    roots = [c for c in categories if 'parent' not in c]
+    for root in roots:
+        n = sum(any(key == root['id'] or key.startswith(root['id'] + '-') for key in found) for found in labels)
+        print(f"  {root['label']}: {n} of {len(points)} points")
+    print(f"  submitter not read: {sum('vnositel-nerazcheten' in found for found in labels)} points; "
+          f"{len(categories)} categories")
     print(f'{args.out}: {len(raw.encode("utf-8")):,} bytes')
     for field, n in largest_fields(doc):
         print(f'  {field:24} {n:>10,}')

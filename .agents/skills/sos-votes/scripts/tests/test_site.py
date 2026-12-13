@@ -68,7 +68,9 @@ VOTES = [
     mandate_vote(50, 0, None, 'Дневен ред', 'Предложение за дневен ред', {'for': 3, 'against': 0, 'abstain': None},
                  {'for': 2, 'against': 0, 'abstain': 0}, 131, ['Г-н Някой казва, че не е успял да гласува']),
 ]
-OPINIONS = 'Точка 16 (Доклад)\nПостоянната комисия по {}, като водеща, и Постоянната комисия по транспорт подкрепят доклада.\n'
+OPINIONS = ('Точка 16 (Доклад)\nДоклад № 1 от г-н Борис Бонев и г-жа Вера Трета - общински съветници, относно избор на '
+            'надзорен съвет на „Топлофикация София“ ЕАД в район „Банкя“.\n'
+            'Постоянната комисия по {}, като водеща, и Постоянната комисия по транспорт подкрепят доклада.\n')
 
 
 def write_csv(path, header, rows):
@@ -113,6 +115,9 @@ def fixture(tmp, seats=SEATS, colors=None, declared=DECLARED, decisions=DECISION
     (tmp / 'councillors.json').write_text(json.dumps({
         'parties': PARTIES, 'groups': [{'id': 'spasi', 'name': 'Спаси София', 'color': '#F4B42B'}],
         'councillors': ROSTER}, ensure_ascii=False), encoding='utf-8')
+    (tmp / 'companies.json').write_text(json.dumps({'companies': [
+        {'id': 'toplofikacia', 'label': 'Топлофикация София', 'names': [{'name': '„Топлофикация София“ ЕАД'}]}]},
+        ensure_ascii=False), encoding='utf-8')
     (tmp / 'supervisory-board-vote.json').write_text(json.dumps(
         {'colors': colors if colors is not None else {'Независими': '#6b7280'}}, ensure_ascii=False), encoding='utf-8')
 
@@ -151,7 +156,7 @@ class Site(unittest.TestCase):
         self.assertTrue(self.raw.endswith('}\n'))
         self.assertEqual(self.raw.count('\n'), 1)
         self.assertEqual(list(self.file), ['description', 'from', 'asOf', 'protocols', 'groups', 'committees',
-                                           'members', 'sessions', 'points', 'votes', 'audit', 'check'])
+                                           'categories', 'members', 'sessions', 'points', 'votes', 'audit', 'check'])
 
     def test_the_head_of_the_file(self):
         f = self.file
@@ -202,12 +207,36 @@ class Site(unittest.TestCase):
 
     def test_points_with_the_leading_committee_of_the_protocol(self):
         [procedure, point] = self.file['points']
-        self.assertEqual(procedure, {'session': 0, 'no': 0, 'heading': 'Дневен ред'})
+        self.assertEqual({k: v for k, v in procedure.items() if k != 'tags'},
+                         {'session': 0, 'no': 0, 'heading': 'Дневен ред'})
         self.assertEqual(point['no'], 16)
         self.assertEqual(point['subject'], 'Избор на надзорен съвет')
         self.assertNotIn('heading', point)
         self.assertEqual(point['committee'], 'finance')
         self.assertTrue(point['committeeQuote'].endswith('като водеща'))
+
+    def test_the_categories_are_a_tree_in_pre_order_and_each_point_names_its_nodes(self):
+        nodes = self.file['categories']
+        for i, n in enumerate(nodes):
+            self.assertLess(n.get('parent', -1), i, n)  # a parent stands before its children
+        self.assertEqual([n['id'] for n in nodes if 'parent' not in n],
+                         ['predmet', 'vid', 'vnositel'])  # no point of a district or a company: no such root
+        self.assertEqual(len({n['id'] for n in nodes}), len(nodes))
+        [procedure, point] = self.file['points']
+        named = lambda p: {nodes[i]['id'] for i in p['tags']}
+        self.assertEqual(named(procedure), {'predmet-protsedurni'})
+        # Борис under his group of the day; Вера, whose group that day is unsure, under the councillors alone
+        self.assertEqual(named(point), {
+            'predmet-druzhestva', 'vid-izbor', 'vnositel-savetnitsi-gerb-sds-boris-bonev', 'vnositel-savetnitsi'})
+        self.assertEqual(point['tags'], sorted(point['tags']))
+        boris = next(n for n in nodes if n['id'] == 'vnositel-savetnitsi-gerb-sds-boris-bonev')
+        self.assertEqual((boris['label'], nodes[boris['parent']]['label']), ('Борис Бонев', 'ГЕРБ–СДС'))
+
+    def test_the_subject_is_the_points_own_not_the_headings(self):
+        # the heading in the protocol names a company and a district; the point's subject, which the page shows
+        # and the rules read, names neither
+        ids = {n['id'] for n in self.file['categories']}
+        self.assertFalse(any(i.startswith(('rayon-', 'druzhestvo-')) for i in ids))
 
     def test_check_counts_the_verified_votes_and_sure_ballots_only(self):
         check = self.file['check']
@@ -227,8 +256,12 @@ class Site(unittest.TestCase):
     def test_it_prints_the_audit_and_the_largest_fields(self):
         lines = self.printed.splitlines()
         self.assertTrue(lines[0].startswith('audit: {"votes": 2, "verified": 1'))
-        self.assertTrue(lines[2].endswith('bytes'))
-        self.assertEqual(len(lines[3:-1]), 10)  # the ten largest fields
+        size = next(i for i, line in enumerate(lines) if line.endswith('bytes'))
+        # how much the rules labelled, a root a line, then the submitters not read
+        self.assertEqual(lines[2:size - 1], ['  По предмет: 2 of 2 points', '  По вид на решението: 1 of 2 points',
+                                             '  По вносител: 1 of 2 points'])
+        self.assertTrue(lines[size - 1].startswith('  submitter not read: 0 points; '))
+        self.assertEqual(len(lines[size + 1:-1]), 10)  # the ten largest fields
         self.assertTrue(lines[-1].endswith('council-votes-members.json: 3 slugs'))
 
 

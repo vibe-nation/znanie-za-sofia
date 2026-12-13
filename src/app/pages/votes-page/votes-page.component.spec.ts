@@ -366,22 +366,27 @@ describe('VotesPageComponent', () => {
     expect(el.querySelector('app-votes-councillor-picker')).toBeNull();
   });
 
-  it('opens the view of the councillor the address names, in place of the picker, and its buttons narrow the list', async () => {
+  it('opens the view of the councillor the address names, in place of the picker, and the ballots over the list narrow it', async () => {
     const el = await open('/glasuvaniya-sos?savetnik=anna-stoykova', of(FILE));
     expect(el.querySelector('app-votes-councillor-picker')).toBeNull();
     expect(text(el.querySelector('app-votes-councillor-view h2'))).toBe('Анна Стойкова');
     expect(text(el.querySelector('#votes-list-title'))).toBe('Гласуванията на Анна Стойкова 2');
     // Only the verified vote is counted: one „за“.
-    const za = [...el.querySelectorAll<HTMLButtonElement>('.vcv-ballot')].find((b) => text(b) === 'За 1')!;
+    // The buttons are in the list's section, not in the view above it.
+    expect(el.querySelector('app-votes-councillor-view .vbf-ballot')).toBeNull();
+    const za = [...el.querySelectorAll<HTMLButtonElement>('#votes-list .vbf-ballot')].find((b) => text(b) === 'За 1')!;
+    const part = text(el.querySelector('.vcv-part'));
     za.click();
     await settle();
     expect(za.getAttribute('aria-pressed')).toBe('true');
-    expect(el.querySelector<HTMLSelectElement>('select[name="glas"]')?.value).toBe('for');
     // As many rows as the count: the unverified vote is in neither.
     expect(el.querySelectorAll('.vl-row').length).toBe(1);
-    el.querySelector<HTMLButtonElement>('.vcv-ballot[aria-pressed="true"]')!.click();
+    // The view's numbers stay over all the ballots.
+    expect(text(el.querySelector('.vcv-part'))).toBe(part);
+    za.click();
     await settle();
-    expect(el.querySelector<HTMLSelectElement>('select[name="glas"]')?.value).toBe('');
+    expect(za.getAttribute('aria-pressed')).toBe('false');
+    expect(el.querySelectorAll('.vl-row').length).toBe(2);
   });
 
   it('opens the view of a name pressed in a card, and closes the card', async () => {
@@ -395,15 +400,13 @@ describe('VotesPageComponent', () => {
 
   it("lets go of the councillor's filters when going back to all the councillors", async () => {
     const el = await open('/glasuvaniya-sos?savetnik=boris-bonev', of(FILE));
-    const select = el.querySelector<HTMLSelectElement>('select[name="glas"]')!;
-    select.value = 'against';
-    select.dispatchEvent(new Event('change'));
+    [...el.querySelectorAll<HTMLButtonElement>('.vbf-ballot')].find((b) => text(b).startsWith('Против'))!.click();
     await settle();
     expect(el.querySelectorAll('.vl-row').length).toBe(1);
     el.querySelector<HTMLAnchorElement>('.vcv-back')!.click();
     await settle();
     expect(el.querySelector('app-votes-councillor-picker')).not.toBeNull();
-    expect(el.querySelector('select[name="glas"]')).toBeNull();
+    expect(el.querySelector('.vbf-ballot')).toBeNull();
     expect(text(el.querySelector('#votes-list-title'))).toBe('Всички гласувания 2');
   });
 
@@ -426,8 +429,8 @@ describe('VotesPageComponent', () => {
     expect(text(el.querySelector('.vl-star'))).toBe(
       '* В протокола на това гласуване има заявен след гласуването глас, чието име не се чете. Вижте картончето.'
     );
-    // Counted nowhere else: the view's „Не гласува“ is the roll call's.
-    expect([...el.querySelectorAll('.vcv-ballot')].map(text)).toContain('Не гласува 1');
+    // Counted nowhere else: the list's „Не гласува“ is the roll call's.
+    expect([...el.querySelectorAll('.vbf-ballot')].map(text)).toContain('Не гласува 1');
   });
 
   it("lets go of a committee chosen in the councillor's view when going back to all the councillors, and keeps one chosen in the list", async () => {
@@ -617,5 +620,96 @@ describe('VotesPageComponent', () => {
     expect(el.querySelector('app-votes-group-tables')).toBeNull();
     expect(el.querySelector('app-votes-committee-table')).toBeNull();
     expect(el.querySelector('app-fold-text')).not.toBeNull();
+  });
+
+  /* The file of two sittings, sorted: the point of 2024 is a sale of property, that of 2025 is sport. */
+  function sorted(perSession: number): VotesFile {
+    const file = manyVotes(perSession);
+    file.categories = [
+      { id: 'predmet', label: 'По предмет' },
+      { id: 'predmet-imoti', label: 'Имоти и собственост', parent: 0 },
+      { id: 'predmet-imoti-prodazhba', label: 'Продажба', parent: 1 },
+      { id: 'predmet-sport', label: 'Спорт', parent: 0 },
+    ];
+    file.points[0].tags = [2];
+    file.points[1].tags = [3];
+    return file;
+  }
+
+  const subjects = (el: HTMLElement) => new Set([...el.querySelectorAll('.vl-row')].map((row) => (text(row).includes('Точка от 2024') ? 2024 : 2025)));
+
+  it('has no dropdown of categories for a file that sorts its points into none', async () => {
+    const el = await open('/glasuvaniya-sos', of(FILE));
+    expect(el.querySelector('app-votes-category-tree')).toBeNull();
+    // and an address that names a category then names nothing
+    TestBed.resetTestingModule();
+    const named = await open('/glasuvaniya-sos?kategoriya=predmet-sport', of(FILE));
+    expect(named.querySelectorAll('.vl-row').length).toBe(2);
+  });
+
+  it('lists only the votes of the category the address names, and names it on the dropdown', async () => {
+    const el = await open('/glasuvaniya-sos?kategoriya=predmet-imoti-prodazhba', of(sorted(4)));
+    expect(text(el.querySelector('#votes-list-title'))).toBe('Гласувания 4');
+    expect(subjects(el)).toEqual(new Set([2024]));
+    expect(text(el.querySelector('.vcat-button'))).toBe('По предмет › Имоти и собственост › Продажба ▾');
+  });
+
+  it('opens with every category for an address that names none of the file', async () => {
+    const el = await open('/glasuvaniya-sos?kategoriya=predmet-nyama', of(sorted(4)));
+    expect(text(el.querySelector('#votes-list-title'))).toBe('Всички гласувания 8');
+    expect(text(el.querySelector('.vcat-button'))).toBe('всички категории ▾');
+  });
+
+  it('keeps a category chosen in the tree in the address, with as many rows as the tree said, and lets go with „всички категории“', async () => {
+    const el = await open('/glasuvaniya-sos', of(sorted(4)));
+    const press = async (target: Element | undefined | null) => {
+      (target as HTMLElement).click();
+      await settle();
+    };
+    const pick = (label: string) => [...el.querySelectorAll('.vcat-pick')].find((b) => text(b).startsWith(label)) ?? null;
+    await press(el.querySelector('.vcat-button'));
+    await press(el.querySelector('.vcat-root'));
+    expect(text(pick('Спорт'))).toBe('Спорт 4');
+    await press(pick('Спорт'));
+    expect(TestBed.inject(Router).url).toContain('kategoriya=predmet-sport');
+    expect(text(el.querySelector('#votes-list-title'))).toBe('Гласувания 4');
+    expect(subjects(el)).toEqual(new Set([2025]));
+    await press(el.querySelector('.vcat-button'));
+    await press(el.querySelector('.vcat-all'));
+    expect(TestBed.inject(Router).url).not.toContain('kategoriya');
+    expect(el.querySelectorAll('.vl-row').length).toBe(8);
+  });
+
+  it('counts in the tree under the other filters of the list', async () => {
+    const el = await open('/glasuvaniya-sos', of(sorted(4)));
+    // „само неприетите“: every second vote of each point
+    const failed = el.querySelector<HTMLInputElement>('input[name="neprieti"]')!;
+    failed.click();
+    await settle();
+    el.querySelector<HTMLElement>('.vcat-button')!.click();
+    await settle();
+    el.querySelector<HTMLElement>('.vcat-root')!.click();
+    await settle();
+    expect([...el.querySelectorAll('.vcat-pick')].map(text)).toEqual(['Имоти и собственост 2', 'Спорт 2']);
+  });
+
+  it('keeps a chosen category on the dropdown and in its tree when a year has no vote in it', async () => {
+    const el = await open('/glasuvaniya-sos?kategoriya=predmet-sport&period=2024', of(sorted(4)));
+    expect(el.querySelectorAll('.vl-row').length).toBe(0);
+    expect(text(el.querySelector('.vcat-button'))).toBe('По предмет › Спорт ▾');
+    el.querySelector<HTMLElement>('.vcat-button')!.click();
+    await settle();
+    expect([...el.querySelectorAll('.vcat-pick')].map(text)).toEqual(['Имоти и собственост 4', 'Спорт 0']);
+  });
+
+  it("counts a councillor's ballots within the chosen category, and says so", async () => {
+    const all = await open('/glasuvaniya-sos?savetnik=anna-stoykova', of(sorted(4)));
+    expect([...all.querySelectorAll('.vbf-ballot')].map(text)).toContain('За 8');
+    expect(all.querySelector('.vbf-category')).toBeNull();
+    TestBed.resetTestingModule();
+    const el = await open('/glasuvaniya-sos?savetnik=anna-stoykova&kategoriya=predmet-sport', of(sorted(4)));
+    expect([...el.querySelectorAll('.vbf-ballot')].map(text)).toContain('За 4');
+    expect(text(el.querySelector('.vbf-category'))).toBe('Броят се гласуванията от избраната категория.');
+    expect(text(el.querySelector('#votes-list-title'))).toBe('Гласуванията на Анна Стойкова 4');
   });
 });

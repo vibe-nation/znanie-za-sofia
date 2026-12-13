@@ -18,7 +18,9 @@ import { FoldTextComponent } from '../../component/fold-text/fold-text.component
 import { NavigationComponent } from '../../component/navigation/navigation.component';
 import { type SegmentedOption, SegmentedComponent } from '../../component/segmented/segmented.component';
 import { catchError, forkJoin, of as just } from 'rxjs';
+import { VotesBallotFilterComponent } from '../../component/votes-ballot-filter/votes-ballot-filter.component';
 import { VotesCardComponent } from '../../component/votes-card/votes-card.component';
+import { VotesCategoryTreeComponent } from '../../component/votes-category-tree/votes-category-tree.component';
 import { VotesCommitteeTableComponent } from '../../component/votes-committee-table/votes-committee-table.component';
 import { VotesCouncillorPickerComponent } from '../../component/votes-councillor-picker/votes-councillor-picker.component';
 import { type CouncillorFilter, VotesCouncillorViewComponent } from '../../component/votes-councillor-view/votes-councillor-view.component';
@@ -26,7 +28,8 @@ import { VotesGroupTablesComponent } from '../../component/votes-group-tables/vo
 import { VotesListComponent } from '../../component/votes-list/votes-list.component';
 import type { PersonEntry, SourcedText } from '../../models';
 import { type GroupPick, pickLine } from '../../services/council-votes/councillor';
-import { filterVotes, listedCommittees, monthSpan, NO_FILTER, readParams, seatOf, voteParams } from '../../services/council-votes/list';
+import { categoryPath, categoryTree } from '../../services/council-votes/categories';
+import { filterVotes, type ListFilter, listedCommittees, monthSpan, NO_FILTER, readParams, seatOf, voteParams } from '../../services/council-votes/list';
 import { methodTexts } from '../../services/council-votes/method';
 import type { Independents } from '../../services/council-votes/tables';
 import { type Ballot, decode, type Vote, type Votes, type VotesFile } from '../../services/council-votes/model';
@@ -72,7 +75,8 @@ function yearsBetween(from: string, to: string): string[] {
  * the list says so and what the build wrote stays.
  *
  * What is chosen lives in the address, so that a link can be sent:
- * `?period=2025`, `?savetnik=<slug>`, `?komisiya=<id>`, `?glasuvane=<id>&str=<page>`.
+ * `?period=2025`, `?savetnik=<slug>`, `?komisiya=<id>`, `?kategoriya=<id>`,
+ * `?glasuvane=<id>&str=<page>`.
  * A value that names nothing is read as nothing chosen (`readParams`); a vote's
  * link whose page is not the vote's any more opens none, and says so.
  *
@@ -87,6 +91,8 @@ function yearsBetween(from: string, to: string): string[] {
     RouterLink,
     NavigationComponent,
     SegmentedComponent,
+    VotesBallotFilterComponent,
+    VotesCategoryTreeComponent,
     VotesListComponent,
     VotesCardComponent,
     VotesCouncillorPickerComponent,
@@ -214,7 +220,7 @@ export class VotesPageComponent implements OnInit {
   /** What the address names, read against the file. */
   protected readonly chosen = computed(() => {
     const data = this.data();
-    return data ? readParams(data, this.params()) : { member: null, committee: null, vote: null, stale: false };
+    return data ? readParams(data, this.params()) : { member: null, committee: null, category: null, vote: null, stale: false };
   });
 
   /* The councillor and the committee apart, as plain values: `chosen` is a
@@ -223,6 +229,8 @@ export class VotesPageComponent implements OnInit {
      its first page, losing the row just pressed) when only the card changes. */
   protected readonly member = computed(() => this.chosen().member);
   private readonly committee = computed(() => this.chosen().committee);
+  /** The category the list is narrowed to (`?kategoriya=`): an index of the file's categories. */
+  protected readonly category = computed(() => this.chosen().category);
 
   /**
    * The councillor the address names, from the summary's roster, for the
@@ -301,26 +309,52 @@ export class VotesPageComponent implements OnInit {
     return data && pick ? pickLine(this.rows().length, data.file.groups[pick.group].name, pick.together) : null;
   });
 
+  /** Every filter of the list but the category, which the tree of categories counts under. */
+  private readonly filter = computed((): ListFilter => ({
+    ...NO_FILTER,
+    text: this.text(),
+    committee: this.committee(),
+    member: this.member(),
+    ballot: this.ballot(),
+    againstOwnGroup: this.againstOwnGroup(),
+    ids: this.pick()?.ids ?? null,
+    contestedOnly: this.contestedOnly(),
+    failedOnly: this.failedOnly(),
+  }));
+
   protected readonly rows = computed((): readonly Vote[] => {
     const data = this.data();
     const of = this.ofPeriod();
     if (!data || !of) return [];
-    return filterVotes(data, of, {
-      ...NO_FILTER,
-      text: this.text(),
-      committee: this.committee(),
-      member: this.member(),
-      ballot: this.ballot(),
-      againstOwnGroup: this.againstOwnGroup(),
-      ids: this.pick()?.ids ?? null,
-      contestedOnly: this.contestedOnly(),
-      failedOnly: this.failedOnly(),
-    });
+    return filterVotes(data, of, { ...this.filter(), category: this.category() });
+  });
+
+  /** The file sorts its points into categories: an older one, or a spec's, has none, and then no dropdown. */
+  protected readonly hasCategories = computed(() => (this.data()?.categories.length ?? 0) > 0);
+
+  /**
+   * The tree the dropdown „Категория“ shows: beside each node, how many rows
+   * the list would have with that node chosen and every other filter as it
+   * is, so a number in the tree is the count the list's heading then gives.
+   * Counted over the votes the other filters keep, the category let go.
+   */
+  protected readonly categoryNodes = computed(() => {
+    const data = this.data();
+    const of = this.ofPeriod();
+    if (!data || !of || !this.hasCategories()) return [];
+    return categoryTree(data, filterVotes(data, of, this.filter()), this.category());
+  });
+
+  /** The chosen category in words, from its tree down, for the dropdown's button. */
+  protected readonly categoryPath = computed(() => {
+    const data = this.data();
+    return data ? categoryPath(data, this.category()) : [];
   });
 
   /** Some filter or a councillor narrows the list: its heading is then „Гласувания“, not „Всички гласувания“. */
   protected readonly narrowed = computed(
-    () => this.text().trim() !== '' || this.committee() !== null || this.member() !== null || this.contestedOnly() || this.failedOnly()
+    () =>
+      this.text().trim() !== '' || this.committee() !== null || this.category() !== null || this.member() !== null || this.contestedOnly() || this.failedOnly()
   );
 
   /** The heading of the list: whose votes it is, with a councillor chosen. */
@@ -403,6 +437,13 @@ export class VotesPageComponent implements OnInit {
     void this.setParams({ period: period === ALL ? null : period });
   }
 
+  /** A node of the tree of categories chosen, or „всички категории“: kept in the address by the node's id, as the committee is. */
+  protected setCategory(index: number | null): void {
+    const data = this.data();
+    if (!data) return;
+    void this.setParams({ kategoriya: index === null ? null : data.categories[index].id });
+  }
+
   /** The list's own select: a committee chosen there stays when going back to all the councillors. */
   protected setCommittee(id: string): void {
     void this.setParams({ komisiya: id || null });
@@ -455,16 +496,11 @@ export class VotesPageComponent implements OnInit {
 
   /** A press in the councillor's view: the list keeps what it asks for. */
   protected applyFilter(patch: CouncillorFilter): void {
-    if (patch.ballot !== undefined) this.ballot.set(patch.ballot);
     if (patch.pick !== undefined) this.pick.set(patch.pick);
     if (patch.committee !== undefined) {
       void this.setParams({ komisiya: patch.committee });
       this.committeeFromView.set(patch.committee !== null);
     }
-  }
-
-  protected setBallot(value: string): void {
-    this.ballot.set((value || null) as Ballot | null);
   }
 
   /** Closes the card (its button, Escape, a second press on its row) and gives the focus back to the row, if it is still listed. */

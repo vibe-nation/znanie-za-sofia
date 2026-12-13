@@ -61,6 +61,26 @@ export interface VotesFilePoint {
   committee?: string;
   /** The protocol's words that name it. */
   committeeQuote?: string;
+  /**
+   * Indices of `categories`: the most specific node of each tree the point
+   * is in (a point in a node is in its ancestors too). Left out for a point
+   * no rule labels.
+   */
+  tags?: number[];
+}
+
+/**
+ * A node of the tree of categories the points are sorted by (`categories.py`
+ * of the `sos-votes` skill): by subject, by kind of decision, by who
+ * submitted the report, by district, by company. The list is in pre-order, a
+ * parent before its children.
+ */
+export interface VotesFileCategory {
+  /** Latin, lower case: the node's name in the address (`?kategoriya=`), the same from run to run. */
+  id: string;
+  label: string;
+  /** Index into the same list; left out for the five roots. */
+  parent?: number;
 }
 
 export interface VotesFileDeclared {
@@ -116,6 +136,8 @@ export interface VotesFile {
   /** Largest first, by seats at the last session. */
   groups: VotesFileGroup[];
   committees: { id: string; label: string }[];
+  /** Optional: `site.py` has written it since December 2026, and a file without it has no categories to choose. */
+  categories?: VotesFileCategory[];
   members: VotesFileMember[];
   sessions: VotesFileSession[];
   points: VotesFilePoint[];
@@ -171,6 +193,12 @@ export interface Vote {
   declared: readonly { member: number; vote: Ballot; was?: Ballot; recorded?: Ballot; quote: string }[];
   notes: readonly string[];
   committee?: string;
+  /**
+   * Every category the vote's point is in, as indices of `Votes.categories`:
+   * the point's own nodes and all their ancestors, each once. The categories
+   * are of the point, so the votes of one point share the list.
+   */
+  tags: readonly number[];
 }
 
 export interface Votes {
@@ -178,6 +206,10 @@ export interface Votes {
   votes: readonly Vote[];
   /** Index into `file.members` by the slug of the councillor's page. */
   memberBySlug: ReadonlyMap<string, number>;
+  /** The file's tree of categories; empty for a file without one. */
+  categories: readonly VotesFileCategory[];
+  /** Index into `categories` by a node's id. */
+  categoryById: ReadonlyMap<string, number>;
 }
 
 const BALLOT_OF: Readonly<Record<string, Ballot>> = {
@@ -229,6 +261,16 @@ function decodeBallots(vote: VotesFileVote, seats: number): Ballot[] {
  */
 export function decode(file: VotesFile): Votes {
   const seatsBySession = new Map<number, readonly Seat[]>();
+  const categories = file.categories ?? [];
+  /* A point's nodes with their ancestors, built once a point: the reader
+     chooses a branch, and a point under a leaf of it is in the branch. */
+  const tagsByPoint = file.points.map((point): readonly number[] => {
+    const all = new Set<number>();
+    for (const tag of point.tags ?? []) {
+      for (let at: number | undefined = tag; at !== undefined && categories[at] && !all.has(at); at = categories[at].parent) all.add(at);
+    }
+    return [...all];
+  });
   const votes = file.votes.map((v): Vote => {
     const point = file.points[v.point];
     const sessionIndex = point.session;
@@ -269,8 +311,10 @@ export function decode(file: VotesFile): Votes {
       })),
       notes: v.notes ?? [],
       committee: point.committee,
+      tags: tagsByPoint[v.point],
     };
   });
   const memberBySlug = new Map(file.members.map((m, i) => [m.slug, i]));
-  return { file, votes, memberBySlug };
+  const categoryById = new Map(categories.map((c, i) => [c.id, i]));
+  return { file, votes, memberBySlug, categories, categoryById };
 }

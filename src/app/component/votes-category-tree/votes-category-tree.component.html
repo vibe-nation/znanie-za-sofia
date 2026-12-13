@@ -1,0 +1,67 @@
+<span class="vcat-label" id="vcat-label">Категория</span>
+<button
+  #button
+  type="button"
+  class="vcat-button"
+  aria-haspopup="tree"
+  aria-labelledby="vcat-label vcat-value"
+  [attr.aria-expanded]="open()"
+  [class.vcat-button--set]="selected() !== null"
+  (click)="toggle()">
+  <span class="vcat-value" id="vcat-value">{{ chosen() || 'всички категории' }}</span>&ngsp;
+  <span class="vcat-caret" aria-hidden="true">▾</span>
+</button>
+
+@if (open()) {
+  <div class="vcat-panel">
+    <button type="button" class="vcat-all" [attr.aria-current]="selected() === null ? 'true' : null" (click)="pick(null)">всички категории</button>
+    @if (nodes().length) {
+      <ul class="vcat-tree" role="tree" aria-labelledby="vcat-label">
+        <ng-container *ngTemplateOutlet="branch; context: { $implicit: nodes(), level: 1 }" />
+      </ul>
+    } @else {
+      <p class="vcat-empty">Няма гласувания с категория при тези филтри.</p>
+    }
+  </div>
+}
+
+<!-- A level of the tree. A root is one button that folds; any other node is a
+     button that chooses it, with an arrow of its own before it where it has
+     nodes under it. -->
+<ng-template #branch let-list let-level="level">
+  @for (node of list; track node.index) {
+    @let unfold = unfolded().has(node.index);
+    <li
+      class="vcat-item"
+      role="treeitem"
+      [attr.aria-level]="level"
+      [attr.aria-expanded]="node.children.length ? unfold : null"
+      [attr.aria-selected]="level > 1 ? selected() === node.index : null">
+      @if (level === 1) {
+        <button type="button" class="vcat-root" (click)="fold(node.index)">
+          <span class="vcat-arrow" [class.vcat-arrow--down]="unfold" aria-hidden="true">▸</span>
+          {{ node.label }}
+        </button>
+      } @else {
+        <div class="vcat-row" [class.vcat-row--chosen]="selected() === node.index">
+          @if (node.children.length) {
+            <button type="button" class="vcat-fold" [attr.aria-label]="(unfold ? 'Сгъни ' : 'Разгъни ') + node.label" (click)="fold(node.index)">
+              <span class="vcat-arrow" [class.vcat-arrow--down]="unfold" aria-hidden="true">▸</span>
+            </button>
+          } @else {
+            <span class="vcat-fold vcat-fold--none" aria-hidden="true"></span>
+          }
+          <button type="button" class="vcat-pick" [attr.aria-current]="selected() === node.index ? 'true' : null" (click)="pick(node.index)">
+            <span class="vcat-name">{{ node.label }}</span>&ngsp;
+            <span class="vcat-count">{{ node.count }}</span>
+          </button>
+        </div>
+      }
+      @if (node.children.length && unfold) {
+        <ul class="vcat-group" role="group">
+          <ng-container *ngTemplateOutlet="branch; context: { $implicit: node.children, level: level + 1 }" />
+        </ul>
+      }
+    </li>
+  }
+</ng-template>

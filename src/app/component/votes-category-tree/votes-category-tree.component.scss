@@ -1,0 +1,217 @@
+/* The list's filter by category: a button shaped as the page's other filters
+   (`.votes-input`), and under it the tree, over the list. */
+
+:host {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+
+  @media (max-width: 34rem) {
+    flex-basis: 100%;
+  }
+}
+
+.vcat-label {
+  color: var(--pg-ink-2);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.vcat-button {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  width: 100%;
+  max-width: 26rem;
+  min-width: 13rem;
+  height: 2.5rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--search-rim);
+  border-radius: 0.5rem;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  @media (max-width: 34rem) {
+    max-width: 100%;
+  }
+}
+
+/* A category is chosen: the button is inked in, as a pressed count. */
+.vcat-button--set {
+  border-color: var(--ink);
+  font-weight: 600;
+}
+
+.vcat-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vcat-caret {
+  flex: none;
+  color: var(--pg-ink-2);
+}
+
+.vcat-panel {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 20;
+  width: min(30rem, 92vw);
+  max-height: min(28rem, 70vh);
+  margin-top: 0.3rem;
+  padding: 0.4rem;
+  overflow-y: auto;
+  border: 1px solid var(--search-rim);
+  border-radius: 0.6rem;
+  background: var(--surface);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 18%);
+}
+
+.vcat-tree,
+.vcat-group {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Each level stands in from the one above by the width of an arrow. */
+.vcat-group {
+  padding-left: 1.1rem;
+}
+
+.vcat-all,
+.vcat-root,
+.vcat-pick,
+.vcat-fold {
+  appearance: none;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: -2px;
+  }
+}
+
+.vcat-all,
+.vcat-root {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  width: 100%;
+  min-height: 2.25rem;
+  padding: 0.3rem 0.5rem;
+  border-radius: 0.4rem;
+
+  &:hover {
+    background: var(--pg-hover, rgb(127 127 127 / 12%));
+  }
+}
+
+.vcat-all {
+  padding-left: 1.85rem;
+  color: var(--pg-ink-2);
+
+  &[aria-current='true'] {
+    color: var(--ink);
+    font-weight: 600;
+  }
+}
+
+.vcat-root {
+  font-weight: 700;
+}
+
+.vcat-row {
+  display: flex;
+  align-items: stretch;
+  border-radius: 0.4rem;
+
+  &:hover {
+    background: var(--pg-hover, rgb(127 127 127 / 12%));
+  }
+}
+
+.vcat-row--chosen {
+  background: var(--pg-hover, rgb(127 127 127 / 16%));
+
+  .vcat-name {
+    font-weight: 700;
+  }
+}
+
+.vcat-fold {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.9rem;
+  min-height: 2.1rem;
+  padding: 0;
+  border-radius: 0.4rem;
+}
+
+.vcat-fold--none {
+  cursor: default;
+}
+
+.vcat-arrow {
+  display: inline-block;
+  width: 0.9rem;
+  color: var(--pg-ink-2);
+  font-size: 0.8rem;
+  text-align: center;
+  transition: transform 0.12s;
+}
+
+.vcat-arrow--down {
+  transform: rotate(90deg);
+}
+
+.vcat-pick {
+  flex: 1;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-width: 0;
+  min-height: 2.1rem;
+  padding: 0.3rem 0.5rem 0.3rem 0;
+  border-radius: 0.4rem;
+}
+
+.vcat-count {
+  flex: none;
+  color: var(--pg-ink-2);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.vcat-empty {
+  margin: 0.4rem 0.5rem;
+  color: var(--pg-ink-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vcat-arrow {
+    transition: none;
+  }
+}

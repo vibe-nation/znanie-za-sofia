@@ -1,17 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { VOTE_SIDE_COLORS } from '../../services/council-vote';
-import {
-  type BallotButton,
-  ballotButtons,
-  committeeCounts,
-  type GroupPick,
-  groupStretches,
-  participation,
-  withGroupRows,
-} from '../../services/council-votes/councillor';
+import { committeeCounts, type GroupPick, groupStretches, participation, withGroupRows } from '../../services/council-votes/councillor';
 import { seatOf } from '../../services/council-votes/list';
-import type { Ballot, Votes } from '../../services/council-votes/model';
+import type { Votes } from '../../services/council-votes/model';
 import { inPeriod, type Period, profile } from '../../services/council-votes/stats';
 import { type PersonIndex, councillorPhoto, initialsOf } from '../../services/person-photo';
 import { type SegmentedOption, SegmentedComponent } from '../segmented/segmented.component';
@@ -19,22 +10,9 @@ import { SUBSTITUTE_NOTE } from '../votes-councillor-picker/votes-councillor-pic
 
 /** What a press in the view asks of the page's list; a key left out is left as it is. */
 export interface CouncillorFilter {
-  ballot?: Ballot | null;
   pick?: GroupPick | null;
   committee?: string | null;
 }
-
-/* The ballots said after the roll call have no colour of the roll call's: a
-   grey that is not „Не гласува“'s. */
-const DECLARED_COLOR = '#94a3b8';
-
-/* A ballot's colour, by the ballot: the roll call's green, red, amber and grey (`council-vote.ts`). */
-const BALLOT_COLORS: Readonly<Record<BallotButton['ballot'], string>> = {
-  for: VOTE_SIDE_COLORS['За'],
-  against: VOTE_SIDE_COLORS['Против'],
-  abstain: VOTE_SIDE_COLORS['Въздържал се'],
-  none: VOTE_SIDE_COLORS['Не гласува'],
-};
 
 const CONTESTED_OPTIONS: readonly SegmentedOption<boolean>[] = [
   { value: true, label: 'с разделен съвет' },
@@ -43,12 +21,12 @@ const CONTESTED_OPTIONS: readonly SegmentedOption<boolean>[] = [
 
 /**
  * One councillor in the chosen period: who they are and in which groups they
- * sat; how often they voted, and how, in four buttons that are both counts
- * and filters of the page's list; with which groups they vote and how often
- * apart from each; their ballots by committee. Every count is of the verified
- * votes (`stats.profile`); every press asks the page to narrow its list
- * (`filter`), which keeps the one state of the list and hands back here what
- * is pressed (`ballot`, `pick`, `committee`). With no seat in the period,
+ * sat; how often they voted; with which groups they vote and how often apart
+ * from each; their ballots by committee. How they voted, as buttons that
+ * narrow the list, is over the list itself (`VotesBallotFilterComponent`).
+ * Every count is of the verified votes (`stats.profile`); every press asks
+ * the page to narrow its list (`filter`), which keeps the one state of the
+ * list and hands back here what is pressed (`pick`, `committee`). With no seat in the period,
  * nothing but the name and that there is nothing to show.
  */
 @Component({
@@ -66,7 +44,6 @@ export class VotesCouncillorViewComponent {
   /** The portraits by name (`indexPeople`); `null` until they have loaded. */
   readonly photos = input<PersonIndex | null>(null);
   /** What the list is narrowed to now, for the buttons to show which is pressed. */
-  readonly ballot = input<Ballot | null>(null);
   readonly pick = input<GroupPick | null>(null);
   readonly committee = input<string | null>(null);
   /** The committee of the list was set here, by a row of „По комисии“: „← всички съветници“ lets go of it too. */
@@ -107,35 +84,12 @@ export class VotesCouncillorViewComponent {
   protected readonly anyUnsure = computed(() => this.stretches().some((s) => s.unsure));
 
   protected readonly participation = computed(() => participation(this.profile()));
-  protected readonly ballots = computed(() => ballotButtons(this.profile()));
-
-  /** The strip under the buttons: the same counts as shares of the verified votes of their sittings; nothing of nothing. */
-  protected readonly strip = computed(() => {
-    const total = this.profile().seatVotes;
-    if (total === 0) return [];
-    const { buttons, declared } = this.ballots();
-    return [
-      ...buttons.map((b) => ({ key: b.ballot, color: this.color(b), share: (100 * b.count) / total })),
-      { key: 'declared', color: DECLARED_COLOR, share: (100 * declared) / total },
-    ].filter((s) => s.share > 0);
-  });
 
   protected readonly groups = computed(() => withGroupRows(this.votes().file, this.profile()));
   /** Some group the councillor sat in for part of the period: its rows say so, and the line under the heading why. */
   protected readonly split = computed(() => this.groups().some((g) => g.tag !== null && g.tag !== 'своята група'));
 
   protected readonly committees = computed(() => this.profile().byCommittee.map((c) => ({ id: c.id, label: c.label, counts: committeeCounts(c.counts) })));
-
-  protected color(button: BallotButton): string {
-    return BALLOT_COLORS[button.ballot];
-  }
-
-  protected readonly declaredColor = DECLARED_COLOR;
-
-  /** A second press lets go. */
-  protected pressBallot(ballot: Ballot): void {
-    this.filter.emit({ ballot: this.ballot() === ballot ? null : ballot });
-  }
 
   protected isPicked(group: number, own: boolean, together: boolean): boolean {
     const pick = this.pick();

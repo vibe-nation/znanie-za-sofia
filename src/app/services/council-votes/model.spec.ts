@@ -167,6 +167,35 @@ describe('decode', () => {
     expect(votes.file.points[0].no).toBeUndefined();
   });
 
+  it('gives a vote every category its point is in: the point’s own nodes and their ancestors, each once', () => {
+    const file = makeFile([{ point: 0 }, { point: 0 }, { point: 1, ballots: 'fa' }]);
+    file.categories = [
+      { id: 'predmet', label: 'По предмет' },
+      { id: 'predmet-imoti', label: 'Имоти и собственост', parent: 0 },
+      { id: 'predmet-imoti-naem', label: 'Наем', parent: 1 },
+      { id: 'predmet-imoti-prodazhba', label: 'Продажба', parent: 1 },
+      { id: 'rayon', label: 'По район' },
+      { id: 'rayon-bankya', label: 'Банкя', parent: 4 },
+    ];
+    file.points[0].tags = [2, 3, 5];
+    const { votes, categories, categoryById } = decode(file);
+    expect([...votes[0].tags].sort()).toEqual([0, 1, 2, 3, 4, 5]);
+    // the votes of one point share the list
+    expect(votes[1].tags).toBe(votes[0].tags);
+    expect(votes[2].tags).toEqual([]);
+    expect(categories.length).toBe(6);
+    expect(categoryById.get('rayon-bankya')).toBe(5);
+  });
+
+  it('reads a file without categories as one with none, and a tag that names no node as no tag', () => {
+    const file = makeFile([{ point: 0 }]);
+    file.points[0].tags = [7];
+    const { votes, categories, categoryById } = decode(file);
+    expect(votes[0].tags).toEqual([]);
+    expect(categories).toEqual([]);
+    expect(categoryById.size).toBe(0);
+  });
+
   it('indexes the members by slug', () => {
     const { memberBySlug } = decode(makeFile([]));
     expect(memberBySlug.get('treti-tretov')).toBe(2);

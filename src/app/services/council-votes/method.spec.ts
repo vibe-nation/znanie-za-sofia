@@ -207,4 +207,11 @@ describe('methodTexts', () => {
       expect(text).not.toMatch(/NaN|undefined|null|кохезия|спорн|роля/);
     }
   });
+
+  it('says how the categories were set, that they may err, and that they are in no number but the list’s own', () => {
+    const text = all(REAL);
+    expect(text).toContain('Категориите в списъка (по предмет, по вид на решението, по вносител, по район и по дружество) са определени с правила');
+    expect(text).toContain('Правилата четат думи, а не смисъл');
+    expect(text).toContain('Категориите само стесняват списъка и броя на гласовете над него');
+  });
 });

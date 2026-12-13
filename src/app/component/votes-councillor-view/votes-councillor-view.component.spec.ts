@@ -100,13 +100,12 @@ describe('VotesCouncillorViewComponent', () => {
     emitted = [];
   });
 
-  function render(inputs: { member: number; period?: string; ballot?: string | null; pick?: GroupPick | null; committee?: string | null }) {
+  function render(inputs: { member: number; period?: string; pick?: GroupPick | null; committee?: string | null }) {
     TestBed.configureTestingModule({ imports: [VotesCouncillorViewComponent], providers: [provideRouter([])] });
     const fixture = TestBed.createComponent(VotesCouncillorViewComponent);
     fixture.componentRef.setInput('votes', votes);
     fixture.componentRef.setInput('period', inputs.period ?? 'all');
     fixture.componentRef.setInput('member', inputs.member);
-    fixture.componentRef.setInput('ballot', inputs.ballot ?? null);
     fixture.componentRef.setInput('pick', inputs.pick ?? null);
     fixture.componentRef.setInput('committee', inputs.committee ?? null);
     fixture.componentInstance.filter.subscribe((patch) => emitted.push(patch));
@@ -130,40 +129,21 @@ describe('VotesCouncillorViewComponent', () => {
     expect(el.textContent).not.toContain('%');
   });
 
-  it('gives the groups with their days, how often they voted, and the four counts', () => {
+  it('gives the groups with their days and how often they voted, and leaves the ballots to the list', () => {
     const { el } = render({ member: 0 });
     expect([...el.querySelectorAll('.vcv-stretch')].map(text)).toEqual(['Спаси София (07.03.2024)']);
     expect(text(el.querySelector('.vcv-part'))).toBe('Глас в 12 от 12 сверени гласувания от заседанията, на които е в състава на съвета 100%');
-    expect([...el.querySelectorAll('.vcv-ballot')].map(text)).toEqual(['За 9', 'Против 3', 'Въздържал се 0', 'Не гласува 0']);
-    expect(button(el, 'Въздържал се')?.disabled).toBeTrue();
-    expect(el.querySelectorAll('.vcv-strip-part').length).toBe(2);
+    expect(button(el, 'За')).toBeNull();
+    expect(button(el, 'Против')).toBeNull();
   });
 
-  it('says what „Не гласува“ is, and what is compared, in plain words', () => {
+  it('says what is compared, in plain words', () => {
     const { el } = render({ member: 0 });
     const small = [...el.querySelectorAll('.vcv-small')].map(text);
-    expect(small).toContain('Броят се само сверените гласувания. Натиснете бутон, за да останат в списъка по-долу само тези гласувания.');
-    expect(small).toContain(
-      'Не гласува: в поименния списък на гласуването няма глас. Протоколът не казва дали това е отсъствие от заседанието или от залата, или присъствие без глас.'
-    );
-    // No ballot was declared after the roll call: no word of it.
-    expect(small.some((t) => t.startsWith('Заявено след гласуването'))).toBeFalse();
     expect(small).toContain('Сравнението е върху гласуванията с разделен съвет: в останалите почти всички гласуват еднакво.');
     expect(small).toContain(
       'Заедно: гласът съвпада с този на мнозинството от групата в същото гласуване. Където от група е гласувал само един съветник, позицията ѝ е този глас.'
     );
-  });
-
-  it('sets the ballot of the list with a button, and lets go with a second press', () => {
-    const { el, fixture } = render({ member: 0 });
-    button(el, 'Против')!.click();
-    expect(emitted).toEqual([{ ballot: 'against' }]);
-    fixture.componentRef.setInput('ballot', 'against');
-    fixture.detectChanges();
-    expect(button(el, 'Против')!.getAttribute('aria-pressed')).toBe('true');
-    expect(button(el, 'За')!.getAttribute('aria-pressed')).toBe('false');
-    button(el, 'Против')!.click();
-    expect(emitted[1]).toEqual({ ballot: null });
   });
 
   it('lists the groups they vote with, their own first, and sets the list to the votes behind a count', () => {

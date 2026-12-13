@@ -17,6 +17,8 @@ export interface ListFilter {
   text: string;
   /** Id of `file.committees`: the committee that led the point. */
   committee: string | null;
+  /** Index of `Votes.categories`: only the votes of the points in that node or under it. */
+  category: number | null;
   /** Index into `file.members`: only the votes of the sittings at which they held a seat. */
   member: number | null;
   /**
@@ -40,6 +42,7 @@ export interface ListFilter {
 export const NO_FILTER: ListFilter = {
   text: '',
   committee: null,
+  category: null,
   member: null,
   ballot: null,
   againstOwnGroup: false,
@@ -145,6 +148,7 @@ export function filterVotes(votes: Votes, of: readonly Vote[], filter: ListFilte
   const kept = of.filter((vote) => {
     if (filter.ids && !filter.ids.has(vote.id)) return false;
     if (filter.committee !== null && vote.committee !== filter.committee) return false;
+    if (filter.category !== null && !vote.tags.includes(filter.category)) return false;
     if ((filter.contestedOnly || filter.failedOnly) && !vote.verified) return false;
     if (filter.contestedOnly && !vote.contested) return false;
     if (filter.failedOnly && vote.result !== 'failed') return false;
@@ -381,24 +385,31 @@ export function voteParams(vote: Vote): { glasuvane: string; str: number } {
 
 /**
  * The councillor (`?savetnik=` slug), the committee (`?komisiya=` id, one the
- * list can show) and the vote (`?glasuvane=` id) an address names. What names
+ * list can show), the category (`?kategoriya=` id of a node under one of the
+ * five trees: a tree itself is no choice, as every point with a subject is in
+ * „По предмет“) and the vote (`?glasuvane=` id) an address names. What names
  * nothing is `null`: an old or mistyped link opens the page with nothing
  * chosen. A vote's address carries its page (`str`): where the id names no
  * vote, or a vote on another page, the link was made from older data and
  * would open the wrong vote, so it opens none and is `stale`. An address
  * without the page opens the vote by its id alone.
  */
-export function readParams(votes: Votes, params: ParamMap): { member: number | null; committee: string | null; vote: Vote | null; stale: boolean } {
+export function readParams(
+  votes: Votes,
+  params: ParamMap
+): { member: number | null; committee: string | null; category: number | null; vote: Vote | null; stale: boolean } {
   const slug = params.get('savetnik');
   const committee = params.get('komisiya');
   const id = params.get('glasuvane');
   const page = params.get('str');
+  const node = votes.categoryById.get(params.get('kategoriya') ?? '');
   const member = slug === null ? undefined : votes.memberBySlug.get(slug);
   const found = (id === null ? undefined : indexOf(votes).byId.get(id)) ?? null;
   const stale = id !== null && page !== null && (found === null || String(found.page) !== page);
   return {
     member: member ?? null,
     committee: committee !== null && listedCommittees(votes).some((c) => c.id === committee) ? committee : null,
+    category: node !== undefined && votes.categories[node].parent !== undefined ? node : null,
     vote: stale ? null : found,
     stale,
   };

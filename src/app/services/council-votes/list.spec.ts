@@ -346,6 +346,7 @@ describe('council votes: the list', () => {
     expect(readParams(votes, convertToParamMap({ savetnik: 'm3', komisiya: 'transport', glasuvane: 'b1', str: '130' }))).toEqual({
       member: 3,
       committee: 'transport',
+      category: null,
       vote: votes.votes[2],
       stale: false,
     });
@@ -355,10 +356,52 @@ describe('council votes: the list', () => {
     expect(readParams(votes, convertToParamMap({ savetnik: 'nobody', komisiya: 'nothing', glasuvane: 'nothing' }))).toEqual({
       member: null,
       committee: null,
+      category: null,
       vote: null,
       stale: false,
     });
-    expect(readParams(votes, convertToParamMap({}))).toEqual({ member: null, committee: null, vote: null, stale: false });
+    expect(readParams(votes, convertToParamMap({}))).toEqual({ member: null, committee: null, category: null, vote: null, stale: false });
+  });
+
+  /* Point 0 is under „Бюджет“, point 1 under „Избор“ and, by another tree, under „Топлофикация София“. */
+  function withCategories(): Votes {
+    const file = makeFile();
+    file.categories = [
+      { id: 'predmet', label: 'По предмет' },
+      { id: 'predmet-finansi', label: 'Финанси и бюджет', parent: 0 },
+      { id: 'predmet-finansi-byudzhet', label: 'Бюджет', parent: 1 },
+      { id: 'vid', label: 'По вид на решението' },
+      { id: 'vid-izbor', label: 'Избор и назначение', parent: 3 },
+      { id: 'druzhestvo', label: 'По дружество' },
+      { id: 'druzhestvo-obshtinski', label: 'Общински дружества', parent: 5 },
+      { id: 'druzhestvo-obshtinski-toplofikacia', label: 'Топлофикация София', parent: 6 },
+    ];
+    file.points[0].tags = [2];
+    file.points[1].tags = [4, 7];
+    return decode(file);
+  }
+
+  it('keeps the votes of the points in a category or under it', () => {
+    const sorted = withCategories();
+    const of = (category: number) => ids(filterVotes(sorted, sorted.votes, { ...NO_FILTER, category }));
+    expect(of(2)).toEqual(['a2', 'a1']);
+    // a branch holds what is under its leaves
+    expect(of(1)).toEqual(['a2', 'a1']);
+    expect(of(6)).toEqual(['b2', 'b1']);
+    expect(of(4)).toEqual(['b2', 'b1']);
+    // with the other filters, as each of them
+    expect(ids(filterVotes(sorted, sorted.votes, { ...NO_FILTER, category: 4, member: 0, ballot: 'against' }))).toEqual(['b1']);
+  });
+
+  it('reads from the address a category under one of the trees, and nothing from a tree itself or an unknown name', () => {
+    const sorted = withCategories();
+    const read = (kategoriya: string) => readParams(sorted, convertToParamMap({ kategoriya })).category;
+    expect(read('predmet-finansi-byudzhet')).toBe(2);
+    expect(read('druzhestvo-obshtinski')).toBe(6);
+    expect(read('predmet')).toBeNull();
+    expect(read('nothing')).toBeNull();
+    // a file without categories: nothing to choose, and no error
+    expect(readParams(votes, convertToParamMap({ kategoriya: 'predmet-finansi' })).category).toBeNull();
   });
 
   it('writes the page of a vote into its address beside the id', () => {
