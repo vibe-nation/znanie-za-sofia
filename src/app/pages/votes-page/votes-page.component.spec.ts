@@ -16,8 +16,8 @@ const SUMMARY: VotesSummary = {
     { name: 'ГЕРБ–СДС', color: '#2563eb' },
     { name: 'БСП', color: '#dc2626' },
   ],
-  audit: { votes: 3, verified: 2, reasons: {}, declared: 0, scanned: 0, checkedByHand: null },
   tiles: { votes: 3144, verified: 2802, contested: 570, failed: 306, sessions: 64 },
+  audit: { votes: 3, verified: 2, reasons: {}, declared: 0, scanned: 0, checkedByHand: null },
   roster: [
     { kind: 'group', heading: 'ГЕРБ–СДС', group: 0, members: [{ name: 'Анна Стойкова', slug: 'anna-stoykova' }] },
     { kind: 'group', heading: 'БСП', group: 1, members: [{ name: 'Борис Бонев', slug: 'boris-bonev' }] },
@@ -168,19 +168,18 @@ describe('VotesPageComponent', () => {
     return harness.routeNativeElement as HTMLElement;
   }
 
-  it('keeps the title, the lead and the numbers when the votes do not load, and says they did not', async () => {
+  it('keeps the title and the lead when the votes do not load, and says they did not', async () => {
     const el = await open(
       '/glasuvaniya-sos',
       throwError(() => new Error('offline'))
     );
     expect(text(el.querySelector('h1'))).toBe('Гласувания в Столичния общински съвет 2023–2027');
-    expect(text(el.querySelector('.pg-lead'))).toBe('Как гласува всеки общински съветник: от протоколите на съвета, февруари 2024 – ноември 2026 г.');
-    expect([...el.querySelectorAll('.votes-tile-number')].map(text)).toEqual(['3144', '570', '306', '64']);
+    expect(text(el.querySelector('.pg-lead'))).toBe('2 сверени от 3 гласувания, дата на обновление: 19.11.2026 г. (протокол № 72)');
     expect(text(el.querySelector('[role="alert"]'))).toBe('Данните не се заредиха. Опитайте отново.');
     expect(el.querySelector('app-votes-list')).toBeNull();
   });
 
-  it('lists the votes once they load, and the numbers follow the file', async () => {
+  it('lists the votes once they load', async () => {
     const el = await open('/glasuvaniya-sos', of(FILE));
     expect(el.querySelector('[role="alert"]')).toBeNull();
     expect(el.querySelectorAll('.vl-row').length).toBe(2);
@@ -189,7 +188,6 @@ describe('VotesPageComponent', () => {
     expect(rows[0]).not.toContain('несверено');
     expect(rows[1]).toContain('несверено');
     expect(rows[1]).toContain('списъкът дава 2 „за“, 1 „против“, 0 „въздържали се“, а са обявени 2, 2, 0');
-    expect([...el.querySelectorAll('.votes-tile-number')].map(text)).toEqual(['2', '1', '0', '1']);
   });
 
   it('opens the card of the vote the address names, with the place in the protocol', async () => {
@@ -281,11 +279,6 @@ describe('VotesPageComponent', () => {
     expect(text(el.querySelector('app-votes-card .vc-unsure-note'))).toBe('? Групата на това място не е потвърдена с датиран източник.');
   });
 
-  it('counts in the last tile the sittings with a vote on the page', async () => {
-    const el = await open('/glasuvaniya-sos', NEVER);
-    expect([...el.querySelectorAll('.votes-tile dt')].map(text)[3]).toBe('заседания с гласувания на страницата');
-  });
-
   it('labels a vote on the committee’s opinion so in its row and its card, in the quiet style of an unread outcome', async () => {
     const file: VotesFile = {
       ...FILE,
@@ -333,11 +326,9 @@ describe('VotesPageComponent', () => {
     expect(el.querySelectorAll('.vl-row').length).toBe(100);
   });
 
-  it('follows the year the address names, in the numbers and in the list', async () => {
+  it('follows the year the address names in the list', async () => {
     const el = await open('/glasuvaniya-sos?period=2024', of(manyVotes(4)));
     expect(el.querySelector('.segmented-option[aria-pressed="true"]')?.textContent?.trim()).toBe('2024');
-    // 4 votes, all contested, 2 failed, 1 sitting.
-    expect([...el.querySelectorAll('.votes-tile-number')].map(text)).toEqual(['4', '4', '2', '1']);
     const rows = [...el.querySelectorAll('.vl-row')].map(text);
     expect(rows.length).toBe(4);
     expect(rows.every((row) => row.includes('Точка от 2024'))).toBeTrue();
@@ -346,7 +337,9 @@ describe('VotesPageComponent', () => {
   it('heads the list „Всички гласувания“ only while nothing narrows it', async () => {
     const el = await open('/glasuvaniya-sos', of(FILE));
     expect(text(el.querySelector('#votes-list-title'))).toBe('Всички гласувания 2');
-    el.querySelector<HTMLInputElement>('input[name="neprieti"]')?.click();
+    const search = el.querySelector<HTMLInputElement>('input[name="tema"]')!;
+    search.value = 'няма такава тема';
+    search.dispatchEvent(new Event('input'));
     await settle();
     expect(text(el.querySelector('#votes-list-title'))).toBe('Гласувания 0');
   });
@@ -478,7 +471,7 @@ describe('VotesPageComponent', () => {
     expect([...person.querySelectorAll('td')].map(text)).toEqual(['75% от 20', '–']);
     expect(el.querySelector('.vgt-unity-row')).toBeNull();
     const row = el.querySelector('app-votes-committee-table tbody tr');
-    expect([...(row?.querySelectorAll('th, td') ?? [])].map(text)).toEqual(['Икономика и собственост', '12', '10 · 83%', '75% от 12', '3 доклада']);
+    expect([...(row?.querySelectorAll('th, td') ?? [])].map(text)).toEqual(['Икономика и собственост', '', '12', '75% 9 от 12', '17% 2 от 12']);
     // The cut by a divided council needs the votes themselves.
     expect([...el.querySelectorAll<HTMLButtonElement>('app-votes-committee-table .segmented-option')].every((b) => b.disabled)).toBeTrue();
     const method = el.querySelector('app-fold-text');
@@ -499,10 +492,10 @@ describe('VotesPageComponent', () => {
     expect(el.querySelector('app-votes-group-tables .pg-empty')).toBeNull();
     expect([...el.querySelectorAll('app-votes-group-tables thead th')].map(text)).toEqual(['ГЕРБ–СДС', 'БСП']);
     expect([...el.querySelectorAll('app-votes-group-tables tbody td')].map(text)).toEqual(['', '–', '–', '']);
-    expect([...el.querySelectorAll('app-votes-committee-table thead th')].map(text)).toEqual(['Комисия', 'доклади', 'приети', 'ГЕРБ–СДС', 'БСП']);
+    expect([...el.querySelectorAll('app-votes-committee-table thead th')].map(text)).toEqual(['Комисия', 'председател днес', 'доклади', 'ГЕРБ–СДС', 'БСП']);
     // The revote decides the point, and it is verified: one report, adopted; Борис alone of БСП voted on it.
     const row = el.querySelector('app-votes-committee-table tbody tr');
-    expect([...(row?.querySelectorAll('td') ?? [])].map(text)).toEqual(['1', '1 · 100%', '1 доклад', '1 доклад']);
+    expect([...(row?.querySelectorAll('td') ?? [])].map(text)).toEqual(['', '1', '1 от 1', '0 от 1']);
   });
 
   it('compares the independents of the period, from the votes, and opens the view of one pressed', async () => {
@@ -587,24 +580,6 @@ describe('VotesPageComponent', () => {
     expect(el.querySelectorAll('app-votes-committee-table tbody tr').length).toBe(1);
   });
 
-  it("turns on the list's „само с разделен съвет“ when a committee is pressed while the table shows only those reports", async () => {
-    const el = await open('/glasuvaniya-sos', of(FILE));
-    const check = () => el.querySelector<HTMLInputElement>('input[name="razdelen"]')!;
-    // With all the reports, the list is left as it is.
-    el.querySelector<HTMLButtonElement>('app-votes-committee-table tbody th button')!.click();
-    await settle();
-    expect(check().checked).toBeFalse();
-    el.querySelector<HTMLButtonElement>('app-votes-committee-table tbody th button')!.click();
-    await settle();
-    el.querySelectorAll<HTMLButtonElement>('app-votes-committee-table .segmented-option')[1].click();
-    await settle();
-    el.querySelector<HTMLButtonElement>('app-votes-committee-table tbody th button')!.click();
-    await settle();
-    expect(check().checked).toBeTrue();
-    // v1 is not verified, and so not with a divided council: v2 alone.
-    expect(el.querySelectorAll('.vl-row').length).toBe(1);
-  });
-
   it('says nothing is coming when the votes failed to load and a year is asked for, and leaves the error to the list', async () => {
     const el = await open(
       '/glasuvaniya-sos?period=2024',
@@ -682,15 +657,16 @@ describe('VotesPageComponent', () => {
 
   it('counts in the tree under the other filters of the list', async () => {
     const el = await open('/glasuvaniya-sos', of(sorted(4)));
-    // „само неприетите“: every second vote of each point
-    const failed = el.querySelector<HTMLInputElement>('input[name="neprieti"]')!;
-    failed.click();
+    // the search keeps the points of 2024 alone
+    const search = el.querySelector<HTMLInputElement>('input[name="tema"]')!;
+    search.value = '2024';
+    search.dispatchEvent(new Event('input'));
     await settle();
     el.querySelector<HTMLElement>('.vcat-button')!.click();
     await settle();
     el.querySelector<HTMLElement>('.vcat-root')!.click();
     await settle();
-    expect([...el.querySelectorAll('.vcat-pick')].map(text)).toEqual(['Имоти и собственост 2', 'Спорт 2']);
+    expect([...el.querySelectorAll('.vcat-pick')].map(text)).toEqual(['Имоти и собственост 4']);
   });
 
   it('keeps a chosen category on the dropdown and in its tree when a year has no vote in it', async () => {

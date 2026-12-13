@@ -2,7 +2,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { GroupTables } from '../../services/council-votes/stats';
-import { AGREEMENT_STEPS, agreementTable, type Independents } from '../../services/council-votes/tables';
+import { SHARE_STEPS, agreementTable, type Independents } from '../../services/council-votes/tables';
 
 /**
  * „Групите в съвета“: which groups vote together, a table with a row and a
@@ -29,7 +29,7 @@ export class VotesGroupTablesComponent {
   readonly independents = input<Independents | null>(null);
 
   /** The key under the table: the cells' own steps. */
-  protected readonly steps = AGREEMENT_STEPS;
+  protected readonly steps = SHARE_STEPS;
 
   protected readonly agreement = computed(() => {
     const tables = this.tables();

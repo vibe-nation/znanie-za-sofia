@@ -31,10 +31,6 @@ export interface ListFilter {
   ballot: Ballot | null;
   /** With `member`: only the verified votes in which their ballot differs from their group's position. */
   againstOwnGroup: boolean;
-  /** Only the verified votes with a divided council. */
-  contestedOnly: boolean;
-  /** Only the verified votes whose motion was not adopted. */
-  failedOnly: boolean;
   /** Only these votes, by id (the votes behind a number the reader pressed). */
   ids: ReadonlySet<string> | null;
 }
@@ -46,8 +42,6 @@ export const NO_FILTER: ListFilter = {
   member: null,
   ballot: null,
   againstOwnGroup: false,
-  contestedOnly: false,
-  failedOnly: false,
   ids: null,
 };
 
@@ -149,9 +143,6 @@ export function filterVotes(votes: Votes, of: readonly Vote[], filter: ListFilte
     if (filter.ids && !filter.ids.has(vote.id)) return false;
     if (filter.committee !== null && vote.committee !== filter.committee) return false;
     if (filter.category !== null && !vote.tags.includes(filter.category)) return false;
-    if ((filter.contestedOnly || filter.failedOnly) && !vote.verified) return false;
-    if (filter.contestedOnly && !vote.contested) return false;
-    if (filter.failedOnly && vote.result !== 'failed') return false;
     if (filter.member !== null) {
       const seat = index.seatOf[vote.session].get(filter.member);
       if (seat === undefined) return false;

@@ -1,4 +1,4 @@
-import { affinityOrder, AGREEMENT_STEPS, agreementTable, agreementTint, committeeTable, INK, INK_SOFT, tint } from './tables';
+import { affinityOrder, agreementTable, committeeTable, INK, INK_SOFT, SHARE_STEPS, shareTint } from './tables';
 
 const GROUPS = [
   { name: 'ГЕРБ–СДС', color: '#2563eb' },
@@ -22,36 +22,23 @@ function contrast(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-describe('tint', () => {
-  it('reads in both inks at the lightest and the darkest share', () => {
-    for (const share of [0, 1]) {
-      expect(contrast(INK, tint(share))).toBeGreaterThanOrEqual(7);
-      expect(contrast(INK_SOFT, tint(share))).toBeGreaterThanOrEqual(4.5);
-    }
-  });
-
-  it('darkens as the share grows', () => {
-    expect(luminance(tint(0.9))).toBeLessThan(luminance(tint(0.4)));
-  });
-});
-
-describe('agreementTint', () => {
+describe('shareTint', () => {
   it('reads in both inks on every step', () => {
-    for (const { color } of AGREEMENT_STEPS) {
+    for (const { color } of SHARE_STEPS) {
       expect(contrast(INK, color)).toBeGreaterThanOrEqual(7);
       expect(contrast(INK_SOFT, color)).toBeGreaterThanOrEqual(4.5);
     }
   });
 
   it('goes by the percent the cell prints, in five steps', () => {
-    const [under30, to44, mid, to69, over70] = AGREEMENT_STEPS.map((s) => s.color);
-    expect(agreementTint(0)).toBe(under30);
-    expect(agreementTint(0.294)).toBe(under30);
-    expect(agreementTint(0.296)).toBe(to44); // printed „30%“
-    expect(agreementTint(0.5)).toBe(mid);
-    expect(agreementTint(0.555)).toBe(to69); // printed „56%“
-    expect(agreementTint(0.7)).toBe(over70);
-    expect(agreementTint(1)).toBe(over70);
+    const [under30, to44, mid, to69, over70] = SHARE_STEPS.map((s) => s.color);
+    expect(shareTint(0)).toBe(under30);
+    expect(shareTint(0.294)).toBe(under30);
+    expect(shareTint(0.296)).toBe(to44); // printed „30%“
+    expect(shareTint(0.5)).toBe(mid);
+    expect(shareTint(0.555)).toBe(to69); // printed „56%“
+    expect(shareTint(0.7)).toBe(over70);
+    expect(shareTint(1)).toBe(over70);
   });
 });
 
@@ -104,7 +91,7 @@ describe('agreementTable', () => {
     expect(gerb.cells[1]).toEqual(jasmine.objectContaining({ label: '61%', of: 'от 120', title: null }));
     expect(bsp.cells[0]).toEqual(jasmine.objectContaining({ label: '61%', of: 'от 120' }));
     expect(bsp.cells[2]).toEqual(jasmine.objectContaining({ label: '41%', of: 'от 37' }));
-    expect(gerb.cells[1].tint).toBe(agreementTint(0.61));
+    expect(gerb.cells[1].tint).toBe(shareTint(0.61));
   });
 
   it('leaves the diagonal empty', () => {
@@ -168,8 +155,8 @@ describe('agreementTable, the independents', () => {
   it('puts each cell under its own group column, as a group pair’s cell: the share with its count and tint', () => {
     const [vanya] = table.independents;
     expect(vanya.cells.map((c) => c.group)).toEqual([0, 2, 1]);
-    expect(vanya.cells[0]).toEqual(jasmine.objectContaining({ diagonal: false, label: '40%', of: 'от 100', title: null, tint: agreementTint(0.4) }));
-    expect(vanya.cells[1]).toEqual(jasmine.objectContaining({ label: '75%', of: 'от 100', tint: agreementTint(0.75) }));
+    expect(vanya.cells[0]).toEqual(jasmine.objectContaining({ diagonal: false, label: '40%', of: 'от 100', title: null, tint: shareTint(0.4) }));
+    expect(vanya.cells[1]).toEqual(jasmine.objectContaining({ label: '75%', of: 'от 100', tint: shareTint(0.75) }));
   });
 
   it('marks a cell under ten votes „–“, a group the row lacks too, and says why', () => {
@@ -238,7 +225,7 @@ describe('agreementTable, „Независими“ as a whole', () => {
     expect(table.heads.map((h) => h.name)).toEqual(['ГЕРБ–СДС', 'БСП', 'Независими']);
     expect(table.rows.map((r) => r.name)).toEqual(['ГЕРБ–СДС', 'БСП', 'Независими']);
     const [gerb, , ind] = table.rows;
-    expect(gerb.cells[2]).toEqual(jasmine.objectContaining({ label: '25%', of: 'от 40', tint: agreementTint(0.25) }));
+    expect(gerb.cells[2]).toEqual(jasmine.objectContaining({ label: '25%', of: 'от 40', tint: shareTint(0.25) }));
     expect(ind.cells[0]).toEqual(jasmine.objectContaining({ label: '25%', of: 'от 40' }));
     expect(ind.cells[1]).toEqual(jasmine.objectContaining({ label: '–', of: null }));
     expect(ind.cells[2]).toEqual(jasmine.objectContaining({ diagonal: true, label: '' }));
@@ -284,29 +271,40 @@ describe('committeeTable', () => {
     expect(table.heads.map((h) => h.name)).toEqual(['ГЕРБ–СДС', 'БСП']);
   });
 
-  it('gives the reports and those adopted, with their share', () => {
-    expect(table.rows.map((r) => [r.label, r.reports, r.passed])).toEqual([
-      ['Икономика и собственост', 962, '904 · 94%'],
-      ['Здравеопазване', 1, '0 · 0%'],
+  it('gives the reports of each committee', () => {
+    expect(table.rows.map((r) => [r.label, r.reports])).toEqual([
+      ['Икономика и собственост', 962],
+      ['Здравеопазване', 1],
     ]);
   });
 
-  it("gives a group's support with the reports it is of", () => {
-    expect(table.rows[0].cells[0]).toEqual(jasmine.objectContaining({ pale: false, main: '93%', of: 'от 950', tint: tint(880 / 950) }));
-  });
-
-  it('pales a cell under five reports and gives its count, with no share', () => {
-    expect(table.rows[0].cells[1]).toEqual(
+  it("gives a group's support as a share of all the committee's reports, and in the title how many it voted on", () => {
+    expect(table.rows[0].cells[0]).toEqual(
       jasmine.objectContaining({
-        pale: true,
-        main: '4 доклада',
-        of: null,
-        tint: null,
-        title: 'под 5 доклада, по които е гласувал член на групата',
+        pale: false,
+        main: '91%',
+        of: '880 от 962',
+        tint: shareTint(880 / 962),
+        title: 'гласувал член на групата: по 950 доклада от 962',
       })
     );
-    expect(table.rows[1].cells[0].main).toBe('1 доклад');
-    expect(table.rows[1].cells[1].main).toBe('0 доклада');
+  });
+
+  it('counts a report on which none of the group voted as not supported', () => {
+    expect(table.rows[0].cells[1]).toEqual(jasmine.objectContaining({ pale: false, main: '0%', of: '3 от 962', tint: shareTint(3 / 962) }));
+  });
+
+  it('pales the cells of a committee under five reports and gives the counts, with no share', () => {
+    expect(table.rows[1].cells[0]).toEqual(
+      jasmine.objectContaining({
+        pale: true,
+        main: '0 от 1',
+        of: null,
+        tint: null,
+        title: 'гласувал член на групата: по 1 доклад от 1; под 5 доклада на комисията',
+      })
+    );
+    expect(table.rows[1].cells[1].main).toBe('0 от 1');
   });
 });
 
@@ -331,7 +329,7 @@ describe('committeeTable, cells by the shown groups', () => {
     expect(table.heads.map((h) => h.group)).toEqual([2, 1, 0]);
     expect(table.rows[0].cells.map((c) => [c.group, c.main])).toEqual([
       [2, '50%'],
-      [1, '0 доклада'],
+      [1, '0%'],
       [0, '100%'],
     ]);
   });

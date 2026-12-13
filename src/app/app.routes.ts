@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import {
   casesRosterResolver,
+  committeeChairsResolver,
   companyTablesResolver,
   eventListResolver,
   eventPageResolver,
@@ -54,7 +55,7 @@ export const routes: Routes = [
   {
     path: PATHS.votes,
     loadComponent: () => import('./pages/votes-page/votes-page.component').then((m) => m.VotesPageComponent),
-    resolve: { votes: votesSummaryResolver },
+    resolve: { votes: votesSummaryResolver, chairs: committeeChairsResolver },
   },
   /* The list's address before it moved to `content`, kept for links already out
      there. The build writes no page for it, so GitHub Pages answers it with the

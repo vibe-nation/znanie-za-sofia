@@ -7,6 +7,9 @@
   него, ако има такова.
 </p>
 <p class="vct-text">Група подкрепя доклад, когато „за“ са повече от половината от гласувалите нейни членове.</p>
+<p class="vct-text">
+  „Независими“ не са група: колоната им показва как е гласувало мнозинството от независимите съветници, гласували по съответния доклад.
+</p>
 
 @let t = table();
 @if (!t) {
@@ -22,12 +25,12 @@
        committees' names held in place, and the page does not. -->
   <div class="vct-scroll" tabindex="0" role="region" aria-labelledby="vct-title">
     <table class="vct-table">
-      <caption class="vct-caption">В клетката на група: делът на докладите, които групата е подкрепила, от тези, по които е гласувал поне един неин член.</caption>
+      <caption class="vct-caption">В клетката на група: делът на докладите, които групата е подкрепила, от всички доклади на комисията. Доклад, по който не е гласувал никой от групата, не е подкрепен от нея.</caption>
       <thead>
         <tr>
           <th scope="col" class="vct-name-head">Комисия</th>
+          <th scope="col" class="vct-chair-head">председател днес</th>
           <th scope="col" class="vct-num-head">доклади</th>
-          <th scope="col" class="vct-num-head">приети</th>
           @for (head of t.heads; track head.group) {
             <th scope="col" class="vct-group-head">
               <span class="vct-swatch" [style.background]="head.color" aria-hidden="true"></span>
@@ -44,8 +47,31 @@
                 {{ row.label }}
               </button>
             </th>
+            <td class="vct-chair">
+              @if (chairCells().get(row.id); as chair) {
+                <div class="vct-chair-box">
+                <!-- The initials from the first paint, the prerendered page's
+                     too; the portrait, once known and loaded, covers them. -->
+                <span class="vct-photo" aria-hidden="true">
+                  {{ chair.initials }}
+                  @if (chair.photo) {
+                    <img [src]="chair.photo" alt="" loading="lazy" width="36" height="36" />
+                  }
+                </span>
+                @if (chair.slug) {
+                  <a class="vct-chair-name" [routerLink]="[]" [queryParams]="{ savetnik: chair.slug }" queryParamsHandling="merge">{{ chair.name }}</a>
+                } @else {
+                  <b class="vct-chair-name">{{ chair.name }}</b>
+                }
+                <span class="vct-chair-party">
+                  @for (body of chair.bodies; track body.id) {
+                    <span class="vct-chair-body"><span class="vct-swatch" [style.background]="body.color" aria-hidden="true"></span>{{ body.name }}</span>
+                  }
+                </span>
+                </div>
+              }
+            </td>
             <td class="vct-num">{{ row.reports }}</td>
-            <td class="vct-num vct-passed">{{ row.passed }}</td>
             @for (cell of row.cells; track cell.group) {
               <td class="vct-cell" [class.is-pale]="cell.pale" [style.background]="cell.tint" [attr.title]="cell.title">
                 <span class="vct-share">{{ cell.main }}</span>
@@ -58,5 +84,15 @@
         }
       </tbody>
     </table>
+  </div>
+  <!-- The key of the cells' colours: the steps of tables.ts, those of „Кои групи гласуват заедно“ too. -->
+  <div class="vct-key">
+    <span class="vct-key-end">подкрепя по-рядко</span>
+    <ul class="vct-key-steps">
+      @for (step of steps; track step.from) {
+        <li class="vct-key-step" [style.background]="step.color">{{ step.label }}</li>
+      }
+    </ul>
+    <span class="vct-key-end">подкрепя по-често</span>
   </div>
 }

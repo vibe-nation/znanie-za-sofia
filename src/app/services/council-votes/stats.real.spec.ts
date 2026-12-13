@@ -60,7 +60,7 @@ describe('the numbers of council-votes.json', () => {
     }
   });
 
-  it('show ВМРО, of one councillor, as a group, and „Независими“ as a whole in the table of the groups only', () => {
+  it('show ВМРО, of one councillor, as a group, and „Независими“ as a whole in the tables of the groups and of the committees only', () => {
     const of = inPeriod(votes, 'all');
     const names = votes.file.groups.map((g) => g.name);
     const vmro = names.indexOf('ВМРО');
@@ -70,7 +70,7 @@ describe('the numbers of council-votes.json', () => {
     expect(tables.shown).not.toContain(independent);
     expect(tables.table[tables.table.length - 1]).toBe(independent);
     expect(tables.agreement.filter((p) => p.a === vmro || p.b === vmro).length).toBe(tables.table.length - 1);
-    expect(committeeRows(votes, of, false).every((r) => r.groups.some((g) => g.group === vmro) && !r.groups.some((g) => g.group === independent))).toBeTrue();
+    expect(committeeRows(votes, of, false).every((r) => r.groups.map((g) => g.group).join() === tables.table.join())).toBeTrue();
     expect(shownGroups(votes, of)).not.toContain(independent);
     // Карлос Контрера, its one councillor, is compared with every other group and never with his own ballots
     const kontrera = votes.file.members.findIndex((m) => m.slug === 'karlos-kontrera');

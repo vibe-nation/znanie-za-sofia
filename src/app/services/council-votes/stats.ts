@@ -216,9 +216,9 @@ export function tiles(votes: readonly Vote[]): Tiles {
  * order): those of which a member cast a counting ballot in a verified vote of
  * it, a group of one councillor (ВМРО) as any other. „Независими“ is no
  * group, and the label of a substitute whose group is not known (every seat
- * unsure) is not one either. The columns of „По комисии“ and the groups a
- * councillor is compared with; the table of the groups adds „Независими“ as a
- * whole (`tableGroups`).
+ * unsure) is not one either. The groups a councillor is compared with; the
+ * table of the groups and „По комисии“ add „Независими“ as a whole
+ * (`tableGroups`).
  */
 export function shownGroups(votes: Votes, of: readonly Vote[]): number[] {
   const index = indexOf(votes);
@@ -238,11 +238,12 @@ export function shownGroups(votes: Votes, of: readonly Vote[]): number[] {
 }
 
 /**
- * The groups of „Кои групи гласуват заедно“: the shown ones, then
- * „Независими“ as a whole, last, when one of them cast a counting ballot in a
- * verified vote of the period. The owner asked for the independents' majority
- * in this table only: they are no group, so `shownGroups`, and with it the
- * committees' table and a councillor's comparisons, still leave them out.
+ * The groups of „Кои групи гласуват заедно“ and of „По комисии“: the shown
+ * ones, then „Независими“ as a whole, last, when one of them cast a counting
+ * ballot in a verified vote of the period. The owner asked for the
+ * independents' majority in these two tables (the committees' in December
+ * 2026): they are no group, so `shownGroups`, and with it a councillor's
+ * comparisons, still leave them out.
  */
 export function tableGroups(votes: Votes, of: readonly Vote[]): number[] {
   const index = indexOf(votes);
@@ -455,7 +456,7 @@ export interface CommitteeRow {
   reports: number;
   /** Of those, the ones whose decisive vote adopted the motion. */
   passed: number;
-  /** For each shown group: the reports it supported, of those on which at least one of its members voted. */
+  /** For each group of `tableGroups` („Независими“ as a whole last): the reports it supported, and on how many at least one of its members voted (`of`); the page gives the share of all the `reports`. */
   groups: { group: number; supported: number; of: number }[];
 }
 
@@ -497,7 +498,7 @@ function decisiveVote(point: readonly Vote[]): Vote | undefined {
  */
 export function committeeRows(votes: Votes, of: readonly Vote[], contestedOnly: boolean): CommitteeRow[] {
   const index = indexOf(votes);
-  const shown = shownGroups(votes, of);
+  const shown = tableGroups(votes, of);
   const points = new Map<number, Vote[]>();
   for (const v of of) {
     if (!v.committee) continue;
@@ -691,6 +692,7 @@ export interface VotesSummary {
   protocols: number;
   groups: { name: string; color: string }[];
   audit: VotesFile['audit'];
+  /** The term's counts: the method's text names `sessions` of them. */
   tiles: Tiles;
   roster: RosterSection[];
   shown: number[];

@@ -193,15 +193,8 @@ describe('council votes: the list', () => {
     }
   });
 
-  it('keeps only the verified contested votes, and only the verified failed ones', () => {
-    expect(filter({ contestedOnly: true })).toEqual(['c1', 'b1', 'a2']);
-    expect(filter({ failedOnly: true })).toEqual(['a2']);
-  });
-
   it('adds the filters up', () => {
-    expect(filter({ committee: 'economy', contestedOnly: true })).toEqual(['b1', 'a2']);
-    expect(filter({ committee: 'economy', contestedOnly: true, failedOnly: true })).toEqual(['a2']);
-    expect(filter({ committee: 'economy', contestedOnly: true, text: 'топлофикация' })).toEqual(['b1']);
+    expect(filter({ committee: 'economy', text: 'топлофикация' })).toEqual(['b2', 'b1']);
     expect(filter({ member: 6, committee: 'economy' })).toEqual(['b2', 'b1']);
   });
 

@@ -8,6 +8,8 @@ import type { SourcedText } from '../models';
 import { RosterAccused, casesRoster } from '../services/page-rosters';
 import { decode, type VotesFile } from '../services/council-votes/model';
 import { type VotesSummary, summary } from '../services/council-votes/stats';
+import { type CommitteesData, type CurrentChair, currentChairs } from '../services/chart/committees';
+import type { CouncillorsData } from '../services/chart/councillors';
 
 /* The route resolvers of the pages: each hands its page what it prints, from
    the HTML the build wrote when there is one (see `CatalogService.pageData`). */
@@ -44,3 +46,13 @@ export const companyTablesResolver: ResolveFn<CompanyTable[]> = () =>
    shows them at once while the browser fetches the file itself. */
 export const votesSummaryResolver: ResolveFn<VotesSummary> = () =>
   inject(CatalogService).fileData<VotesFile, VotesSummary>('votes', 'council-votes.json', (file) => summary(decode(file)));
+
+/* Who chairs each committee today, for the column „председател“ of the
+   table by committee on the same page: by the committee's id, which the
+   votes' file shares with committees.json. Written into the HTML by the
+   build as the summary is, so that the page has it before the two files
+   (some 1.7 MB) would reach the browser. */
+export const committeeChairsResolver: ResolveFn<Record<string, CurrentChair>> = () =>
+  inject(CatalogService).filesData('committee-chairs', ['committees.json', 'councillors.json'], ([committees, council]) =>
+    Object.fromEntries(currentChairs(committees as CommitteesData, council as CouncillorsData))
+  );

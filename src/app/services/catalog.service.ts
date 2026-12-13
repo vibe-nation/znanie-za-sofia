@@ -68,6 +68,11 @@ export class CatalogService {
     });
   }
 
+  /** As `fileData`, for what a page makes of several other data files, without the catalog. */
+  filesData<T>(key: string, files: readonly string[], compute: (data: unknown[]) => T): Promise<T> {
+    return this.stored(key, async () => compute(await Promise.all(files.map((file) => this.loadFile(file)))));
+  }
+
   private async stored<T>(key: string, produce: () => Promise<T>): Promise<T> {
     const stateKey = makeStateKey<T>(`page:${key}`);
     if (this.transferState.hasKey(stateKey)) {

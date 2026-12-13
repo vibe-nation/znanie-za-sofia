@@ -277,7 +277,7 @@ describe('groupTables', () => {
     // the page shows no unity of a group any more: the table of pairs alone
     expect(Object.keys(tables).sort()).toEqual(['agreement', 'shown', 'table']);
     expect(tables.agreement).toEqual(raw);
-    // „Независими“ is no shown group: not in the committees' table nor in a councillor's comparisons
+    // „Независими“ is no shown group: not in a councillor's comparisons
     expect(shownGroups(votes, votes.votes)).toEqual([0, 1]);
     expect(profile(votes, votes.votes, 4, true).withGroups.map((g) => g.group)).not.toContain(2);
   });
@@ -1082,6 +1082,41 @@ describe('committeeRows', () => {
           { group: 1, supported: 1, of: 1 },
         ],
       },
+    ]);
+  });
+
+  it('gives „Независими“ as a whole a column of its own, last, as their majority', () => {
+    const votes = load({
+      groups: ['Независими', 'A', 'B'],
+      members: ['Анна', 'Борис', 'Вера', 'Галя', 'Дамян', 'Елена'],
+      sessions: [
+        {
+          date: '2024-03-01',
+          seats: [
+            [0, 1],
+            [1, 1],
+            [2, 2],
+            [3, 2],
+            [4, 0],
+            [5, 0],
+          ],
+        },
+      ],
+      points: [
+        { session: 0, committee: 'finance' },
+        { session: 0, committee: 'finance' },
+        { session: 0, committee: 'finance' },
+      ],
+      votes: [
+        { point: 0, ballots: 'ffaaff' }, // the independents for, 2–0
+        { point: 1, ballots: 'ffaafa', result: 'failed' }, // tied: no support
+        { point: 2, ballots: 'ffaa--' }, // none of them voted
+      ],
+    });
+    expect(committeeRows(votes, votes.votes, false)[0].groups).toEqual([
+      { group: 1, supported: 3, of: 3 },
+      { group: 2, supported: 0, of: 3 },
+      { group: 0, supported: 1, of: 2 },
     ]);
   });
 

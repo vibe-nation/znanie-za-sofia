@@ -6,39 +6,29 @@
    Every share stands beside the count it is of („61%“ over „от 120“), and a
    share of too few is not given at all: a pair of groups with fewer than ten
    votes in common is „–“ (`agreement` leaves such pairs out), and so is an
-   independent with a group under ten (`independentsWithGroups`), a group's
-   support on fewer than five reports of a committee is the count alone. */
+   independent with a group under ten (`independentsWithGroups`), and a
+   committee with fewer than five reports gives the counts alone. */
 
 import { percent } from './councillor';
 import { dayLabel } from './list';
 import { type CommitteeRow, type GroupTables, type IndependentRow, INDEPENDENT, MIN_SHARED_VOTES } from './stats';
 
-/** Under this many reports on which a member of the group voted, a committee's cell gives the count, not the share. */
+/** Under this many reports of a committee, its cells give the counts, not the shares. */
 const MIN_REPORTS = 5;
 
 /**
  * The inks of a tinted cell: the share in `INK`, the count under it in
- * `INK_SOFT`. `tables.spec.ts` holds both readable on the lightest and the
- * darkest tint; the components' styles use these very colours.
+ * `INK_SOFT`. `tables.spec.ts` holds both readable on every step of
+ * `SHARE_STEPS`; the components' styles use these very colours.
  */
 export const INK = '#0f172a';
 export const INK_SOFT = '#334155';
 
-/* The tint runs from almost white to a light blue, the site's accent watered
-   down: never so dark that the ink on it stops reading. */
-const TINT_FROM = 0.04;
-const TINT_TO = 0.46;
-const TINT_RGB: readonly [number, number, number] = [37, 99, 235];
-
-/** The background of a cell by its share (0 to 1): the higher, the darker. */
-export function tint(share: number): string {
-  const alpha = TINT_FROM + (TINT_TO - TINT_FROM) * Math.min(1, Math.max(0, share));
-  const [r, g, b] = TINT_RGB.map((c) => Math.round(255 - alpha * (255 - c)));
-  return `rgb(${r}, ${g}, ${b})`;
-}
-
-/* „Кои групи гласуват заедно“ is read for who votes with whom and who does
-   not, so its scale runs both ways from half, in five steps rather than a
+/* The tints of both tables, „Кои групи гласуват заедно“ and „По комисии“,
+   one key for the two, as the owner asked (December 2026). The first is read
+   for who votes with whom and who does not, the second for which group
+   backs a committee's reports and which does not, so the scale runs both
+   ways from half, in five steps rather than a
    smooth run: a reader tells a step at a glance, where 56% and 64% on a smooth
    scale look alike. Teal for together, a light orange-brown for apart, white
    between: hues of no party, where blue and red would read as ГЕРБ and БСП,
@@ -46,7 +36,7 @@ export function tint(share: number): string {
    `INK` and `INK_SOFT` (held in the spec). The steps go by the rounded
    percent, the one the cell prints, so that „30%“ is never coloured as under
    30. */
-export const AGREEMENT_STEPS: readonly { from: number; label: string; color: string }[] = [
+export const SHARE_STEPS: readonly { from: number; label: string; color: string }[] = [
   { from: 0, label: 'под 30%', color: 'rgb(238, 168, 108)' },
   { from: 30, label: '30–44%', color: 'rgb(250, 214, 176)' },
   { from: 45, label: '45–55%', color: 'rgb(246, 246, 244)' },
@@ -54,10 +44,10 @@ export const AGREEMENT_STEPS: readonly { from: number; label: string; color: str
   { from: 70, label: '70% и повече', color: 'rgb(95, 190, 178)' },
 ];
 
-/** The background of a cell of agreement by its share (0 to 1): its step of `AGREEMENT_STEPS`. */
-export function agreementTint(share: number): string {
+/** The background of a cell by its share (0 to 1): its step of `SHARE_STEPS`. */
+export function shareTint(share: number): string {
   const percent = Math.round(100 * Math.min(1, Math.max(0, share)));
-  return AGREEMENT_STEPS.reduce((color, step) => (percent >= step.from ? step.color : color), AGREEMENT_STEPS[0].color);
+  return SHARE_STEPS.reduce((color, step) => (percent >= step.from ? step.color : color), SHARE_STEPS[0].color);
 }
 
 /**
@@ -162,7 +152,7 @@ function dash(group: number): AgreementCell {
 }
 
 function shareCell(group: number, share: number, votes: number): AgreementCell {
-  return { group, diagonal: false, label: `${Math.round(100 * share)}%`, of: `от ${votes}`, title: null, tint: agreementTint(share) };
+  return { group, diagonal: false, label: `${Math.round(100 * share)}%`, of: `от ${votes}`, title: null, tint: shareTint(share) };
 }
 
 function independentRows(cols: readonly GroupHead[], independents: Independents): IndependentTableRow[] {
@@ -240,12 +230,13 @@ export function agreementTable(
 
 export interface CommitteeCell {
   group: number;
-  /** Under five reports on which a member of the group voted: the count alone, pale. */
+  /** A committee of under five reports: the counts alone, pale. */
   pale: boolean;
-  /** „88%“, or „3 доклада“ for a pale cell. */
+  /** „88%“, or „2 от 3“ for a pale cell. */
   main: string;
-  /** „от 120“: the reports on which at least one of the group voted (a tie among them is not support). */
+  /** „855 от 962“: the reports the group supported, of all the committee's. */
   of: string | null;
+  /** On how many of the reports a member of the group voted at all. */
   title: string | null;
   tint: string | null;
 }
@@ -254,8 +245,6 @@ export interface CommitteeTableRow {
   id: string;
   label: string;
   reports: number;
-  /** „904 · 94%“. */
-  passed: string;
   cells: CommitteeCell[];
 }
 
@@ -265,8 +254,13 @@ function reportsOf(n: number): string {
 
 /**
  * „По комисии“: a row a committee (in the order given, the busiest first), a
- * column a shown group; a cell the share of the reports the group supported,
- * of those on which it had a position.
+ * column a shown group; a cell the share of all the committee's reports that
+ * the group supported. A report on which none of the group voted counts
+ * against it as one it did not support: the share of those on which it had a
+ * position put a group that voted on a third of the reports beside one that
+ * voted on all of them, both near 95%, and the owner asked for the share of
+ * all the reports instead (December 2026). How many it voted on is in the
+ * cell's title.
  */
 export function committeeTable(groups: Groups, shown: readonly number[], rows: readonly CommitteeRow[]): { heads: GroupHead[]; rows: CommitteeTableRow[] } {
   return {
@@ -275,23 +269,30 @@ export function committeeTable(groups: Groups, shown: readonly number[], rows: r
       id: row.id,
       label: row.label,
       reports: row.reports,
-      passed: `${row.passed} · ${percent(row.passed, row.reports) ?? '–'}`,
       /* By the columns, not by the row's own list: a cell can then never
          stand under another group's heading. A group the row lacks had no
          report on which a member voted. */
       cells: shown.map((group): CommitteeCell => {
         const { supported, of } = row.groups.find((g) => g.group === group) ?? { supported: 0, of: 0 };
-        if (of < MIN_REPORTS) {
+        const title = `гласувал член на групата: по ${reportsOf(of)} от ${row.reports}`;
+        if (row.reports < MIN_REPORTS) {
           return {
             group,
             pale: true,
-            main: reportsOf(of),
+            main: `${supported} от ${row.reports}`,
             of: null,
-            title: `под ${MIN_REPORTS} доклада, по които е гласувал член на групата`,
+            title: `${title}; под ${MIN_REPORTS} доклада на комисията`,
             tint: null,
           };
         }
-        return { group, pale: false, main: percent(supported, of) as string, of: `от ${of}`, title: null, tint: tint(supported / of) };
+        return {
+          group,
+          pale: false,
+          main: percent(supported, row.reports) as string,
+          of: `${supported} от ${row.reports}`,
+          title,
+          tint: shareTint(supported / row.reports),
+        };
       }),
     })),
   };

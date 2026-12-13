@@ -29,7 +29,17 @@ import { VotesListComponent } from '../../component/votes-list/votes-list.compon
 import type { PersonEntry, SourcedText } from '../../models';
 import { type GroupPick, pickLine } from '../../services/council-votes/councillor';
 import { categoryPath, categoryTree } from '../../services/council-votes/categories';
-import { filterVotes, type ListFilter, listedCommittees, monthSpan, NO_FILTER, readParams, seatOf, voteParams } from '../../services/council-votes/list';
+import {
+  dayLabel,
+  filterVotes,
+  type ListFilter,
+  listedCommittees,
+  monthSpan,
+  NO_FILTER,
+  readParams,
+  seatOf,
+  voteParams,
+} from '../../services/council-votes/list';
 import { methodTexts } from '../../services/council-votes/method';
 import type { Independents } from '../../services/council-votes/tables';
 import { type Ballot, decode, type Vote, type Votes, type VotesFile } from '../../services/council-votes/model';
@@ -42,10 +52,10 @@ import {
   inPeriod,
   lastDay,
   type Period,
-  shownGroups,
-  tiles,
+  tableGroups,
   type VotesSummary,
 } from '../../services/council-votes/stats';
+import type { CurrentChair } from '../../services/chart/committees';
 import { DataService } from '../../services/data.service';
 import { type PersonIndex, indexPeople, toPersonRoster } from '../../services/person-photo';
 import { SeoService } from '../../services/seo.service';
@@ -109,6 +119,8 @@ function yearsBetween(from: string, to: string): string[] {
 export class VotesPageComponent implements OnInit {
   /** From the route's resolver: the numbers of the whole term. */
   readonly votes = input<VotesSummary | null>(null);
+  /** From the route's resolver too: who chairs each committee today, by its id. */
+  readonly chairs = input<Record<string, CurrentChair> | null>(null);
 
   private readonly dataService = inject(DataService);
   private readonly router = inject(Router);
@@ -128,9 +140,16 @@ export class VotesPageComponent implements OnInit {
 
   private readonly params = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
 
+  /**
+   * Under the title: how many of the term's votes are verified, and the day
+   * the data reaches. The file keeps no day of its own run, so the day of the
+   * last protocol read stands for the update: a run adds the sittings up to it.
+   */
   protected readonly lead = computed(() => {
     const summary = this.votes();
-    return summary ? `Как гласува всеки общински съветник: от протоколите на съвета, ${monthSpan(summary.from.date, summary.asOf.date)}` : '';
+    if (!summary) return '';
+    const { votes, verified } = summary.audit;
+    return `${verified} сверени от ${votes} гласувания, дата на обновление: ${dayLabel(summary.asOf.date)} г. (протокол № ${summary.asOf.no})`;
   });
 
   /** The years to choose from: those the file's `check` has, or, until it is here, those between its first and last sitting. */
@@ -159,13 +178,6 @@ export class VotesPageComponent implements OnInit {
   private readonly ofPeriod = computed(() => {
     const data = this.data();
     return data ? inPeriod(data, this.period()) : null;
-  });
-
-  /** The four numbers: of the period from the file, or of the whole term from the summary until it is here. */
-  protected readonly tiles = computed(() => {
-    const of = this.ofPeriod();
-    if (of) return tiles(of);
-    return this.period() === ALL ? (this.votes()?.tiles ?? null) : null;
   });
 
   /** The file's groups, by index: the summary has the same, for the moment before the file is here. */
@@ -206,9 +218,22 @@ export class VotesPageComponent implements OnInit {
   protected readonly committeeTable = computed((): { shown: number[]; rows: CommitteeRow[] } | null => {
     const data = this.data();
     const of = this.ofPeriod();
-    if (data && of) return { shown: shownGroups(data, of), rows: committeeRows(data, of, this.reportsContested()) };
+    if (data && of) return { shown: tableGroups(data, of), rows: committeeRows(data, of, this.reportsContested()) };
     const summary = this.votes();
-    return summary && this.period() === ALL && !this.reportsContested() ? { shown: summary.shown, rows: summary.committees } : null;
+    return summary && this.period() === ALL && !this.reportsContested() ? { shown: summary.table, rows: summary.committees } : null;
+  });
+
+  /**
+   * The councillors' slugs by their three names, from the summary's roster:
+   * a chair of „По комисии“, named by the three names of committees.json,
+   * links to their view where one of the roll calls is theirs.
+   */
+  protected readonly slugsByFullName = computed((): ReadonlyMap<string, string> => {
+    const out = new Map<string, string>();
+    for (const section of this.votes()?.roster ?? []) {
+      for (const m of section.members) if (m.fullName) out.set(m.fullName, m.slug);
+    }
+    return out;
   });
 
   /** „Как са изчислени числата“: from the summary, so that the build writes it; it is of the whole term whatever the period. */
@@ -270,8 +295,6 @@ export class VotesPageComponent implements OnInit {
   });
 
   protected readonly text = signal('');
-  protected readonly contestedOnly = signal(false);
-  protected readonly failedOnly = signal(false);
 
   /* The list's filters that belong to a councillor: their ballot, „различно
      от своята група“, and the votes behind a pressed count of „С кои групи
@@ -318,8 +341,6 @@ export class VotesPageComponent implements OnInit {
     ballot: this.ballot(),
     againstOwnGroup: this.againstOwnGroup(),
     ids: this.pick()?.ids ?? null,
-    contestedOnly: this.contestedOnly(),
-    failedOnly: this.failedOnly(),
   }));
 
   protected readonly rows = computed((): readonly Vote[] => {
@@ -352,10 +373,7 @@ export class VotesPageComponent implements OnInit {
   });
 
   /** Some filter or a councillor narrows the list: its heading is then „Гласувания“, not „Всички гласувания“. */
-  protected readonly narrowed = computed(
-    () =>
-      this.text().trim() !== '' || this.committee() !== null || this.category() !== null || this.member() !== null || this.contestedOnly() || this.failedOnly()
-  );
+  protected readonly narrowed = computed(() => this.text().trim() !== '' || this.committee() !== null || this.category() !== null || this.member() !== null);
 
   /** The heading of the list: whose votes it is, with a councillor chosen. */
   protected readonly listTitle = computed(() => {
@@ -453,14 +471,11 @@ export class VotesPageComponent implements OnInit {
   /**
    * A committee pressed in „По комисии“: the list shows its votes, and the
    * page scrolls to it; a second press lets go. Set as the list's own select
-   * sets it, so the two never disagree. While the table shows only the
-   * reports with a divided council, the list is set to the same kind of
-   * votes, so that the two show alike.
+   * sets it, so the two never disagree.
    */
   protected pickCommittee({ committee }: { committee: string }): void {
     const next = this.chosen().committee === committee ? null : committee;
     this.setCommittee(next ?? '');
-    if (next && this.reportsContested()) this.contestedOnly.set(true);
     if (next) this.document.getElementById('votes-list')?.scrollIntoView({ block: 'start' });
   }
 

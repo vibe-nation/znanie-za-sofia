@@ -9,31 +9,6 @@
     <app-segmented label="Период" [options]="periodOptions()" [value]="period()" (selected)="setPeriod($event)" />
   </div>
 
-  <!-- The term's numbers (or the period's, once the file is here): every
-       count of a divided council or a rejected motion is of the verified
-       votes only, which the first tile gives. -->
-  <dl class="votes-tiles" aria-live="polite">
-    <div class="votes-tile">
-      <dt>гласувания</dt>
-      <dd class="votes-tile-number">{{ tiles()?.votes ?? '…' }}</dd>
-      <dd class="votes-tile-note">от тях {{ tiles()?.verified ?? '…' }} сверени</dd>
-    </div>
-    <div class="votes-tile">
-      <dt>с разделен съвет</dt>
-      <dd class="votes-tile-number">{{ tiles()?.contested ?? '…' }}</dd>
-      <dd class="votes-tile-note">поне една пета от гласувалите не са подкрепили предложението, или то не е прието</dd>
-    </div>
-    <div class="votes-tile">
-      <dt>неприети предложения</dt>
-      <dd class="votes-tile-number">{{ tiles()?.failed ?? '…' }}</dd>
-    </div>
-    <div class="votes-tile">
-      <dt>заседания с гласувания на страницата</dt>
-      <dd class="votes-tile-number">{{ tiles()?.sessions ?? '…' }}</dd>
-    </div>
-  </dl>
-  <p class="votes-tiles-note">Гласуванията с разделен съвет и неприетите са преброени само сред сверените.</p>
-
   <!-- The councillors to choose from or, with one chosen, their view. The
        build writes the picker (the names as links, from the summary); a
        councillor named in the address shows their name and waits for the
@@ -76,11 +51,14 @@
     }
     @let ct = committeeTable();
     @if (ct || !failed()) {
-      <section class="votes-committees" aria-labelledby="vct-title">
+      <section class="votes-committees" [class.is-beside-card]="!!chosen().vote" aria-labelledby="vct-title">
         <app-votes-committee-table
           [groups]="groups()"
           [shown]="ct?.shown ?? []"
           [rows]="ct?.rows ?? null"
+          [chairs]="chairs()"
+          [photos]="photos()"
+          [slugs]="slugsByFullName()"
           [contestedOnly]="reportsContested()"
           [switchable]="!!d"
           [selected]="chosen().committee"
@@ -163,14 +141,6 @@
               различно от своята група
             </label>
           }
-          <label class="votes-check">
-            <input type="checkbox" name="razdelen" [checked]="contestedOnly()" (change)="contestedOnly.set($any($event.target).checked)" />
-            само с разделен съвет
-          </label>
-          <label class="votes-check">
-            <input type="checkbox" name="neprieti" [checked]="failedOnly()" (change)="failedOnly.set($any($event.target).checked)" />
-            само неприетите
-          </label>
         </div>
 
         <app-votes-list [votes]="d" [rows]="rows()" [member]="member()" [selected]="chosen().vote?.id ?? null" (picked)="open($event)" />
