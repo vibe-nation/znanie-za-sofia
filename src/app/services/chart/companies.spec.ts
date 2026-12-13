@@ -4,7 +4,7 @@ import { personOfBar } from './bar-person';
 import { CompaniesData, CompanyPost, WINDOW_FROM, companyPortrait, companyTables } from './companies-data';
 import { CompanyParties, PartyTie } from './company-parties';
 import { electionHtml, partiesHtml } from './series';
-import { NEUTRAL_COLOR, companiesChart, companiesLayout, companyStretches, councilPast, electionOf, voteStrip } from './companies';
+import { COMPANIES_SERIES_ID, NEUTRAL_COLOR, companiesChart, companiesLayout, companyStretches, councilPast, electionOf, voteStrip } from './companies';
 import { CouncilMandate, CouncillorsData, GROUP_FOCUS_PREFIX } from './councillors';
 
 const mandate = (fullName: string, party: string, value: [string, string | null], more: Partial<CouncilMandate> = {}): CouncilMandate => ({
@@ -149,6 +149,54 @@ describe('companiesLayout', () => {
     const height = (open: string[]) => companiesLayout(d, { open: new Set(open) }).rows.find((r) => r.id === 'metro')!.height;
     expect(height(['metro'])).toBeGreaterThan(height([]));
     expect(height(['pazar'])).toBe(height([]));
+  });
+});
+
+describe('companies by shown groups', () => {
+  const grouped = (): CompaniesData => ({
+    ...data([
+      post('А А А', ['2012-01-01', null], { company: 'x1' }),
+      post('Б Б Б', ['2012-01-01', null], { company: 'y1' }),
+      post('В В В', ['2012-01-01', null], { company: 'x2' }),
+    ]),
+    companies: [
+      { id: 'x1', label: 'Първо', group: 'a', names: [{ name: 'Първо', from: '2008-01-01', to: null }] },
+      { id: 'y1', label: 'Второ', group: 'b', names: [{ name: 'Второ', from: '2008-01-01', to: null }] },
+      { id: 'x2', label: 'Трето', group: 'a', names: [{ name: 'Трето', from: '2008-01-01', to: null }] },
+    ],
+    groups: [
+      { id: 'a', label: 'А' },
+      { id: 'b', label: 'Б', health: true },
+    ],
+  });
+  const roles = [{ name: 'Кмет на София', items: [], mandate: undefined }] as any;
+
+  it('keeps the companies of the shown groups, in the file’s order', () => {
+    const d = grouped();
+    const rows = companiesLayout(d, { groups: new Set(['a']) }).rows;
+    expect(rows.map((r) => r.id)).toEqual(['x1', 'x2']);
+    expect(rows.length).toBeLessThan(companiesLayout(d).rows.length);
+    expect(companiesLayout(d, { groups: new Set(['a']) }).height).toBeLessThan(companiesLayout(d).height);
+  });
+
+  it('puts one row of kind none in place of the companies when no group is shown', () => {
+    const d = { ...grouped(), mayorParties: {} };
+    const rows = companiesLayout(d, { groups: new Set(), roles }).rows;
+    expect(rows.map((r) => r.kind)).toEqual(['mayor', 'none']);
+    expect(rows[1]).toEqual(jasmine.objectContaining({ id: 'none', label: 'Няма избран вид', lanes: 0 }));
+  });
+
+  it('shows everything without groups, and any company that has no group', () => {
+    expect(companiesLayout(grouped()).rows.length).toBe(3);
+    expect(companiesLayout(grouped(), { groups: null }).rows.length).toBe(3);
+    expect(companiesLayout(data([]), { groups: new Set(['a']) }).rows.length).toBe(2);
+  });
+
+  it('draws no item of a hidden group', () => {
+    const items = companiesChart(grouped(), council, { groups: new Set(['a']) }).series.find((s: any) => s.id === COMPANIES_SERIES_ID).data;
+    const ids = items.flatMap((i: any) => (i.rowId ? [i.rowId] : []));
+    expect(ids).toEqual(['x1', 'x2']);
+    expect(items.some((i: any) => i.content?.title === 'Б Б Б')).toBeFalse();
   });
 });
 

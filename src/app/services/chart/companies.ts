@@ -14,6 +14,7 @@ import {
   type CompanyPost,
   type CompanyRole,
   calledBy,
+  shownCompanies,
   civilDate as date,
   companyPortrait,
 } from './companies-data';
@@ -150,10 +151,12 @@ export interface CompaniesView {
   parties?: CompanyParties | null;
   /** Whether the hover dims the rest, as it does unless told not to. */
   hoverDim?: boolean;
+  /** The groups of companies shown, by `CompanyGroup.id`; absent or `null` shows all. */
+  groups?: ReadonlySet<string> | null;
 }
 
 export interface CompaniesRow {
-  kind: 'mayor' | 'majority' | 'company';
+  kind: 'mayor' | 'majority' | 'company' | 'none';
   /** `Company.id`; of the other rows, their own. */
   id: string;
   label: string;
@@ -170,16 +173,24 @@ const hasRow = (roles: CompaniesView['roles'], name: string) => !!roles?.some((r
 const laneHeight = (open: boolean) => (open ? NAMED_PX : THIN_PX);
 
 /** The chart's rows and its height: the mayors and the council's largest group, then the companies. */
-export function companiesLayout(data: CompaniesData, { narrow = false, roles = null, open }: CompaniesView = {}): { rows: CompaniesRow[]; height: number } {
+export function companiesLayout(
+  data: CompaniesData,
+  { narrow = false, roles = null, open, groups = null }: CompaniesView = {}
+): { rows: CompaniesRow[]; height: number } {
   const lanes = new Map<string, number>();
   lanesOf(data.posts).forEach((lane, i) => {
     const { company } = data.posts[i];
     lanes.set(company, Math.max(lanes.get(company) ?? 0, lane));
   });
+  const shown = shownCompanies(data, groups);
   const list: Pick<CompaniesRow, 'kind' | 'id' | 'label' | 'lanes'>[] = [
     ...(data.mayorParties && hasRow(roles, MAYOR) ? [{ kind: 'mayor' as const, id: 'mayor', label: MAYOR, lanes: 0 }] : []),
     ...(hasRow(roles, MAJORITY) ? [{ kind: 'majority' as const, id: 'majority', label: 'Най-голяма група в СОС', lanes: 0 }] : []),
-    ...data.companies.map(({ id, label }) => ({ kind: 'company' as const, id, label, lanes: lanes.get(id) ?? 0 })),
+    /* With every group switched off the chart would be a blank under the
+       mayors, so one row says why. */
+    ...(groups && !shown.length
+      ? [{ kind: 'none' as const, id: 'none', label: 'Няма избран вид', lanes: 0 }]
+      : shown.map(({ id, label }) => ({ kind: 'company' as const, id, label, lanes: lanes.get(id) ?? 0 }))),
   ];
   const nameLine = narrow ? NAME_LINE_PX : 0;
   let top = GRID_TOP_PX;

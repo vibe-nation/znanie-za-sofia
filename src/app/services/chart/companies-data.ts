@@ -27,6 +27,8 @@ export interface Company {
   website?: string;
   /** What it does and answers for, in a sentence or two, and what bears that out. */
   about?: { text: string; sources: Source[] };
+  /** `CompanyGroup.id`: the kind of company it is; one without stays in the chart whatever is chosen. */
+  group?: string;
   /** Its full names, one after the other; the last one's end is `null`. */
   names: { name: string; from: string; to: string | null }[];
 }
@@ -77,8 +79,18 @@ export interface CompanyVote {
   ballots: [string, Ballot, string][];
 }
 
+/** A kind of company the page lets the reader show or hide. */
+export interface CompanyGroup {
+  id: string;
+  label: string;
+  /** The healthcare companies, which the page words apart from the rest. */
+  health?: true;
+}
+
 export interface CompaniesData {
   companies: Company[];
+  /** The kinds the companies fall into; absent while no company has a `group`. */
+  groups?: CompanyGroup[];
   posts: CompanyPost[];
   /** Stretches in which nobody is on record as running a company; `label` is what the chart prints there. */
   gaps?: { company: string; value: [string, string | null]; label?: string }[];
@@ -120,6 +132,13 @@ const BODY_NAMES: readonly (readonly [CompanyRole, string])[] = [
   ['member', 'Съвет на директорите'],
   ['controller', 'Контрольор'],
 ];
+
+/** The companies of the shown groups, in the file's order. No set (or `null`)
+    shows all; a company without a group is shown whatever is chosen, so that
+    data that has no groups yet draws as before. */
+export function shownCompanies(data: CompaniesData, groups?: ReadonlySet<string> | null): Company[] {
+  return groups ? data.companies.filter((company) => !company.group || groups.has(company.group)) : data.companies;
+}
 
 const ms = (iso: string | null) => (iso === null ? Date.now() : Date.parse(iso));
 
