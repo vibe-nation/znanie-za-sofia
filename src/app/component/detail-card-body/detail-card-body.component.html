@@ -256,7 +256,11 @@
                   >
                   <span class="dcb-election-names">
                     @for (voter of party.people; track voter.name; let last = $last) {
-                      {{ voter.name }}{{ last ? '' : ', ' }}
+                      @if (markedVoters().has(voter.name)) {
+                        <strong class="dcb-election-marked">{{ voter.name }}</strong>
+                      } @else {
+                        <span>{{ voter.name }}</span>
+                      }{{ last ? '' : ', ' }}
                     }
                   </span>
                 </li>

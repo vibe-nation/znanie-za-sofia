@@ -38,6 +38,10 @@ export class DetailCardBodyComponent {
   readonly people = input<readonly PersonPhoto[]>([]);
   /** Names the header search can pick — the pills of these are buttons. */
   readonly pickableNames = input<ReadonlySet<string>>(new Set());
+  /** Short names of the roll call's voters a lit question speaks of: the „Избор“
+      card sets them in bold, in the ink of the names, so the eye (and a screen
+      reader, by `<strong>`) finds them among the rest. */
+  readonly markedVoters = input<ReadonlySet<string>>(new Set());
   /** A pickable pill was pressed: add that person to the header search's picks. */
   readonly pickPerson = output<string>();
   /** The selected bar's person's other roles/tenures, chronological. */

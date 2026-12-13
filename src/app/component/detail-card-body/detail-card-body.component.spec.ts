@@ -141,3 +141,59 @@ describe('DetailCardBodyComponent: the office under the name', () => {
     expect(roles({ name: 'Васил Терзиев', chart: 'gantt', group: 'Кмет на София' })).toEqual(['Кмет на София']);
   });
 });
+
+describe('DetailCardBodyComponent: the roll call marks the voters a question speaks of', () => {
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      imports: [DetailCardBodyComponent],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
+  });
+
+  const content: DetailContent = {
+    id: 'x',
+    name: 'Избор',
+    election: {
+      decision: 'Решение № 340',
+      notes: [],
+      sides: [
+        {
+          vote: 'За',
+          count: 2,
+          parties: [
+            {
+              party: 'ГЕРБ',
+              color: '#0054a6',
+              of: 2,
+              people: [
+                { name: 'Иван Алексиев', initials: 'ИА' },
+                { name: 'Мария Петрова', initials: 'МП' },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  };
+
+  function render(marked?: ReadonlySet<string>): HTMLElement {
+    const fixture = TestBed.createComponent(DetailCardBodyComponent);
+    fixture.componentRef.setInput('content', content);
+    if (marked) fixture.componentRef.setInput('markedVoters', marked);
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  it('gives the class to exactly the voter named', () => {
+    const el = render(new Set(['Иван Алексиев']));
+    const marked = [...el.querySelectorAll('.dcb-election-marked')];
+    expect(marked.map((m) => m.textContent?.trim())).toEqual(['Иван Алексиев']);
+    expect(marked[0].tagName).toBe('STRONG');
+  });
+
+  it('marks nobody, and reads the run as before, when no name is given', () => {
+    const el = render();
+    expect(el.querySelectorAll('.dcb-election-marked').length).toBe(0);
+    expect(el.querySelector('.dcb-election-names')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('Иван Алексиев, Мария Петрова');
+  });
+});
