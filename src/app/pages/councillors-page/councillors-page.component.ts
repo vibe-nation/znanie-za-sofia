@@ -37,7 +37,10 @@ const DESCRIPTION =
  * the chart of `CouncillorsChartComponent`, and under it who chaired the
  * council's committees, `CommitteesChartComponent`. The build writes the
  * headings to HTML; the charts are drawn in the browser only (`@defer`), which
- * also keeps ECharts out of the page's first download. A pressed bar opens its card in the same side
+ * also keeps the charts' own code, their components and the builders of their
+ * options, out of the page's first download. ECharts itself is not kept out:
+ * the page registers its core and the parts the charts draw with (above), so
+ * they come with the page. A pressed bar opens its card in the same side
  * panel as on the timeline.
  *
  * Over the charts, „Познаваш ли СОС“ (`CouncilQuestionsComponent`), whose

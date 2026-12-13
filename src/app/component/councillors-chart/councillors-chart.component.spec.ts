@@ -85,4 +85,18 @@ describe('CouncillorsChartComponent and a question', () => {
     expect(released).toBe(1);
     expect(chart.focusParty()).toBe('b');
   });
+
+  it('tells the page to let the question go on „Изчисти“ after the picks, as the ✕ of one pick does, and only while it lights the chart', () => {
+    const { chart, light } = create();
+    let released = 0;
+    chart.released.subscribe(() => released++);
+    chart.pickedNames.set(['Анна Б В']);
+    chart['clearPicks']();
+    expect(released).toBe(0);
+    chart.pickedNames.set(['Анна Б В']);
+    light('Борис Г Д');
+    chart['clearPicks']();
+    expect(released).toBe(1);
+    expect(chart.pickedNames()).toEqual([]);
+  });
 });

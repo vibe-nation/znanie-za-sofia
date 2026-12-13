@@ -300,8 +300,9 @@ export class CouncillorsChartComponent {
     }
   }
 
-  /** „Изчисти“ after the people picked: lets them all go. */
+  /** „Изчисти“ after the people picked: lets them all go, and a question lit here, as the ✕ of one pick does. */
   protected clearPicks(): void {
+    if (this.hasLit()) this.released.emit();
     this.pickedNames.set([]);
   }
 
