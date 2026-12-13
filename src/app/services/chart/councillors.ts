@@ -7,6 +7,7 @@ import { type GanttItem, V } from './content';
 import { type PersonPhoto, councillorPhoto, indexPeople } from '../person-photo';
 import type { Source } from '../../models';
 import { textMatchesQuery } from '../name-query';
+import type { MandateMatcher } from './question-lights';
 
 /* public/data/councillors.json: everyone who sat on the Sofia municipal
    council (Столичен общински съвет) — who took the oath, not everyone the
@@ -613,7 +614,9 @@ export function councillorsChart(
   /* Whether the hover dims the rest, as it does unless told not to. */
   hoverDim = true,
   /* The mayors' row; none without it. */
-  mayors: CouncilMayors | null = null
+  mayors: CouncilMayors | null = null,
+  /* What a question of „Познаваш ли СОС“ lights; nothing without it. */
+  question: MandateMatcher | null = null
 ): any {
   /* The mayors' row first, an empty one, and the seats under them. */
   const tenures = mayorTenures(data, mayors);
@@ -653,13 +656,19 @@ export function councillorsChart(
     const y = yearsOf?.get(m.fullName);
     return !years || (y !== undefined && y >= years.min && y <= years.max);
   };
-  const inFocus = (m: CouncilMandate) => inYears(m) && lit(m);
+  /* A question that lights any bar here takes over from all of these, the
+     years too, and lights its bars alone; the reader's choices are not
+     touched, and are back as they were once it is let go. One that holds no
+     bar of this chart is no question to it: the chart stays as it is. */
+  const asked = question && data.councillors.some(question) ? question : null;
+  const inFocus = (m: CouncilMandate) => (asked ? asked(m) : inYears(m) && lit(m));
   const lit = (m: CouncilMandate) => (pickedNames.size ? pickedNames.has(m.fullName) : focus === null || chipHolds(focus, m));
   /* A mayor is lit as a councillor of their party would be: by the party's
      chip, or by a pick of their name; never by the years in the council,
-     where they never sat, nor by a group's chip or the independents'. */
+     where they never sat, nor by a group's chip or the independents', nor by
+     a question, which speaks of the councillors. */
   const mayorLit = (fullName: string, party: string | undefined) =>
-    !years && (pickedNames.size ? pickedNames.has(fullName) : focus === null || (party !== undefined && party === focus));
+    !asked && !years && (pickedNames.size ? pickedNames.has(fullName) : focus === null || (party !== undefined && party === focus));
   for (const tenure of offset ? tenures : []) {
     const { item, fullName, party } = tenure;
     const color = (party ?? UNKNOWN_PARTY).color;
@@ -792,7 +801,14 @@ export function councillorsChart(
   const max = new Date(Math.max(Date.now(), ...[...data.terms, ...(term ? [term] : []), ...(mayorTerm ? [mayorTerm] : [])].map((t) => ms(t.value[1]))));
   /* The chart opens on the last twenty years, the five latest councils;
      the slider and the wheel reach back to 1995. */
-  const zoom = window ?? defaultWindow(min, max);
+  const view = window ?? defaultWindow(min, max);
+  /* A question's bars out of view widen it, from the earliest start to the
+     latest end, a mandate that still runs ending today. */
+  const asks = asked ? data.councillors.filter(asked) : [];
+  const zoom =
+    asks.length && min
+      ? windowHolding(view, min.getTime(), max.getTime(), Math.min(...asks.map((m) => ms(m.value[0]))), Math.max(...asks.map((m) => ms(m.value[1]))))
+      : view;
 
   return {
     animation: false,

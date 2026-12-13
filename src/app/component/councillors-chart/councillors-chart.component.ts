@@ -27,6 +27,8 @@ import {
   type ZoomWindow,
 } from '../../services/chart/councillors';
 import { SIDE_PX } from '../../services/chart/councillors-layout';
+import { mandateMatcher } from '../../services/chart/question-lights';
+import type { QuestionLights } from '../../services/council-questions';
 
 /* The most hits the name search lists; past it, „…и още N“. */
 const MAX_SUGGESTIONS = 12;
@@ -59,6 +61,13 @@ export class CouncillorsChartComponent {
       stay lit and the rest fade, as for a pick in the name search, until the
       card closes. */
   readonly open = input<string | null>(null);
+  /** What the question of „Познаваш ли СОС“ shown on the page lights. While
+      it holds any bar here, its bars alone stay lit, over the pressed party,
+      the picks, the years and the open card, none of which it clears. */
+  readonly question = input<QuestionLights | null>(null);
+  /** A chip pressed or a person picked while the question lights this chart:
+      the reader takes over, and the page lets the question go. */
+  readonly released = output<void>();
 
   private readonly dataService = inject(DataService);
   private readonly data = this.file<CouncillorsData>('councillors.json');
@@ -67,6 +76,16 @@ export class CouncillorsChartComponent {
      reads too. Without either the chart has no such row. */
   private readonly roles = this.file<MayorRole[]>('roles.json');
   private readonly committees = this.file<CommitteesData>('committees.json');
+  /* What the question lights here, and whether that is any bar at all: a
+     question that names nothing in this chart leaves it as it is, and is not
+     let go by what the reader does in it. */
+  private readonly matcher = computed(() => mandateMatcher(this.question()));
+  /** Whether the question lights any bar of this chart. */
+  readonly hasLit = computed(() => {
+    const matcher = this.matcher();
+    return !!matcher && !!this.data()?.councillors.some(matcher);
+  });
+
   private readonly mayors = computed<CouncilMayors | null>(() => {
     const role = this.roles()?.find((r) => r.name === MAYOR);
     const parties = this.committees()?.mayorParties;
@@ -238,9 +257,13 @@ export class CouncillorsChartComponent {
     /* Every rebuild would put the whole stretch of years back in view; the
        window is read off the chart first, whatever the change. */
     this.keepWindow();
-    const open = this.open();
+    /* While the question lights the chart, a bar pressed opens its card and
+       lights nothing more. The window is widened to the question's bars by
+       the builder, on top of the one read off the chart: the next rebuild
+       reads the widened one back, so it stays. */
+    const open = this.hasLit() ? null : this.open();
     const lit = open && !this.pickedNames().includes(open) ? [...this.pickedNames(), open] : this.pickedNames();
-    return councillorsChart(data, this.people(), this.focusParty(), this.window, lit, this.yearsRange(), this.hoverDim(), this.mayors());
+    return councillorsChart(data, this.people(), this.focusParty(), this.window, lit, this.yearsRange(), this.hoverDim(), this.mayors(), this.matcher());
   });
 
   protected setQuery(event: Event): void {
@@ -259,6 +282,7 @@ export class CouncillorsChartComponent {
       A pick takes over from a party pressed in the legend: the chart lights
       one or the other, never both. */
   protected togglePick(fullName: string): void {
+    if (this.hasLit()) this.released.emit();
     const adding = !this.pickedNames().includes(fullName);
     this.keepWindow();
     this.focusParty.set(null);
@@ -313,9 +337,23 @@ export class CouncillorsChartComponent {
       chart is taller than a screen, and a pick far down it would light bars
       no one sees. Left alone when the row is already on screen. */
   protected scrollTo(fullName: string): void {
+    this.scrollToRows([fullName]);
+  }
+
+  /** Brings the question's bars into view, as a pick's are, and says whether
+      it lights any: the page shows the way down to the charts only then. */
+  reveal(): boolean {
+    const data = this.data();
+    const matcher = this.matcher();
+    if (!data || !matcher || !this.hasLit()) return false;
+    this.scrollToRows(data.councillors.filter(matcher).map((m) => m.fullName));
+    return true;
+  }
+
+  private scrollToRows(fullNames: readonly string[]): void {
     const data = this.data();
     const el = this.canvas()?.nativeElement;
-    const top = data ? councillorRowTop(data, [fullName], this.mayors()) : null;
+    const top = data ? councillorRowTop(data, fullNames, this.mayors()) : null;
     if (!el || top === null || typeof window === 'undefined') return;
     const y = el.getBoundingClientRect().top + top;
     if (y > 80 && y < window.innerHeight - 80) return;
@@ -327,6 +365,7 @@ export class CouncillorsChartComponent {
   }
 
   protected toggleParty(id: string): void {
+    if (this.hasLit()) this.released.emit();
     this.keepWindow();
     this.pickedNames.set([]);
     this.focusParty.update((current) => (current === id ? null : id));

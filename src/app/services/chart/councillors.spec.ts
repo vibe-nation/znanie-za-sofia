@@ -544,3 +544,100 @@ describe('windowHolding', () => {
     expect(windowHolding({ start: 40, end: 60 }, 0, 1000, -500, 2000)).toEqual({ start: 0, end: 100 });
   });
 });
+
+describe('a question’s lights', () => {
+  beforeEach(() => {
+    jasmine.clock().install();
+    jasmine.clock().mockDate(new Date('2026-06-01'));
+  });
+  afterEach(() => jasmine.clock().uninstall());
+
+  const d: CouncillorsData = data([
+    mandate('Анна Б В', 'a', 't1', ['2019-11-12', '2023-11-13']),
+    { ...mandate('Борис Г Д', 'b', 't2', ['2023-11-13', null]), independent: { from: '2024-02-08' } },
+    { ...mandate('Вера Е Ж', 'b', 't2', ['2023-11-13', null]), independent: { from: '2024-02-08' } },
+    mandate('Галя З И', 'a', 't2', ['2023-11-13', null]),
+  ]);
+  const mayors: CouncilMayors = {
+    items: [
+      { name: 'Първи Кмет', fullName: 'Първи Х Кмет', value: ['2019-11-12', '2023-11-13'] },
+      { name: 'Нов Кмет', fullName: 'Нов Х Кмет', value: ['2023-11-13', null] },
+    ],
+    mandate: [{ value: ['2023-11-13', '2027-11-13'] }],
+    parties: { 'Първи Х Кмет': 'a', 'Нов Х Кмет': 'b' },
+  };
+  const holds =
+    (...names: string[]) =>
+    (m: { fullName: string }) =>
+      names.includes(m.fullName);
+  /* What the chart draws, bar by bar, besides its options: the moves are
+     drawn by the render function and not set in the options. */
+  const plain = (chart: any) => JSON.parse(JSON.stringify({ chart, drawn: chart.series[0].data.map((_: unknown, i: number) => drawn(chart, i)) }));
+  /* The reader's own choices, each of which lights someone else: a pick in
+     the search, and a chip pressed with the years narrowed (Борис and Вера,
+     three years each, and no mayor). */
+  type Reader = Parameters<typeof councillorsChart>;
+  const picking: Reader = [d, [], null, FULL_WINDOW, ['Галя З И'], null, true, mayors];
+  const pressing: Reader = [d, [], 'b', FULL_WINDOW, [], { min: 3, max: 3 }, true, mayors];
+  const build = ([council, people, focus, window, picked, years, dim, mayorsRow]: Reader, question: Reader[8] = null) =>
+    councillorsChart(council, people, focus, window, picked, years, dim, mayorsRow, question);
+  const colors = (chart: any) => barsOf(chart).map((b: any) => [b.name, b.itemStyle.color]);
+
+  it('keeps the colour of the bars it holds and fades the rest and the mayors, whatever the reader chose', () => {
+    for (const reader of [picking, pressing]) {
+      expect(colors(build(reader, holds('Анна Б В')))).toEqual([
+        ['Първи Кмет', fade('#111111')],
+        ['Нов Кмет', fade('#222222')],
+        ['Анна', '#111111'],
+        ['Борис', fade('#222222')],
+        ['Вера', fade('#222222')],
+        ['Галя', fade('#111111')],
+      ]);
+    }
+  });
+
+  it('keeps the rest of a lit mandate’s term lit with it', () => {
+    const rest = termsOf(build(picking, holds('Борис Г Д'))).filter((t: any) => t.content.id.startsWith('council|'));
+    expect(rest.map((t: any) => [personOfBar(t.content.id), t.itemStyle.color])).toEqual([
+      ['Борис Г Д', '#222222'],
+      ['Вера Е Ж', fade('#222222')],
+      ['Галя З И', fade('#111111')],
+    ]);
+  });
+
+  it('draws the move of the bars it holds, and of no other', () => {
+    const chart = build(picking, holds('Борис Г Д'));
+    const at = (name: string) => chart.series[0].data.findIndex((b: any) => b.name === name && !isTerm(b));
+    expect(moved(chart, at('Борис'), '2024-02-08').length).toBe(1);
+    expect(moved(chart, at('Вера'), '2024-02-08')).toEqual([]);
+  });
+
+  it('changes nothing when it holds no bar of the chart', () => {
+    for (const reader of [picking, pressing]) {
+      expect(plain(build(reader, holds('Никой')))).toEqual(plain(build(reader)));
+    }
+  });
+
+  it('leaves the reader’s choices as they were once it is let go', () => {
+    for (const reader of [picking, pressing]) {
+      const before = plain(build(reader));
+      expect(plain(build(reader, holds('Анна Б В')))).not.toEqual(before);
+      expect(plain(build(reader, null))).toEqual(before);
+    }
+  });
+
+  it('widens the window to hold a lit bar out of view, in both the slider and the wheel', () => {
+    const window = { start: 90, end: 100 };
+    const chart = councillorsChart(d, [], null, window, [], null, true, null, holds('Анна Б В'));
+    const [min, max] = [chart.xAxis.min.getTime(), chart.xAxis.max.getTime()];
+    const start = ((Date.parse('2019-11-12') - min) / (max - min)) * 100;
+    expect(chart.dataZoom[0].start).toBeCloseTo(start);
+    expect(chart.dataZoom[0].end).toBe(100);
+    expect(chart.dataZoom[1].start).toBeCloseTo(start);
+    expect(chart.dataZoom[1].end).toBe(100);
+    /* A mandate that still runs ends today, which this window already
+       holds, and not at the end of the term, which it does not. */
+    const now = { start: 40, end: 85 };
+    expect(councillorsChart(d, [], null, now, [], null, true, null, holds('Галя З И')).dataZoom[0]).toEqual(jasmine.objectContaining(now));
+  });
+});
