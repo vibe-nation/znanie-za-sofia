@@ -27,6 +27,11 @@ export interface Company {
   website?: string;
   /** What it does and answers for, in a sentence or two, and what bears that out. */
   about?: { text: string; sources: Source[] };
+  /** What the Trade Register shows of the company before the municipality was entered as its sole owner (until the day `to`): the
+      company was then an ООД shared with „Столичен медицински холдинг“ ЕАД, itself the municipality's alone, or an АД with no
+      sole owner entered. Its names say „ООД“ or „АД“ for that time, and the reader has to be told whose it was, so the list
+      prints this where a company that has no `about` would have its paragraph. */
+  shared?: { to: string; text: string; sources: Source[] };
   /** `CompanyGroup.id`: the kind of company it is; one without stays in the chart whatever is chosen. */
   group?: string;
   /** Its full names, one after the other; the last one's end is `null`. */
@@ -177,6 +182,8 @@ export interface CompanyTable {
   /** Its own site: where the link leads, and the address as its words. */
   site?: { href: string; label: string };
   about?: { text: string; sources: { label: string; href: string }[] };
+  /** `Company.shared`, in the shape of `about`: the row's paragraph where the company has no `about`. */
+  shared?: { text: string; sources: { label: string; href: string }[] };
   /** Who runs it today, a body each; one whose people are not known says why in `pending`. `runs` is on whoever runs the company, not on its boards. */
   now: { body: string; people: CompanyPerson[]; pending?: string; runs?: true }[];
   rows: { name: string; role: string; from: string; to: string; decision: string; link?: string }[];
@@ -252,6 +259,9 @@ export function companyTables(data: CompaniesData): CompanyTable[] {
       ...(company.website ? { site: { href: company.website, label: siteLabel(company.website) } } : {}),
       ...(company.about
         ? { about: { text: company.about.text, sources: company.about.sources.map(({ name, link }) => ({ label: name, href: link[0] })) } }
+        : {}),
+      ...(company.shared
+        ? { shared: { text: company.shared.text, sources: company.shared.sources.map(({ name, link }) => ({ label: name, href: link[0] })) } }
         : {}),
       now: bodiesNow(data, company.id),
       ...(company.group && health.has(company.group) ? { health: true as const } : {}),

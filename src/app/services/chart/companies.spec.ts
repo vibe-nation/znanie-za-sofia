@@ -285,6 +285,21 @@ describe('companyTables', () => {
     expect(pazar.about).toBeUndefined();
   });
 
+  it('carries what the register showed before the sole owner, with its sources, where the company has it', () => {
+    const d = data([]);
+    d.companies[0].shared = {
+      to: '2009-06-01',
+      text: 'До 1 юни 2009 г. дружеството е ООД с „Столичен медицински холдинг“ ЕАД.',
+      sources: [{ name: 'Търговски регистър', link: ['https://example.org/tr'] }],
+    };
+    const [metro, pazar] = companyTables(d);
+    expect(metro.shared).toEqual({
+      text: 'До 1 юни 2009 г. дружеството е ООД с „Столичен медицински холдинг“ ЕАД.',
+      sources: [{ label: 'Търговски регистър', href: 'https://example.org/tr' }],
+    });
+    expect(pazar.shared).toBeUndefined();
+  });
+
   it('names who runs each company today, the director on the board too, and says where nobody is known to', () => {
     const d = data(
       [

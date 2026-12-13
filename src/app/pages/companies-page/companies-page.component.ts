@@ -25,7 +25,7 @@ echarts.use([CustomChart, GridComponent, TooltipComponent, MarkLineComponent, Da
 const TITLE = 'Общински дружества';
 
 const DESCRIPTION =
-  'Кой управлява дружествата на Столична община от 2007 г. насам: директорите и членовете на съветите, кога са избрани, с кое решение на Столичния общински съвет и кой е гласувал за тях.';
+  'Кой управлява дружествата и лечебните заведения на Столична община от 2007 г. насам: директорите и членовете на съветите, кога са избрани, с кое решение на Столичния общински съвет и кой е гласувал за тях.';
 
 /**
  * `/obshtinski-druzhestva`: who ran the companies the municipality owns, the
@@ -74,7 +74,7 @@ const DESCRIPTION =
                   {{ table.name }}
                 </button>
               </h3>
-              @if (table.about; as about) {
+              @if (table.about ?? table.shared; as about) {
                 <p class="companies-about">
                   {{ about.text }}&nbsp;<span class="companies-refs">
                     @for (source of about.sources; track source.href) {

@@ -18,8 +18,8 @@
 - `councillor-photos.json` – портретите на общинските съветници, по трите им имена, с източника на всяка снимка.
 - `committees.json` – председателите, зам.-председателите и членовете на постоянните комисии на съвета от 2011 г. насам, какво прави всяка комисия, решенията, с които са избрани, и как е гласувано по тях.
 - `committee-work.json` – таблицата „Тежестта на комисиите“: по колко доклада всяка комисия е водила и по колко е дала становище в мандат 2023–2027, парите в ресора ѝ, какво правят комисиите и техните председатели.
-- `council-questions.json` – въпросите на „Познаваш ли СОС“ на страницата на съвета: всеки с отговора си, източниците му и какво осветява в графиките на съветниците и на комисиите. Пише се на ръка; тест проверява всеки отговор срещу `councillors.json` и `committees.json`.
-- `companies.json` – дружествата, изцяло собственост на Столичната община, и кой ги е управлявал от 2007 г. насам, по Търговския регистър и решенията на съвета.
+- `council-questions.json` – въпросите на „Познаваш ли СОС“ на страницата на съвета: всеки с отговора си, източниците му и какво осветява в графиките на съветниците и на комисиите. Пише се на ръка; тест проверява препратките на всеки отговор срещу `councillors.json` и `committees.json`.
+- `companies.json` – дружествата и лечебните заведения (болници и диагностично-консултативни центрове), изцяло собственост на Столичната община, и кой ги е управлявал от 2007 г. насам, по Търговския регистър и решенията на съвета; за лечебните заведения – и чия собственост са били преди 2009 г.
 - `company-photos.json` – портретите на хората от ръководствата на дружествата, с източник, който казва кой е на снимката.
 - `company-parties.json` – партийните връзки на хора от ръководствата на дружествата, които са били общински съветници в София.
 - `page-texts.json` – кратките текстове под заглавията на страниците: чии са общинските дружества.
@@ -42,8 +42,8 @@ The data the site „Знание за София“ (Knowledge about Sofia) is 
 - `councillor-photos.json` – the councillors' portraits, by their three names, with the source of each picture.
 - `committees.json` – the chairs, vice-chairs and members of the council's standing committees since 2011, what each committee does, the decisions that elected them and how those were voted.
 - `committee-work.json` – the table „Тежестта на комисиите“ (the weight of the committees): how many reports each committee led and gave an opinion on in the 2023–2027 term, the money of its field, and what the committees and their chairs do.
-- `council-questions.json` – the questions of „Познаваш ли СОС“ (do you know the council) on the council's page: each with its answer, its sources and what it lights in the charts of the councillors and of the committees. Written by hand; a test checks every answer against `councillors.json` and `committees.json`.
-- `companies.json` – the companies wholly owned by Sofia Municipality and who has run them since 2007, from the Trade Register and the council's decisions.
+- `council-questions.json` – the questions of „Познаваш ли СОС“ (do you know the council) on the council's page: each with its answer, its sources and what it lights in the charts of the councillors and of the committees. Written by hand; a test checks every answer's targets against `councillors.json` and `committees.json`.
+- `companies.json` – the companies and healthcare establishments (hospitals and outpatient centres) wholly owned by Sofia Municipality and who has run them since 2007, from the Trade Register and the council's decisions; for the healthcare ones, also whose they were before 2009.
 - `company-photos.json` – portraits of the people who run the companies, each with a source that says who is in the picture.
 - `company-parties.json` – party ties of people who ran the companies and were municipal councillors in Sofia.
 - `page-texts.json` – the short texts under the pages' headings: whose the municipal companies are.
