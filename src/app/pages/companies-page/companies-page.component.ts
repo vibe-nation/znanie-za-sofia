@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { provideEchartsCore } from 'ngx-echarts';
@@ -36,7 +37,7 @@ const DESCRIPTION =
  */
 @Component({
   selector: 'app-companies-page',
-  imports: [NavigationComponent, CompaniesChartComponent, DetailCardBodyComponent, FoldTextComponent],
+  imports: [NgTemplateOutlet, NavigationComponent, CompaniesChartComponent, DetailCardBodyComponent, FoldTextComponent],
   providers: [provideEchartsCore({ echarts })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:keydown.escape)': 'close()' },
@@ -54,142 +55,155 @@ const DESCRIPTION =
         <div class="companies-wait"></div>
       }
 
-      @if (tables().length) {
-        <section class="companies-list" aria-labelledby="companies-tables-title">
-          <h2 class="pg-h2" id="companies-tables-title">Дружества</h2>
-          @for (table of tables(); track table.company) {
-            <section class="companies-company" [class.is-open]="isOpen(table.company)">
-              <!-- The keyboard has the button; the rest of the row is only a larger target for the mouse. -->
-              <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
-              <div class="companies-row" (click)="toggle(table.company, $event)">
-                <div class="companies-logo">
-                  @if (table.logo) {
-                    <img [src]="table.logo" alt="" loading="lazy" />
-                  } @else {
-                    <span class="companies-mark" aria-hidden="true">{{ table.mark }}</span>
-                  }
-                </div>
-                <div class="companies-what">
-                  <h3 class="companies-name">
-                    <button type="button" [attr.aria-expanded]="isOpen(table.company)" [attr.aria-controls]="'companies-' + table.company">
-                      {{ table.name }}
-                    </button>
-                  </h3>
-                  @if (table.about; as about) {
-                    <p class="companies-about">
-                      {{ about.text }}&nbsp;<span class="companies-refs">
-                        @for (source of about.sources; track source.href) {
-                          <a
-                            class="companies-ref"
-                            [href]="source.href"
-                            target="_blank"
-                            rel="noopener"
-                            [title]="source.label"
-                            [attr.aria-label]="'Източник ' + ($index + 1) + ': ' + source.label"
-                            >{{ $index + 1 }}</a
-                          >
+      <!-- One row, for both lists below. -->
+      <ng-template #row let-table>
+        <section class="companies-company" [class.is-open]="isOpen(table.company)">
+          <!-- The keyboard has the button; the rest of the row is only a larger target for the mouse. -->
+          <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
+          <div class="companies-row" (click)="toggle(table.company, $event)">
+            <div class="companies-logo">
+              @if (table.logo) {
+                <img [src]="table.logo" alt="" loading="lazy" />
+              } @else {
+                <span class="companies-mark" aria-hidden="true">{{ table.mark }}</span>
+              }
+            </div>
+            <div class="companies-what">
+              <h3 class="companies-name">
+                <button type="button" [attr.aria-expanded]="isOpen(table.company)" [attr.aria-controls]="'companies-' + table.company">
+                  {{ table.name }}
+                </button>
+              </h3>
+              @if (table.about; as about) {
+                <p class="companies-about">
+                  {{ about.text }}&nbsp;<span class="companies-refs">
+                    @for (source of about.sources; track source.href) {
+                      <a
+                        class="companies-ref"
+                        [href]="source.href"
+                        target="_blank"
+                        rel="noopener"
+                        [title]="source.label"
+                        [attr.aria-label]="'Източник ' + ($index + 1) + ': ' + source.label"
+                        >{{ $index + 1 }}</a
+                      >
+                    }
+                  </span>
+                </p>
+              }
+              @if (table.site; as site) {
+                <a class="companies-site" [href]="site.href" target="_blank" rel="noopener">
+                  {{ site.label }}
+                  <!-- Says the link leaves the page. -->
+                  <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5h5v5M9.5 2.5l-7 7" /></svg>
+                  <span class="companies-sr">(отваря се в нов прозорец)</span>
+                </a>
+              }
+            </div>
+            <div class="companies-who">
+              @for (body of table.now; track body.body) {
+                @if (body.runs) {
+                  <!-- Whoever runs the company: the face the row is read by. -->
+                  <div class="companies-lead">
+                    @for (person of body.people; track $index) {
+                      <div class="companies-head">
+                        @if (photoOf(table.company, person); as photo) {
+                          <img class="companies-face" [src]="photo" alt="" loading="lazy" />
+                        } @else {
+                          <span class="companies-face" aria-hidden="true">{{ initialsOf(person.name) }}</span>
                         }
-                      </span>
-                    </p>
-                  }
-                  @if (table.site; as site) {
-                    <a class="companies-site" [href]="site.href" target="_blank" rel="noopener">
-                      {{ site.label }}
-                      <!-- Says the link leaves the page. -->
-                      <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5h5v5M9.5 2.5l-7 7" /></svg>
-                      <span class="companies-sr">(отваря се в нов прозорец)</span>
-                    </a>
-                  }
-                </div>
-                <div class="companies-who">
-                  @for (body of table.now; track body.body) {
-                    @if (body.runs) {
-                      <!-- Whoever runs the company: the face the row is read by. -->
-                      <div class="companies-lead">
+                        <p class="companies-head-text">
+                          <span class="companies-head-name">{{ person.name }}</span>
+                          <span class="companies-head-role">{{ body.body }}</span>
+                        </p>
+                      </div>
+                    }
+                    @if (body.pending) {
+                      <div class="companies-head is-vacant">
+                        <span class="companies-face" aria-hidden="true"></span>
+                        <p class="companies-head-text">
+                          <span class="companies-head-name">{{ body.pending }}</span>
+                          <span class="companies-head-role">{{ body.body }}</span>
+                        </p>
+                      </div>
+                    }
+                  </div>
+                }
+              }
+              <dl class="companies-boards">
+                @for (body of table.now; track body.body) {
+                  @if (!body.runs) {
+                    <div class="companies-board">
+                      <dt>{{ body.body }}</dt>
+                      <dd>
                         @for (person of body.people; track $index) {
-                          <div class="companies-head">
+                          <span class="companies-person">
                             @if (photoOf(table.company, person); as photo) {
                               <img class="companies-face" [src]="photo" alt="" loading="lazy" />
                             } @else {
                               <span class="companies-face" aria-hidden="true">{{ initialsOf(person.name) }}</span>
                             }
-                            <p class="companies-head-text">
-                              <span class="companies-head-name">{{ person.name }}</span>
-                              <span class="companies-head-role">{{ body.body }}</span>
-                            </p>
-                          </div>
+                            {{ person.name }}
+                          </span>
                         }
-                        @if (body.pending) {
-                          <div class="companies-head is-vacant">
-                            <span class="companies-face" aria-hidden="true"></span>
-                            <p class="companies-head-text">
-                              <span class="companies-head-name">{{ body.pending }}</span>
-                              <span class="companies-head-role">{{ body.body }}</span>
-                            </p>
-                          </div>
-                        }
-                      </div>
-                    }
+                      </dd>
+                    </div>
                   }
-                  <dl class="companies-boards">
-                    @for (body of table.now; track body.body) {
-                      @if (!body.runs) {
-                        <div class="companies-board">
-                          <dt>{{ body.body }}</dt>
-                          <dd>
-                            @for (person of body.people; track $index) {
-                              <span class="companies-person">
-                                @if (photoOf(table.company, person); as photo) {
-                                  <img class="companies-face" [src]="photo" alt="" loading="lazy" />
-                                } @else {
-                                  <span class="companies-face" aria-hidden="true">{{ initialsOf(person.name) }}</span>
-                                }
-                                {{ person.name }}
-                              </span>
-                            }
-                          </dd>
-                        </div>
-                      }
-                    }
-                  </dl>
-                </div>
-              </div>
-              <div class="companies-table" [id]="'companies-' + table.company" [hidden]="!isOpen(table.company)">
-                <div class="companies-scroll">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th scope="col">Име</th>
-                        <th scope="col">Длъжност</th>
-                        <th scope="col">От</th>
-                        <th scope="col">До</th>
-                        <th scope="col">Избран от / с</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      @for (row of table.rows; track $index) {
-                        <tr>
-                          <td>{{ row.name }}</td>
-                          <td>{{ row.role }}</td>
-                          <td>{{ row.from }}</td>
-                          <td>{{ row.to }}</td>
-                          <td>
-                            @if (row.link) {
-                              <a [href]="row.link" target="_blank" rel="noopener">{{ row.decision }}</a>
-                            } @else {
-                              {{ row.decision || '–' }}
-                            }
-                          </td>
-                        </tr>
-                      }
-                    </tbody>
-                  </table>
-                </div>
-                @if (table.starred) {
-                  <p class="companies-note">Датите са на решенията на Столичния общински съвет; със звезда – на вписването в Търговския регистър.</p>
                 }
-              </div>
-            </section>
+              </dl>
+            </div>
+          </div>
+          <div class="companies-table" [id]="'companies-' + table.company" [hidden]="!isOpen(table.company)">
+            <div class="companies-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Име</th>
+                    <th scope="col">Длъжност</th>
+                    <th scope="col">От</th>
+                    <th scope="col">До</th>
+                    <th scope="col">Избран от / с</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of table.rows; track $index) {
+                    <tr>
+                      <td>{{ row.name }}</td>
+                      <td>{{ row.role }}</td>
+                      <td>{{ row.from }}</td>
+                      <td>{{ row.to }}</td>
+                      <td>
+                        @if (row.link) {
+                          <a [href]="row.link" target="_blank" rel="noopener">{{ row.decision }}</a>
+                        } @else {
+                          {{ row.decision || '–' }}
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            @if (table.starred) {
+              <p class="companies-note">Датите са на решенията на Столичния общински съвет; със звезда – на вписването в Търговския регистър.</p>
+            }
+          </div>
+        </section>
+      </ng-template>
+
+      @if (plain().length) {
+        <section class="companies-list" aria-labelledby="companies-tables-title">
+          <h2 class="pg-h2" id="companies-tables-title">Дружества</h2>
+          @for (table of plain(); track table.company) {
+            <ng-container [ngTemplateOutlet]="row" [ngTemplateOutletContext]="{ $implicit: table }" />
+          }
+        </section>
+      }
+      @if (health().length) {
+        <section class="companies-list" aria-labelledby="companies-health-title">
+          <h2 class="pg-h2" id="companies-health-title">Лечебни заведения</h2>
+          @for (table of health(); track table.company) {
+            <ng-container [ngTemplateOutlet]="row" [ngTemplateOutletContext]="{ $implicit: table }" />
           }
         </section>
       }
@@ -210,6 +224,10 @@ export class CompaniesPageComponent {
 
   /** From the route's resolver. */
   readonly tables = input<CompanyTable[]>([]);
+
+  /* The two lists: the healthcare companies are worded apart from the rest. The file's order holds in each. */
+  protected readonly plain = computed(() => this.tables().filter((table) => !table.health));
+  protected readonly health = computed(() => this.tables().filter((table) => table.health));
 
   /** Whose the companies are: from a resolver too. */
   readonly about = input<SourcedText | null>(null);

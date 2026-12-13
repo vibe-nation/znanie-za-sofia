@@ -349,6 +349,24 @@ describe('companyTables', () => {
     ]);
   });
 
+  it('marks only the companies of a healthcare group, and keeps the file’s order', () => {
+    const d = data([]);
+    d.groups = [
+      { id: 'enterprises', label: 'Дружества' },
+      { id: 'hospitals', label: 'Болници', health: true },
+    ];
+    d.companies[0].group = 'enterprises';
+    d.companies[1].group = 'hospitals';
+    d.companies.push({ id: 'free', label: 'Без група', names: [] });
+    const tables = companyTables(d);
+    expect(tables.map((t) => [t.company, t.health])).toEqual([
+      ['metro', undefined],
+      ['pazar', true],
+      ['free', undefined],
+    ]);
+    expect(companyTables(data([])).some((t) => t.health)).toBeFalse();
+  });
+
   it('tells a day of the Trade Register from a day of the council, and a choice of the board from one of the council', () => {
     const [metro] = companyTables(
       data([post('А А А', ['2024-08-02', '2025-05-02'], { role: 'executive', byBoard: true, elected: 'd340', registered: ['from', 'to'] })])

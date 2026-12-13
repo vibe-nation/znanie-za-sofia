@@ -182,6 +182,8 @@ export interface CompanyTable {
   rows: { name: string; role: string; from: string; to: string; decision: string; link?: string }[];
   /** Some day of `rows` is the Trade Register's, marked with a star: the table then says what the star means. */
   starred?: true;
+  /** Its group is a healthcare one: the page lists these under a heading of their own. */
+  health?: true;
 }
 
 /** An ISO day in words. */
@@ -226,6 +228,7 @@ const siteLabel = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '').repla
 /** Every company's people in words, the latest first: what the build writes into the page. */
 export function companyTables(data: CompaniesData): CompanyTable[] {
   const start = ms(WINDOW_FROM);
+  const health = new Set(data.groups?.filter((group) => group.health).map((group) => group.id));
   return data.companies.map((company) => {
     const rows = data.posts
       .filter((post) => post.company === company.id && ms(post.value[1]) > start)
@@ -251,6 +254,7 @@ export function companyTables(data: CompaniesData): CompanyTable[] {
         ? { about: { text: company.about.text, sources: company.about.sources.map(({ name, link }) => ({ label: name, href: link[0] })) } }
         : {}),
       now: bodiesNow(data, company.id),
+      ...(company.group && health.has(company.group) ? { health: true as const } : {}),
       rows,
       ...(rows.some((row) => row.from.endsWith('*') || row.to.endsWith('*')) ? { starred: true as const } : {}),
     };
