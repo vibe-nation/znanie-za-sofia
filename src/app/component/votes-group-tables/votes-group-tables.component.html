@@ -71,6 +71,17 @@
           }
         </table>
       </div>
+      <!-- The key of the cells' colours: the steps of tables.ts, in order. -->
+      <div class="vgt-key">
+        <span class="vgt-key-end">по-рядко заедно</span>
+        <ul class="vgt-key-steps">
+          @for (step of steps; track step.from) {
+            <li class="vgt-key-step" [style.background]="step.color">{{ step.label }}</li>
+          }
+        </ul>
+        <span class="vgt-key-end">по-често заедно</span>
+      </div>
+      <p class="vgt-text vgt-key-note">Групите, които гласуват заедно, са подредени една до друга.</p>
       @if (table.dashes) {
         <!-- The title of a „–“ reaches neither a finger nor every screen reader. -->
         <p class="vgt-text vgt-dash">„–“: под 10 общи гласувания.</p>

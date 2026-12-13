@@ -43,7 +43,7 @@ describe('VotesGroupTablesComponent', () => {
     expect(el.querySelector('.vgt-unity, .vgt-bar')).toBeNull();
   });
 
-  it('draws „Кои групи гласуват заедно“ as a table with a caption and headers, a row and a column for each shown group only', () => {
+  it('draws „Кои групи гласуват заедно“ as a table with a caption and headers, a row and a column for each shown group only, those who vote together side by side', () => {
     const el = render(TABLES);
     const table = el.querySelector('table')!;
     expect(text(table.querySelector('caption'))).toBe(
@@ -52,7 +52,8 @@ describe('VotesGroupTablesComponent', () => {
     );
     const cols = [...table.querySelectorAll('thead th[scope="col"]')].map(text);
     const rows = [...table.querySelectorAll('tbody th[scope="row"]')].map(text);
-    expect(cols).toEqual(['ГЕРБ–СДС', 'ПП–ДБ', 'БСП']);
+    // БСП beside both: it shares a vote with each, ПП–ДБ none with ГЕРБ–СДС
+    expect(cols).toEqual(['ГЕРБ–СДС', 'БСП', 'ПП–ДБ']);
     expect(rows).toEqual(cols);
     expect(text(table)).not.toContain('ПП–ДБ–Спаси София');
     expect(text(table)).not.toContain('Независими');
@@ -62,13 +63,13 @@ describe('VotesGroupTablesComponent', () => {
     const el = render(TABLES);
     const gerb = el.querySelectorAll('tbody tr')[0];
     const cells = [...gerb.querySelectorAll('td')];
-    expect(cells.map(text)).toEqual(['', '–', '61% от 120']);
-    expect(cells[2].style.background).not.toBe('');
+    expect(cells.map(text)).toEqual(['', '61% от 120', '–']);
+    expect(cells[1].style.background).not.toBe('');
   });
 
   it('marks a pair of fewer than ten votes in common „–“, with the reason in its title', () => {
     const el = render(TABLES);
-    const dash = el.querySelectorAll('tbody tr')[0].querySelectorAll('td')[1];
+    const dash = el.querySelectorAll('tbody tr')[0].querySelectorAll('td')[2];
     expect(dash.getAttribute('title')).toBe('под 10 общи гласувания');
     // Said in a line too: a title reaches neither a finger nor every screen reader.
     expect(text(el.querySelector('.vgt-dash'))).toBe('„–“: под 10 общи гласувания.');
@@ -96,7 +97,7 @@ describe('VotesGroupTablesComponent', () => {
     });
     const table = el.querySelector('table')!;
     const cols = [...table.querySelectorAll('thead th[scope="col"]')].map(text);
-    expect(cols).toEqual(['ГЕРБ–СДС', 'ПП–ДБ', 'БСП', 'Независими']);
+    expect(cols).toEqual(['ГЕРБ–СДС', 'БСП', 'ПП–ДБ', 'Независими']);
     expect([...table.querySelectorAll('tbody th[scope="row"]')].map(text)).toEqual(cols);
     const last = [...table.querySelectorAll('tbody tr')][3];
     expect([...last.querySelectorAll('td')].map(text)).toEqual(['30% от 50', '–', '–', '']);
@@ -164,10 +165,10 @@ describe('VotesGroupTablesComponent', () => {
 
     it('gives a cell for each group column and no column for a person', () => {
       const el = render(TABLES, INDEPENDENTS);
-      expect([...el.querySelectorAll('thead th[scope="col"]')].map(text)).toEqual(['ГЕРБ–СДС', 'ПП–ДБ', 'БСП']);
+      expect([...el.querySelectorAll('thead th[scope="col"]')].map(text)).toEqual(['ГЕРБ–СДС', 'БСП', 'ПП–ДБ']);
       const rows = [...el.querySelectorAll('tbody:last-child tr')].slice(1);
       expect(rows.map((r) => [...r.querySelectorAll('td')].map(text))).toEqual([
-        ['40% от 100', '75% от 40', '–'],
+        ['40% от 100', '–', '75% от 40'],
         ['100% от 10', '–', '–'],
       ]);
       expect(rows[0].querySelector('td')!.style.background).not.toBe('');
@@ -177,7 +178,7 @@ describe('VotesGroupTablesComponent', () => {
       const el = render({ shown: [0, 1, 2], table: [0, 1, 2, 3], agreement: TABLES.agreement }, INDEPENDENTS);
       const rows = [...el.querySelectorAll('tbody:last-child tr')].slice(1);
       expect(rows.map((r) => [...r.querySelectorAll('td')].map(text))).toEqual([
-        ['40% от 100', '75% от 40', '–', ''],
+        ['40% от 100', '–', '75% от 40', ''],
         ['100% от 10', '–', '–', ''],
       ]);
       expect(rows[0].querySelectorAll('td')[3].classList).toContain('is-diagonal');

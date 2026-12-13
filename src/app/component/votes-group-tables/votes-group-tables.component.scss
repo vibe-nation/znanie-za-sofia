@@ -40,6 +40,37 @@
   margin-top: 1rem;
 }
 
+/* The key of the colours of „Кои групи гласуват заедно“: the five steps in
+   a row, the words of the two ends beside them; on a narrow screen the row
+   wraps. */
+.vgt-key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.6rem;
+  margin-top: 0.6rem;
+  color: var(--pg-ink-2);
+  font-size: 0.85rem;
+}
+
+.vgt-key-steps {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vgt-key-step {
+  padding: 0.15rem 0.5rem;
+  color: #0f172a;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.vgt-key-note {
+  margin-top: 0.2rem;
+}
+
 /* The group's colour beside its name: two groups share one, so never alone. */
 .vgt-swatch {
   flex: none;
@@ -110,7 +141,8 @@
 }
 
 /* The share in the darkest ink, the count under it in a softer one: both
-   read on the darkest tint (`INK`, `INK_SOFT` of tables.ts, held in its spec). */
+   read on the darkest tint and on every step of agreement (`INK`, `INK_SOFT`
+   of tables.ts, held in its spec). */
 .vgt-cell {
   min-width: 5.5rem;
   height: 3rem;

@@ -1,4 +1,4 @@
-import { agreementTable, committeeTable, INK, INK_SOFT, tint } from './tables';
+import { affinityOrder, AGREEMENT_STEPS, agreementTable, agreementTint, committeeTable, INK, INK_SOFT, tint } from './tables';
 
 const GROUPS = [
   { name: 'ГЕРБ–СДС', color: '#2563eb' },
@@ -35,6 +35,55 @@ describe('tint', () => {
   });
 });
 
+describe('agreementTint', () => {
+  it('reads in both inks on every step', () => {
+    for (const { color } of AGREEMENT_STEPS) {
+      expect(contrast(INK, color)).toBeGreaterThanOrEqual(7);
+      expect(contrast(INK_SOFT, color)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('goes by the percent the cell prints, in five steps', () => {
+    const [under30, to44, mid, to69, over70] = AGREEMENT_STEPS.map((s) => s.color);
+    expect(agreementTint(0)).toBe(under30);
+    expect(agreementTint(0.294)).toBe(under30);
+    expect(agreementTint(0.296)).toBe(to44); // printed „30%“
+    expect(agreementTint(0.5)).toBe(mid);
+    expect(agreementTint(0.555)).toBe(to69); // printed „56%“
+    expect(agreementTint(0.7)).toBe(over70);
+    expect(agreementTint(1)).toBe(over70);
+  });
+});
+
+describe('affinityOrder', () => {
+  const matrix = (shares: Record<string, number>) => (a: number, b: number) => shares[`${a}|${b}`] ?? shares[`${b}|${a}`];
+
+  it('puts the groups that vote together side by side, the first given first', () => {
+    // two blocs: 0, 2, 4 together; 1, 3 together; little between them
+    const share = matrix({ '0|2': 0.8, '0|4': 0.7, '2|4': 0.75, '1|3': 0.85, '0|1': 0.2, '0|3': 0.3, '2|1': 0.25, '2|3': 0.2, '4|1': 0.4, '4|3': 0.35 });
+    const order = affinityOrder([0, 1, 2, 3, 4], share);
+    expect(order[0]).toBe(0);
+    expect(order.slice(0, 3).sort()).toEqual([0, 2, 4]);
+    expect(order.slice(3).sort()).toEqual([1, 3]);
+    // the closer of the bloc to the other stands at the seam
+    expect(order[2]).toBe(4);
+  });
+
+  it('puts the first given first even where it is in the middle of its bloc', () => {
+    // 1 is close to both 0 and 2, which are far apart: 0 1 2 would be best, yet 0 leads
+    const share = matrix({ '0|1': 0.8, '1|2': 0.8, '0|2': 0.3, '0|3': 0.1, '1|3': 0.2, '2|3': 0.6 });
+    const order = affinityOrder([0, 1, 2, 3], share);
+    expect(order).toEqual([0, 1, 2, 3]);
+    expect(affinityOrder([2, 1, 0, 3], share)[0]).toBe(2);
+  });
+
+  it('keeps a pair without a share apart at a seam, and the order of a single group', () => {
+    expect(affinityOrder([0, 2, 1], matrix({ '0|2': 0.61, '1|2': 0.405 }))).toEqual([0, 2, 1]);
+    expect(affinityOrder([5], () => undefined)).toEqual([5]);
+    expect(affinityOrder([], () => undefined)).toEqual([]);
+  });
+});
+
 describe('agreementTable', () => {
   const table = agreementTable(GROUPS, {
     table: [0, 2, 1],
@@ -55,7 +104,7 @@ describe('agreementTable', () => {
     expect(gerb.cells[1]).toEqual(jasmine.objectContaining({ label: '61%', of: 'от 120', title: null }));
     expect(bsp.cells[0]).toEqual(jasmine.objectContaining({ label: '61%', of: 'от 120' }));
     expect(bsp.cells[2]).toEqual(jasmine.objectContaining({ label: '41%', of: 'от 37' }));
-    expect(gerb.cells[1].tint).toBe(tint(0.61));
+    expect(gerb.cells[1].tint).toBe(agreementTint(0.61));
   });
 
   it('leaves the diagonal empty', () => {
@@ -119,8 +168,8 @@ describe('agreementTable, the independents', () => {
   it('puts each cell under its own group column, as a group pair’s cell: the share with its count and tint', () => {
     const [vanya] = table.independents;
     expect(vanya.cells.map((c) => c.group)).toEqual([0, 2, 1]);
-    expect(vanya.cells[0]).toEqual(jasmine.objectContaining({ diagonal: false, label: '40%', of: 'от 100', title: null, tint: tint(0.4) }));
-    expect(vanya.cells[1]).toEqual(jasmine.objectContaining({ label: '75%', of: 'от 100', tint: tint(0.75) }));
+    expect(vanya.cells[0]).toEqual(jasmine.objectContaining({ diagonal: false, label: '40%', of: 'от 100', title: null, tint: agreementTint(0.4) }));
+    expect(vanya.cells[1]).toEqual(jasmine.objectContaining({ label: '75%', of: 'от 100', tint: agreementTint(0.75) }));
   });
 
   it('marks a cell under ten votes „–“, a group the row lacks too, and says why', () => {
@@ -189,7 +238,7 @@ describe('agreementTable, „Независими“ as a whole', () => {
     expect(table.heads.map((h) => h.name)).toEqual(['ГЕРБ–СДС', 'БСП', 'Независими']);
     expect(table.rows.map((r) => r.name)).toEqual(['ГЕРБ–СДС', 'БСП', 'Независими']);
     const [gerb, , ind] = table.rows;
-    expect(gerb.cells[2]).toEqual(jasmine.objectContaining({ label: '25%', of: 'от 40', tint: tint(0.25) }));
+    expect(gerb.cells[2]).toEqual(jasmine.objectContaining({ label: '25%', of: 'от 40', tint: agreementTint(0.25) }));
     expect(ind.cells[0]).toEqual(jasmine.objectContaining({ label: '25%', of: 'от 40' }));
     expect(ind.cells[1]).toEqual(jasmine.objectContaining({ label: '–', of: null }));
     expect(ind.cells[2]).toEqual(jasmine.objectContaining({ diagonal: true, label: '' }));
