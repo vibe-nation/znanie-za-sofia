@@ -59,7 +59,8 @@ export class VotesCardComponent {
     const committee = point.committee ? votes.file.committees.find((c) => c.id === point.committee) : undefined;
     const none = vote.ballots.filter((b) => b === 'none').length;
     return {
-      where: `Заседание № ${session.no} от ${dayLabel(vote.date)} г., точка ${point.no}`,
+      // A point whose number did not read gives none, not „точка undefined“.
+      where: `Заседание № ${session.no} от ${dayLabel(vote.date)} г.${point.no === undefined ? '' : `, точка ${point.no}`}`,
       ...pointTitle(votes, vote),
       kind: kindLabel(vote.kind),
       committee: committee?.label ?? null,

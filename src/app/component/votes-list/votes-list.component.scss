@@ -156,6 +156,14 @@
   color: var(--pg-ink-2);
 }
 
+/* What „Не гласува*“ means, under the rows that carry it. */
+.vl-star {
+  margin: 0.75rem 0 0;
+  color: var(--pg-ink-2);
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
 .vl-more {
   display: flex;
   flex-wrap: wrap;

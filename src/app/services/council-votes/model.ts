@@ -49,7 +49,8 @@ export interface VotesFileSession {
 export interface VotesFilePoint {
   /** Index into `sessions`. */
   session: number;
-  no: number;
+  /** The number on the agenda; left out where the protocol's heading of the point did not read. */
+  no?: number;
   subject?: string;
   heading?: string;
   /** Id of `committees`: the committee that led the report, only where it was recognised. */

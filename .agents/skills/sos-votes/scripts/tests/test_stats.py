@@ -78,6 +78,16 @@ class Summarize(unittest.TestCase):
         votes.append(vote([('A', 'for'), ('A', 'for'), ('B', 'for'), ('B', 'for')], passed=False))
         self.assertEqual(summarize(votes)['agreement'], {'A|B': [0.1, 10]})
 
+    def test_a_group_with_one_ballot_in_a_vote_has_no_position_in_it(self):
+        # 10 contested votes: A two for, B two for; in 3 of them B has a single ballot (against): those 3 do not
+        # count for the pair, so A|B is over 10 votes only once 3 more votes with two B ballots are added
+        both = vote([('A', 'for'), ('A', 'for'), ('B', 'for'), ('B', 'for')], passed=False)
+        lone = vote([('A', 'for'), ('A', 'for'), ('B', 'against')], passed=False)
+        votes = [both] * 7 + [lone] * 3
+        self.assertEqual(summarize(votes)['agreement'], {})
+        votes += [both] * 3
+        self.assertEqual(summarize(votes)['agreement'], {'A|B': [1.0, 10]})
+
     def test_empty(self):
         self.assertEqual(summarize([]), {'votes': 0, 'contested': 0, 'failed': 0, 'cohesion': {}, 'agreement': {}})
 

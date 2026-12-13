@@ -13,12 +13,14 @@ import {
   NO_FILTER,
   pointTitle,
   readParams,
+  whereLabel,
   reasonTexts,
   reference,
   resultLabel,
   SCANNED_NOTE,
   seatOf,
 } from './list';
+import { profile } from './stats';
 
 /* A small file by hand: groups A (members 0-2) and B (members 3-5), and an
    independent (member 6) who sits only in the second session. Member 7 is in
@@ -160,10 +162,31 @@ describe('council votes: the list', () => {
     expect(filter({ member: 7 })).toEqual([]);
   });
 
-  it('keeps the votes in which the member cast the ballot asked for', () => {
-    expect(filter({ member: 0, ballot: 'against' })).toEqual(['b2', 'b1']);
+  it('keeps the verified votes in which the member cast the ballot asked for', () => {
+    // b2, where Анна voted against too, is not verified.
+    expect(filter({ member: 0, ballot: 'against' })).toEqual(['b1']);
     expect(filter({ member: 0, ballot: 'declared' })).toEqual(['c1']);
     expect(filter({ member: 6, ballot: 'none' })).toEqual(['c1', 'b1']);
+  });
+
+  it('keeps under „declared“ a ballot declared wrong too: both were said after the roll call', () => {
+    // Member 1's ballot in c1 is corrected, not declared.
+    expect(filter({ member: 1, ballot: 'declared' })).toEqual(['c1']);
+    expect(filter({ member: 1, ballot: 'corrected' })).toEqual(['c1']);
+  });
+
+  it("lists for a ballot exactly as many votes as the councillor's count of it, an unverified vote in the file", () => {
+    const of = votes.votes;
+    expect(of.some((v) => !v.verified)).toBeTrue();
+    for (const member of [0, 1, 3, 5, 6]) {
+      const { counts } = profile(votes, of, member, false);
+      for (const ballot of ['for', 'against', 'abstain', 'none'] as const) {
+        expect(filter({ member, ballot }).length).withContext(`${member} ${ballot}`).toBe(counts[ballot]);
+      }
+      expect(filter({ member, ballot: 'declared' }).length)
+        .withContext(`${member} declared`)
+        .toBe(counts.declared + counts.corrected);
+    }
   });
 
   it('keeps only the verified contested votes, and only the verified failed ones', () => {
@@ -309,6 +332,18 @@ describe('council votes: the list', () => {
     expect(pointTitle(votes, votes.votes[2])).toEqual({ title: 'Избор на надзорен съвет на „Топлофикация София“ ЕАД' });
     expect(pointTitle(votes, votes.votes[4])).toEqual({ title: 'Точка 17', heading: 'СОА24-ВК66-12345/11.07.2024 г.' });
     expect(countsLabel(votes.votes[2])).toBe('2 за · 4 против · 0 въздържали се');
+  });
+
+  it('gives a point whose number did not read no „т. …“, and its heading for a title', () => {
+    expect(whereLabel(votes, votes.votes[4])).toBe('11.07.2024 · Заседание № 15 · т. 17');
+    const file = makeFile();
+    delete file.points[2].no;
+    const unnumbered = decode(file);
+    expect(whereLabel(unnumbered, unnumbered.votes[4])).toBe('11.07.2024 · Заседание № 15');
+    expect(pointTitle(unnumbered, unnumbered.votes[4])).toEqual({ title: 'СОА24-ВК66-12345/11.07.2024 г.' });
+    delete file.points[2].heading;
+    expect(pointTitle(decode(file), unnumbered.votes[4])).toEqual({ title: 'Точка от дневния ред' });
+    expect(JSON.stringify([whereLabel(unnumbered, unnumbered.votes[4]), pointTitle(unnumbered, unnumbered.votes[4])])).not.toContain('undefined');
   });
 
   it('writes the days and the months as the page does', () => {

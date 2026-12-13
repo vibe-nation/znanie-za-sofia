@@ -152,6 +152,14 @@ describe('decode', () => {
     expect(votes.file.members[3].fullName).toBeUndefined();
   });
 
+  it('decodes a point whose number did not read, and keeps it without one', () => {
+    const file = makeFile([{ ballots: 'fff' }]);
+    delete file.points[0].no;
+    const votes = decode(file);
+    expect(votes.votes[0].point).toBe(0);
+    expect(votes.file.points[0].no).toBeUndefined();
+  });
+
   it('indexes the members by slug', () => {
     const { memberBySlug } = decode(makeFile([]));
     expect(memberBySlug.get('treti-tretov')).toBe(2);

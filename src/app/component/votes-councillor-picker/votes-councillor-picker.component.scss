@@ -1,0 +1,174 @@
+/* The councillors to choose from: a heading a group, the people under it in
+   columns as many as fit a name beside a portrait, two on a phone. The
+   colours are the pages' own (`.pg` in pages.scss). */
+
+:host {
+  display: block;
+}
+
+/* The heading and the search on one line, the rule of `.pg-h2` under both;
+   on a phone the search goes under the heading, over the names, full width. */
+.vcp-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1.25rem;
+  margin: 2.25rem 0 1rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid var(--pg-rule);
+}
+
+.vcp-title {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.vcp-search {
+  flex: 0 1 20rem;
+  min-width: 0;
+  height: 2.5rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--search-rim);
+  border-radius: 0.5rem;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+
+  &:focus-visible {
+    outline: none;
+    border-color: var(--ink);
+    box-shadow: 0 0 0 3px var(--search-ring);
+  }
+
+  @media (max-width: 34rem) {
+    flex-basis: 100%;
+  }
+}
+
+.vcp-section {
+  margin: 0 0 1.1rem;
+}
+
+.vcp-section-title {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0 0 0.4rem;
+  color: var(--pg-ink);
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+/* The group's colour beside its name: two groups share one, so never alone. */
+.vcp-swatch {
+  flex: none;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 2px;
+}
+
+.vcp-count {
+  /* The number of people is information, so an ink that reads (7:1 on white), not the faint one of `.pg-count`. */
+  color: var(--pg-ink-2);
+  font-weight: 600;
+}
+
+.vcp-note {
+  margin: 0 0 0.5rem;
+  color: #92400e;
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.vcp-people {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: 0.15rem 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  @media (max-width: 34rem) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.1rem 0.5rem;
+  }
+}
+
+.vcp-person {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.3rem 0.4rem;
+  border-radius: 0.5rem;
+  color: var(--pg-ink);
+  line-height: 1.25;
+  text-decoration: none;
+  transition: background-color 140ms ease;
+
+  &:hover {
+    background: var(--surface-hover);
+
+    .vcp-name {
+      text-decoration: underline;
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 1px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+/* The initials in the circle from the first paint; the portrait lies over
+   them and covers them once it has loaded (until then an image draws
+   nothing). */
+.vcp-photo {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--surface-3);
+  box-shadow: 0 0 0 1px rgba(15, 17, 21, 0.1);
+  color: var(--ink-4);
+  font-size: 0.75rem;
+  font-weight: 700;
+
+  img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 12%;
+  }
+}
+
+.vcp-name {
+  min-width: 0;
+  font-weight: 600;
+}
+
+.vcp-unsure {
+  padding: 0.05rem 0.4rem;
+  border: 1px solid #f59e0b;
+  border-radius: 999px;
+  background: #fffbeb;
+  color: #92400e;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.vcp-none {
+  margin-top: 0.5rem;
+}

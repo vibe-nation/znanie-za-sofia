@@ -12,6 +12,10 @@ import itertools
 
 KEYS = ('for', 'against', 'abstain')
 
+# A group has a position in a vote only when at least two of its members cast a ballot in it: one councillor's
+# ballot is that councillor's, not the group's. The page (stats.ts, list.ts) holds the same rule.
+MIN_MEMBERS = 2
+
 
 def majority(counts):
     """The single most frequent of for/against/abstain, or None on a tie for first or with no ballots.
@@ -22,6 +26,11 @@ def majority(counts):
     top = max((counts.get(k, 0) for k in KEYS), default=0)
     winners = [k for k in KEYS if counts.get(k, 0) == top]
     return winners[0] if top and len(winners) == 1 else None
+
+
+def position(counts):
+    """A group's position in a vote: its `majority`, given only when at least two of its members voted."""
+    return majority(counts) if sum(counts.get(k, 0) for k in KEYS) >= MIN_MEMBERS else None
 
 
 def is_contested(totals, passed):
@@ -37,9 +46,10 @@ def summarize(votes):
 
     Cohesion of a group: on contested votes where at least two of its members voted, the share of their ballots
     that match the group's most frequent vote; a tie counts its larger half, as it is the most any one position
-    got. Agreement of two groups: the share of contested votes, among those where both have a majority, on which
-    the two majorities are the same; only pairs with at least 10 such votes, and only groups that have a cohesion
-    (a one-member group has no position to agree with).
+    got. Agreement of two groups: the share of contested votes, among those where both have a position, on which
+    the two positions are the same; a group has a position in a vote when at least two of its members voted in it
+    and their most frequent vote is not tied (`position`). Only pairs with at least 10 such votes, and only groups
+    that have a cohesion (a one-member group has no position to agree with).
     """
     contested = [v for v in votes if is_contested(v['totals'], v['passed'])]
     counts = []
@@ -53,14 +63,14 @@ def summarize(votes):
         num = den = 0
         for by in counts:
             c = by.get(g)
-            if c and sum(c.values()) >= 2:
+            if c and sum(c.values()) >= MIN_MEMBERS:
                 num += max(c.values())
                 den += sum(c.values())
         if den:
             cohesion[g] = round(num / den, 3)
     agreement = {}
     for a, b in itertools.combinations(sorted(cohesion), 2):
-        both = [(majority(by[a]), majority(by[b])) for by in counts if a in by and b in by]
+        both = [(position(by[a]), position(by[b])) for by in counts if a in by and b in by]
         both = [(x, y) for x, y in both if x and y]
         if len(both) >= 10:
             agreement[f'{a}|{b}'] = [round(sum(x == y for x, y in both) / len(both), 3), len(both)]

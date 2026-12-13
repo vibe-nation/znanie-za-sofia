@@ -417,6 +417,57 @@ describe('a group absent from the period', () => {
   });
 });
 
+describe('a group with one ballot in a vote', () => {
+  /* A (members 0-2) and B (3-4, two members). In every vote but the last
+     ten, both B members vote; in the last ten only Галя (3) does, and
+     against A. */
+  const votes = () =>
+    load({
+      groups: ['A', 'B'],
+      members: ['Анна', 'Борис', 'Вера', 'Галя', 'Дамян'],
+      sessions: [
+        {
+          date: '2024-03-01',
+          seats: [
+            [0, 0],
+            [1, 0],
+            [2, 0],
+            [3, 1],
+            [4, 1],
+          ],
+        },
+      ],
+      points: [
+        { session: 0, committee: 'finance' },
+        { session: 0, committee: 'transport' },
+      ],
+      votes: [...times(10, { point: 0, ballots: 'fffff', result: 'failed' }), ...times(10, { point: 1, ballots: 'fffa-', result: 'failed' })],
+    });
+
+  it('has no position in it for a councillor to be compared with', () => {
+    const v = votes();
+    // Анна: with B in the ten votes where both its members voted; not in the ten of Галя alone.
+    expect(profile(v, v.votes, 0, true).withGroups.map((g) => [g.group, g.own, g.together.length, g.apart.length])).toEqual([
+      [0, true, 20, 0],
+      [1, false, 10, 0],
+    ]);
+  });
+
+  it('has no position in it for two groups to agree on', () => {
+    const v = votes();
+    expect(agreement(v, v.votes)).toEqual([{ a: 0, b: 1, share: 1, votes: 10 }]);
+  });
+
+  it('neither supports nor opposes a report on which one of its members voted', () => {
+    const v = votes();
+    const rows = committeeRows(v, v.votes, false);
+    const b = (id: string) => rows.find((r) => r.id === id)!.groups.find((g) => g.group === 1);
+    // One report a point: the decisive vote is the point's last main vote.
+    expect(b('finance')).toEqual({ group: 1, supported: 1, of: 1 });
+    expect(b('transport')).toEqual({ group: 1, supported: 0, of: 0 });
+  });
+});
+
 describe('profile', () => {
   it('of a member with no seat in the period is all zeros and empty lists, without NaN', () => {
     const votes = load({
@@ -483,6 +534,96 @@ describe('profile', () => {
       [0, true, 3, 10],
       [1, false, 10, 2],
     ]);
+  });
+
+  it('splits a group the member moves out of: the votes while in it, and those after, never one vote in both', () => {
+    /* Анна (0) sits in A for the first sitting and in B for the second; A and
+       B keep two members each throughout. */
+    const votes = load({
+      groups: ['A', 'B'],
+      members: ['Анна', 'Борис', 'Вера', 'Галя', 'Дамян'],
+      sessions: [
+        {
+          date: '2024-03-01',
+          seats: [
+            [0, 0],
+            [1, 0],
+            [2, 0],
+            [3, 1],
+            [4, 1],
+          ],
+        },
+        {
+          date: '2024-09-01',
+          seats: [
+            [0, 1],
+            [1, 0],
+            [2, 0],
+            [3, 1],
+            [4, 1],
+          ],
+        },
+      ],
+      votes: [
+        // in A: A for with her, B against
+        ...times(12, { point: 0, ballots: 'fffaa', result: 'failed' }),
+        // in B: A for, B against with her
+        ...times(11, { point: 1, ballots: 'affaa', result: 'failed' }),
+      ],
+    });
+    const p = profile(votes, votes.votes, 0, true);
+    expect(p.withGroups.map((g) => [g.group, g.own, g.together.length, g.apart.length])).toEqual([
+      [1, true, 11, 0],
+      [0, true, 12, 0],
+      [0, false, 0, 11],
+      [1, false, 0, 12],
+    ]);
+    for (const group of [0, 1]) {
+      const [own, other] = [true, false].map((o) => p.withGroups.find((g) => g.group === group && g.own === o)!);
+      const ids = (g: typeof own) => [...g.together, ...g.apart].map((v) => v.id);
+      expect(ids(own).filter((id) => ids(other).includes(id))).toEqual([]);
+    }
+  });
+
+  it('lists each part of a split group only with its own ten votes', () => {
+    const votes = load({
+      groups: ['A', 'B'],
+      members: ['Анна', 'Борис', 'Вера', 'Галя', 'Дамян'],
+      sessions: [
+        {
+          date: '2024-03-01',
+          seats: [
+            [0, 0],
+            [1, 0],
+            [2, 0],
+            [3, 1],
+            [4, 1],
+          ],
+        },
+        {
+          date: '2024-09-01',
+          seats: [
+            [0, 1],
+            [1, 0],
+            [2, 0],
+            [3, 1],
+            [4, 1],
+          ],
+        },
+      ],
+      votes: [...times(12, { point: 0, ballots: 'fffaa', result: 'failed' }), ...times(9, { point: 1, ballots: 'affaa', result: 'failed' })],
+    });
+    // A while in it: 12; A after: 9, not listed; B while in it: 9, not listed; B before: 12.
+    expect(profile(votes, votes.votes, 0, true).withGroups.map((g) => [g.group, g.own])).toEqual([
+      [0, true],
+      [1, false],
+    ]);
+  });
+
+  it('gives the first and the last day of the votes of the period at which the member held a seat', () => {
+    const votes = load({ ...TWO_GROUPS, votes: [{ ballots: 'ffffff' }] });
+    expect(profile(votes, votes.votes, 0, false).seats).toEqual({ from: '2024-03-01', to: '2024-03-01' });
+    expect(profile(votes, [], 0, false).seats).toBeUndefined();
   });
 
   it('lists a group only with at least ten votes to compare', () => {

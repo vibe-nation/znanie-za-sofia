@@ -1,0 +1,405 @@
+/* One councillor's view: the head, the counts and the strip, the groups they
+   vote with, their ballots by committee. The colours are the pages' own
+   (`.pg` in pages.scss) and the roll call's (`council-vote.ts`). On a phone
+   the bars and their counts stack and the buttons wrap. */
+
+:host {
+  display: block;
+  /* The group rows stack by the width the view has, not the window's: a
+     vote's card open beside the page takes some 580 px of a laptop's. */
+  container-type: inline-size;
+  margin-top: 2rem;
+}
+
+.vcv-back {
+  display: inline-block;
+  margin-bottom: 0.9rem;
+  color: var(--pg-accent);
+  font-weight: 600;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.vcv-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--pg-rule);
+}
+
+/* The initials in the circle from the first paint; the portrait lies over
+   them and covers them once it has loaded (until then an image draws
+   nothing). */
+.vcv-photo {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 4.5rem;
+  height: 4.5rem;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--surface-3);
+  box-shadow: 0 0 0 1px rgba(15, 17, 21, 0.1);
+  color: var(--ink-4);
+  font-size: 1.2rem;
+  font-weight: 700;
+
+  img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 12%;
+  }
+}
+
+.vcv-who {
+  min-width: 0;
+}
+
+.vcv-name {
+  margin: 0.2rem 0 0.4rem;
+  color: var(--pg-ink);
+  font-size: clamp(1.35rem, 3vw, 1.7rem);
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.vcv-nothing {
+  margin: 0.4rem 0 0;
+  color: var(--pg-ink-2);
+}
+
+.vcv-stretches {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vcv-stretch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.4rem;
+
+  /* The group of today, or of the last sitting, before the older ones. */
+  &:first-child .vcv-stretch-name {
+    font-weight: 700;
+  }
+}
+
+.vcv-stretch-when {
+  color: var(--pg-ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The group's colour beside its name: two groups share one, so never alone. */
+.vcv-swatch {
+  flex: none;
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 2px;
+}
+
+.vcv-unsure {
+  color: #b45309;
+  font-weight: 800;
+}
+
+.vcv-small {
+  margin: 0.4rem 0 0;
+  color: var(--pg-ink-2);
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+.vcv-warn {
+  margin: 0.45rem 0 0;
+  padding: 0.35rem 0.6rem;
+  border-left: 3px solid #f59e0b;
+  background: #fffbeb;
+  color: #92400e;
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.vcv-part {
+  margin: 1rem 0 0.75rem;
+  line-height: 1.5;
+}
+
+.vcv-part-share {
+  margin-left: 0.35rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.vcv-ballots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* A count that is a filter: pressed, it is inked in, as the period switch. */
+.vcv-ballot {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.5rem;
+  padding: 0.35rem 0.9rem;
+  border: 1px solid var(--search-rim);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+
+  strong {
+    font-variant-numeric: tabular-nums;
+  }
+
+  &:hover:not(:disabled) {
+    border-color: var(--ink);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  &[aria-pressed='true'] {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--surface);
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.55;
+  }
+}
+
+.vcv-ballot--declared {
+  font-size: 0.9rem;
+}
+
+.vcv-dot {
+  flex: none;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.6);
+}
+
+.vcv-strip {
+  display: flex;
+  height: 0.6rem;
+  margin: 0.75rem 0 0;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-3);
+}
+
+.vcv-strip-part {
+  height: 100%;
+}
+
+.vcv-section {
+  margin-top: 1.75rem;
+}
+
+.vcv-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid var(--pg-rule);
+}
+
+.vcv-h3 {
+  margin: 0;
+  color: var(--pg-ink);
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.vcv-section > .vcv-h3 {
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid var(--pg-rule);
+}
+
+/* A row a group: the name, the bar, the counts, in columns on a wide screen;
+   on a phone the bar goes under the name, and the counts under the bar. */
+.vcv-with-list {
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vcv-with {
+  display: grid;
+  /* A fixed column for the counts, so that every bar is as long as the others and the counts stand one under the other. */
+  grid-template-columns: minmax(12rem, 17rem) minmax(6rem, 1fr) 24rem;
+  align-items: center;
+  gap: 0.35rem 1rem;
+  padding: 0.45rem 0;
+  border-bottom: 1px solid var(--pg-rule);
+
+  @container (max-width: 46rem) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.vcv-with-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 0.45rem;
+  font-weight: 600;
+}
+
+.vcv-own {
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  background: var(--surface-3);
+  color: var(--pg-ink-2);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+/* The votes cast outside a group once theirs: a rim, not a fill, so that it is not read as „своята група“. */
+.vcv-own.is-outside {
+  border: 1px solid var(--pg-rule);
+  background: transparent;
+}
+
+.vcv-bar {
+  display: block;
+  height: 0.65rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-3);
+}
+
+.vcv-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+}
+
+.vcv-with-counts {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.5rem;
+
+  @container (max-width: 46rem) {
+    justify-content: flex-start;
+  }
+}
+
+/* „заедно в N“, „различно в N“: links in look, buttons in kind (they filter, they do not go anywhere). */
+.vcv-count {
+  appearance: none;
+  padding: 0.25rem 0.6rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--pg-accent);
+  font: inherit;
+  font-size: 0.92rem;
+  font-variant-numeric: tabular-nums;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--surface-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 1px;
+  }
+
+  &[aria-pressed='true'] {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--surface);
+    text-decoration: none;
+  }
+
+  &:disabled {
+    color: var(--pg-ink-3);
+    text-decoration: none;
+    cursor: default;
+  }
+}
+
+.vcv-share {
+  min-width: 6rem;
+  text-align: right;
+  color: var(--pg-ink-2);
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.vcv-committees {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vcv-committee {
+  appearance: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.15rem 1rem;
+  width: 100%;
+  padding: 0.5rem 0.5rem;
+  border: 0;
+  border-bottom: 1px solid var(--pg-rule);
+  background: transparent;
+  color: var(--pg-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--surface-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: -2px;
+  }
+
+  &[aria-pressed='true'] {
+    background: var(--surface-3);
+    box-shadow: inset 3px 0 0 var(--ink);
+  }
+}
+
+.vcv-committee-name {
+  font-weight: 600;
+}
+
+.vcv-committee-counts {
+  color: var(--pg-ink-2);
+  font-size: 0.92rem;
+  font-variant-numeric: tabular-nums;
+}

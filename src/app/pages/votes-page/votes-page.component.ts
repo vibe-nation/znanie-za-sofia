@@ -1,15 +1,21 @@
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, afterNextRender, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, afterNextRender, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, type Params, Router, RouterLink } from '@angular/router';
 import { NavigationComponent } from '../../component/navigation/navigation.component';
 import { type SegmentedOption, SegmentedComponent } from '../../component/segmented/segmented.component';
+import { catchError, forkJoin, of as just } from 'rxjs';
 import { VotesCardComponent } from '../../component/votes-card/votes-card.component';
+import { VotesCouncillorPickerComponent } from '../../component/votes-councillor-picker/votes-councillor-picker.component';
+import { type CouncillorFilter, VotesCouncillorViewComponent } from '../../component/votes-councillor-view/votes-councillor-view.component';
 import { VotesListComponent } from '../../component/votes-list/votes-list.component';
-import { filterVotes, monthSpan, NO_FILTER, readParams } from '../../services/council-votes/list';
-import { decode, type Vote, type Votes, type VotesFile } from '../../services/council-votes/model';
+import type { PersonEntry } from '../../models';
+import { type GroupPick, pickLine } from '../../services/council-votes/councillor';
+import { filterVotes, monthSpan, NO_FILTER, readParams, seatOf } from '../../services/council-votes/list';
+import { type Ballot, decode, type Vote, type Votes, type VotesFile } from '../../services/council-votes/model';
 import { inPeriod, type Period, tiles, type VotesSummary } from '../../services/council-votes/stats';
 import { DataService } from '../../services/data.service';
+import { type PersonIndex, indexPeople, toPersonRoster } from '../../services/person-photo';
 import { SeoService } from '../../services/seo.service';
 import { PATHS, absoluteUrl } from '../../site';
 import { breadcrumbs } from '../event-page/event-page.component';
@@ -42,7 +48,15 @@ function yearsBetween(from: string, to: string): string[] {
  */
 @Component({
   selector: 'app-votes-page',
-  imports: [RouterLink, NavigationComponent, SegmentedComponent, VotesListComponent, VotesCardComponent],
+  imports: [
+    RouterLink,
+    NavigationComponent,
+    SegmentedComponent,
+    VotesListComponent,
+    VotesCardComponent,
+    VotesCouncillorPickerComponent,
+    VotesCouncillorViewComponent,
+  ],
   templateUrl: './votes-page.component.html',
   styleUrl: './votes-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -64,6 +78,8 @@ export class VotesPageComponent implements OnInit {
   protected readonly data = signal<Votes | null>(null);
   /** The file did not load (or could not be read). */
   protected readonly failed = signal(false);
+  /** The councillors' portraits by name; `null` until they have loaded, in the browser. */
+  protected readonly photos = signal<PersonIndex | null>(null);
 
   private readonly params = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
 
@@ -120,6 +136,31 @@ export class VotesPageComponent implements OnInit {
   protected readonly member = computed(() => this.chosen().member);
   private readonly committee = computed(() => this.chosen().committee);
 
+  /**
+   * The councillor the address names, from the summary's roster, for the
+   * moment before the file is here (the prerendered page and the first
+   * instant in the browser): the name stands where the view will, and says
+   * that the votes are on their way.
+   */
+  protected readonly waiting = computed(() => {
+    if (this.data() || this.failed()) return null;
+    const slug = this.params().get('savetnik');
+    if (slug === null) return null;
+    for (const section of this.votes()?.roster ?? []) {
+      const found = section.members.find((m) => m.slug === slug);
+      if (found) return found;
+    }
+    return null;
+  });
+
+  /** The chosen councillor held a seat at some sitting of the period: else the view says so, and there is no list of theirs. */
+  protected readonly memberSeated = computed(() => {
+    const data = this.data();
+    const of = this.ofPeriod();
+    const member = this.member();
+    return !!data && !!of && member !== null && of.some((vote) => seatOf(data, vote, member) >= 0);
+  });
+
   protected readonly memberName = computed(() => {
     const data = this.data();
     const member = this.member();
@@ -138,6 +179,42 @@ export class VotesPageComponent implements OnInit {
   protected readonly contestedOnly = signal(false);
   protected readonly failedOnly = signal(false);
 
+  /* The list's filters that belong to a councillor: their ballot, „различно
+     от своята група“, and the votes behind a pressed count of „С кои групи
+     гласува“. Each lets go when another councillor is chosen (or none, with
+     „← всички съветници“), and the pressed count when the period changes too:
+     its votes were those of the other period. */
+  protected readonly ballot = linkedSignal<number | null, Ballot | null>({ source: this.member, computation: () => null });
+  protected readonly againstOwnGroup = linkedSignal<number | null, boolean>({ source: this.member, computation: () => false });
+  protected readonly pick = linkedSignal<{ member: number | null; period: Period }, GroupPick | null>({
+    source: () => ({ member: this.member(), period: this.period() }),
+    computation: () => null,
+  });
+
+  /**
+   * The list's committee was set by a row of „По комисии“ in the councillor's
+   * view, not by the list's own select: „← всички съветници“ then lets go of
+   * it, so that the list of all the votes is not left narrowed by a filter
+   * the reader set for one councillor.
+   */
+  protected readonly committeeFromView = signal(false);
+
+  /** Every seat of the chosen councillor rests on no dated source (the substitute): they have no group of their own to differ from. */
+  protected readonly memberUnsure = computed(() => {
+    const data = this.data();
+    const member = this.member();
+    if (!data || member === null) return false;
+    const seats = data.file.sessions.flatMap((s) => s.seats.filter(([m]) => m === member));
+    return seats.length > 0 && seats.every((seat) => seat[2] === 1);
+  });
+
+  /** The line over the list while it shows the votes behind a pressed count. */
+  protected readonly pickLine = computed(() => {
+    const data = this.data();
+    const pick = this.pick();
+    return data && pick ? pickLine(this.rows().length, data.file.groups[pick.group].name, pick.together) : null;
+  });
+
   protected readonly rows = computed((): readonly Vote[] => {
     const data = this.data();
     const of = this.ofPeriod();
@@ -147,6 +224,9 @@ export class VotesPageComponent implements OnInit {
       text: this.text(),
       committee: this.committee(),
       member: this.member(),
+      ballot: this.ballot(),
+      againstOwnGroup: this.againstOwnGroup(),
+      ids: this.pick()?.ids ?? null,
       contestedOnly: this.contestedOnly(),
       failedOnly: this.failedOnly(),
     });
@@ -156,6 +236,13 @@ export class VotesPageComponent implements OnInit {
   protected readonly narrowed = computed(
     () => this.text().trim() !== '' || this.committee() !== null || this.member() !== null || this.contestedOnly() || this.failedOnly()
   );
+
+  /** The heading of the list: whose votes it is, with a councillor chosen. */
+  protected readonly listTitle = computed(() => {
+    const name = this.memberName();
+    if (name) return `Гласуванията на ${name}`;
+    return this.narrowed() ? 'Гласувания' : 'Всички гласувания';
+  });
 
   constructor() {
     const destroyRef = inject(DestroyRef);
@@ -175,7 +262,19 @@ export class VotesPageComponent implements OnInit {
           },
           error: () => this.failed.set(true),
         });
+      /* Portraits: the council's own, by the councillor's three names, then
+         those of persons.json (`councillorPhoto` takes one of these only
+         where its three names are the councillor's). In the browser only,
+         as the votes: the build writes the names, with no portraits. A list
+         that does not load leaves its people with their initials, no more. */
+      forkJoin([this.portraits('councillor-photos.json'), this.portraits('persons.json')])
+        .pipe(takeUntilDestroyed(destroyRef))
+        .subscribe((lists) => this.photos.set(indexPeople(toPersonRoster(lists.flat()))));
     });
+  }
+
+  private portraits(file: string) {
+    return this.dataService.getData<PersonEntry[]>(file).pipe(catchError(() => just<PersonEntry[]>([])));
   }
 
   ngOnInit(): void {
@@ -211,8 +310,10 @@ export class VotesPageComponent implements OnInit {
     this.setParams({ period: period === ALL ? null : period });
   }
 
+  /** The list's own select: a committee chosen there stays when going back to all the councillors. */
   protected setCommittee(id: string): void {
     this.setParams({ komisiya: id || null });
+    this.committeeFromView.set(false);
   }
 
   /** A second press on the open vote closes its card, as on the other pages. */
@@ -220,12 +321,26 @@ export class VotesPageComponent implements OnInit {
     this.setParams({ glasuvane: this.chosen().vote?.id === vote.id ? null : vote.id });
   }
 
-  /** A name in the card: that councillor's votes, in the list, with the card closed. */
+  /** A name in the card: that councillor's view, scrolled to its top, with the card closed. */
   protected showMember(member: number): void {
     const data = this.data();
     if (!data) return;
     this.setParams({ savetnik: data.file.members[member].slug, glasuvane: null });
-    this.document.getElementById('votes-list-title')?.scrollIntoView({ block: 'start' });
+    this.document.getElementById('votes-councillor')?.scrollIntoView({ block: 'start' });
+  }
+
+  /** A press in the councillor's view: the list keeps what it asks for. */
+  protected applyFilter(patch: CouncillorFilter): void {
+    if (patch.ballot !== undefined) this.ballot.set(patch.ballot);
+    if (patch.pick !== undefined) this.pick.set(patch.pick);
+    if (patch.committee !== undefined) {
+      this.setParams({ komisiya: patch.committee });
+      this.committeeFromView.set(patch.committee !== null);
+    }
+  }
+
+  protected setBallot(value: string): void {
+    this.ballot.set((value || null) as Ballot | null);
   }
 
   close(): void {

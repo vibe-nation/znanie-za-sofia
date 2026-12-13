@@ -9,7 +9,7 @@
 
 import type { ParamMap } from '@angular/router';
 import type { Ballot, Reason, Result, Vote, Votes } from './model';
-import { majority, type Position, shownGroups } from './stats';
+import { type Position, positionIn, shownGroups } from './stats';
 
 /** What the reader has narrowed the list to. Every filter set must hold: they add up. */
 export interface ListFilter {
@@ -19,7 +19,13 @@ export interface ListFilter {
   committee: string | null;
   /** Index into `file.members`: only the votes of the sittings at which they held a seat. */
   member: number | null;
-  /** With `member`: only the votes in which their ballot is this one. */
+  /**
+   * With `member`: only the verified votes in which their ballot is this one,
+   * so that a press on a councillor's count („Против 147“, `profile`, which
+   * counts verified votes only) lists exactly that many votes.
+   * `declared` keeps a ballot declared wrong (`corrected`) too: both are what
+   * the councillor said after the roll call, which is what the reader asks for.
+   */
   ballot: Ballot | null;
   /** With `member`: only the verified votes in which their ballot differs from their group's position. */
   againstOwnGroup: boolean;
@@ -46,8 +52,6 @@ export const SCANNED_NOTE = 'Протоколът е сканиран: в PDF ф
 
 /* Not a group: its members share nothing but having left one (as in `stats.ts`). */
 const INDEPENDENT = 'Независими';
-/** A group has a position in a vote only when at least two of its members voted in it. */
-const MIN_MEMBERS = 2;
 
 const POSITION_OF: Readonly<Partial<Record<Ballot, Position>>> = { for: 'for', against: 'against', abstain: 'abstain' };
 
@@ -107,23 +111,16 @@ function haystackOf(votes: Votes, index: ListIndex, vote: Vote): string {
 
 /**
  * A group's position in a vote: the most frequent of „за“, „против“,
- * „въздържал се“ among its members' counting ballots (`majority` of
- * `stats.ts`, a tie being none). None on an unverified vote, for
- * „Независими“, for a group the page never shows as one, or when fewer than
- * two of its members voted: one councillor's ballot is not a group's
- * position. A seat whose group is unsure counts for no group.
+ * „въздържал се“ among its members' counting ballots, a tie being none, and
+ * none when fewer than two of its members voted: one councillor's ballot is
+ * not a group's position (`positionIn` of `stats.ts`, the rule of every
+ * number of the page). None on an unverified vote, for „Независими“, or for
+ * a group the page never shows as one. A seat whose group is unsure counts
+ * for no group.
  */
 export function groupPosition(votes: Votes, vote: Vote, group: number): Position | null {
   if (!vote.verified || !indexOf(votes).positioned.has(group)) return null;
-  const counts: Record<Position, number> = { for: 0, against: 0, abstain: 0 };
-  let cast = 0;
-  vote.seats.forEach((seat, i) => {
-    const position = POSITION_OF[vote.ballots[i]];
-    if (seat.group !== group || seat.unsure || !position) return;
-    counts[position]++;
-    cast++;
-  });
-  return cast < MIN_MEMBERS ? null : majority(counts);
+  return positionIn(votes, vote, group);
 }
 
 /* The member's ballot counts, and their group (sure) has a position that is not it. */
@@ -133,6 +130,11 @@ function againstGroup(votes: Votes, vote: Vote, seat: number): boolean {
   if (!vote.verified || unsure || !position) return false;
   const groups = groupPosition(votes, vote, group);
   return groups !== null && groups !== position;
+}
+
+/* A seat's ballot is the one asked for; a corrected one is a declared one too (`ListFilter.ballot`). */
+function ballotIs(ballot: Ballot, asked: Ballot): boolean {
+  return ballot === asked || (asked === 'declared' && ballot === 'corrected');
 }
 
 /**
@@ -151,7 +153,7 @@ export function filterVotes(votes: Votes, of: readonly Vote[], filter: ListFilte
     if (filter.member !== null) {
       const seat = index.seatOf[vote.session].get(filter.member);
       if (seat === undefined) return false;
-      if (filter.ballot !== null && vote.ballots[seat] !== filter.ballot) return false;
+      if (filter.ballot !== null && (!vote.verified || !ballotIs(vote.ballots[seat], filter.ballot))) return false;
       if (filter.againstOwnGroup && !againstGroup(votes, vote, seat)) return false;
     }
     if (words.length > 0) {
@@ -262,12 +264,21 @@ export function ballotLabel(vote: Vote, seat: number): string {
 /**
  * What a vote was about: the subject of its point, read from the point's
  * heading („относно …“), or, where none was read, „Точка N“ and the heading
- * as the protocol has it.
+ * as the protocol has it. A point whose number did not read either is its
+ * heading alone: never „Точка undefined“.
  */
 export function pointTitle(votes: Votes, vote: Vote): { title: string; heading?: string } {
   const point = votes.file.points[vote.point];
   if (point.subject) return { title: point.subject };
+  if (point.no === undefined) return { title: point.heading ?? 'Точка от дневния ред' };
   return point.heading ? { title: `Точка ${point.no}`, heading: point.heading } : { title: `Точка ${point.no}` };
+}
+
+/** Where a vote stands in its sitting, as a row of the list says it: „11.07.2024 · Заседание № 15 · т. 16“, without „т. …“ for a point whose number did not read. */
+export function whereLabel(votes: Votes, vote: Vote): string {
+  const session = votes.file.sessions[vote.session];
+  const no = votes.file.points[vote.point].no;
+  return `${dayLabel(vote.date)} · Заседание № ${session.no}${no === undefined ? '' : ` · т. ${no}`}`;
 }
 
 /** The roll call as recorded: „31 за · 29 против · 0 въздържали се“. */

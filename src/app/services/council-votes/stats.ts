@@ -115,6 +115,30 @@ function majorityAt(tally: ArrayLike<number>, group: number): number {
   return winner;
 }
 
+/**
+ * A group's position in a vote, from a tally: its `majorityAt`, but only when
+ * at least two of its members cast a counting ballot in the vote. One
+ * councillor's ballot is that councillor's, not the group's: a group of
+ * fifteen with one member voting has no position in that vote. The one rule
+ * of the page, used by every number that compares with a group (`agreement`,
+ * `committeeRows`, `profile`) and by `list.ts`'s `groupPosition`; `position`
+ * of `stats.py` says the same, and the file's `check` holds the two together.
+ */
+function positionAt(tally: Uint16Array, group: number): number {
+  return castOf(tally, group) < MIN_MEMBERS ? -1 : majorityAt(tally, group);
+}
+
+/**
+ * A group's position in one vote (`positionAt`), as a position: none on an
+ * unverified vote, whose tally is all zeros, or when fewer than two of its
+ * members on sure seats cast a counting ballot. For the list's rows, so that
+ * a row and every number of the page take a group's position from one rule.
+ */
+export function positionIn(votes: Votes, vote: Vote, group: number): Position | null {
+  const at = positionAt(tallyOf(indexOf(votes), vote), group);
+  return at < 0 ? null : POSITIONS[at];
+}
+
 /** The votes of a period: of the whole term, or of a calendar year. Kept, so that a period is always the same array. */
 export function inPeriod(votes: Votes, period: Period): readonly Vote[] {
   const index = indexOf(votes);
@@ -227,7 +251,7 @@ export function cohesion(votes: Votes, of: readonly Vote[]): { group: number; sh
 
 /**
  * How often two groups vote alike: among the contested votes in which both
- * have a position (a tie is none), the share in which the two positions are
+ * have a position (`positionAt`: at least two members voting, no tie), the share in which the two positions are
  * the same; `votes` is how many such votes. Only pairs of groups that have a
  * cohesion (a one-member group has no position to agree with), and with at
  * least ten such votes, `a` before `b` in the file's order.
@@ -243,7 +267,7 @@ export function agreement(votes: Votes, of: readonly Vote[]): { a: number; b: nu
     .sort((a, b) => a - b);
   const majorities = contestedOf(of).map((v) => {
     const tally = tallyOf(index, v);
-    return groups.map((g) => majorityAt(tally, g));
+    return groups.map((g) => positionAt(tally, g));
   });
   const out: { a: number; b: number; share: number; votes: number }[] = [];
   for (let i = 0; i < groups.length; i++) {
@@ -295,7 +319,7 @@ export interface CommitteeRow {
   reports: number;
   /** Of those, the ones whose decisive vote adopted the motion. */
   passed: number;
-  /** For each shown group: the reports it supported, of those on which any of its members voted. */
+  /** For each shown group: the reports it supported, of those on which at least two of its members voted. */
   groups: { group: number; supported: number; of: number }[];
 }
 
@@ -330,7 +354,7 @@ function decisiveVote(point: readonly Vote[]): Vote | undefined {
 /**
  * The table by committee: for each committee that led a report of the period,
  * how many reports, how many adopted, and for each shown group how many of
- * the reports on which its members voted it supported („за“ more than half of
+ * the reports on which at least two of its members voted it supported („за“ more than half of
  * its ballots). A report is an agenda point with a leading committee and a
  * verified decisive vote; with `contestedOnly`, only those whose decisive
  * vote was contested. The committee with the most reports first.
@@ -360,8 +384,10 @@ export function committeeRows(votes: Votes, of: readonly Vote[], contestedOnly: 
     if (decisive.result === 'passed') row.passed++;
     const tally = tallyOf(index, decisive);
     for (const g of row.groups) {
+      /* A report on which fewer than two of the group voted is not one it
+         supported or opposed (`positionAt`). */
       const cast = castOf(tally, g.group);
-      if (cast === 0) continue;
+      if (cast < MIN_MEMBERS) continue;
       g.of++;
       if (2 * tally[g.group * 3] > cast) g.supported++;
     }
@@ -381,9 +407,17 @@ export interface Profile {
   groups: { group: number; from: string; to: string; unsure: boolean }[];
   /** The verified votes of the period taken at a sitting at which the member held a seat. */
   seatVotes: number;
+  /** The days of the first and the last of those votes; left out when there is none. */
+  seats?: { from: string; to: string };
   /** The member's ballots in those votes, each kind apart: a declared one is not a „за“. */
   counts: Record<Ballot, number>;
-  /** For each group: the votes on which the member voted with its position, and those on which they did not. */
+  /**
+   * For each group: the votes on which the member voted with its position,
+   * and those on which they did not. `own`: the votes cast while the member
+   * sat in that group; the votes cast while not in it make a second entry of
+   * the same group (`own: false`), so that a group left, or joined, is not
+   * compared on votes of the time outside it as if it had been theirs.
+   */
   withGroups: { group: number; own: boolean; together: Vote[]; apart: Vote[] }[];
   /** The member's counting ballots in the votes on reports of each committee, the committee with the most first. */
   byCommittee: { id: string; label: string; counts: Record<Position, number> }[];
@@ -418,8 +452,13 @@ function stretches(votes: Votes, member: number): Profile['groups'] {
  * as in cohesion. Only the groups the page shows in the period are compared
  * (`shownGroups`): a group of one councillor has no position of its own, its
  * „majority“ being that one councillor's ballot, so it is no group to vote
- * with, not even for that councillor. A group is listed with at least ten such
- * votes, their own groups first, then the one they voted with most often.
+ * with, not even for that councillor.
+ *
+ * A group is two entries when the councillor sat in it for only part of the
+ * period: the votes cast while in it (`own`), and those cast while not in it.
+ * Each entry is listed with at least ten such votes: the own ones first, the
+ * group sat in last first, then the rest, the one they voted with most often
+ * first.
  *
  * `seatVotes` and `counts` take every seat the councillor held, an unsure one
  * included: what is in doubt there is the group the seat belonged to, not the
@@ -432,15 +471,23 @@ export function profile(votes: Votes, of: readonly Vote[], member: number, conte
   const shown = new Set(shownGroups(votes, of));
   const counts: Record<Ballot, number> = { for: 0, against: 0, abstain: 0, none: 0, declared: 0, corrected: 0 };
   const committees = new Map<string, Record<Position, number>>();
-  const together: Vote[][] = Array.from({ length: index.groups }, () => []);
-  const apart: Vote[][] = Array.from({ length: index.groups }, () => []);
-  const own = new Set<number>();
+  /* By group, apart for the votes in it (`2 * group + 1`) and outside it (`2 * group`). */
+  const together: Vote[][] = Array.from({ length: 2 * index.groups }, () => []);
+  const apart: Vote[][] = Array.from({ length: 2 * index.groups }, () => []);
+  /* The day of the last vote in each group: the group sat in last comes first. */
+  const lastIn = new Array<string>(index.groups).fill('');
   let seatVotes = 0;
+  let seats: Profile['seats'];
   for (const v of of) {
     if (!v.verified) continue;
     const seat = index.seatOf[v.session].get(member);
     if (seat === undefined) continue;
     seatVotes++;
+    if (!seats) seats = { from: v.date, to: v.date };
+    else {
+      if (v.date < seats.from) seats.from = v.date;
+      if (v.date > seats.to) seats.to = v.date;
+    }
     counts[v.ballots[seat]]++;
     const position = counting(v, seat);
     if (position < 0) continue;
@@ -451,28 +498,34 @@ export function profile(votes: Votes, of: readonly Vote[], member: number, conte
     }
     if (contestedOnly && !v.contested) continue;
     const tally = tallyOf(index, v);
+    const sat = v.seats[seat].group;
     for (let g = 0; g < index.groups; g++) {
       if (!shown.has(g)) continue;
-      const m = majorityAt(tally, g);
+      const m = positionAt(tally, g);
       if (m < 0) continue;
-      (m === position ? together : apart)[g].push(v);
-      if (v.seats[seat].group === g) own.add(g);
+      const key = 2 * g + (g === sat ? 1 : 0);
+      (m === position ? together : apart)[key].push(v);
+      if (g === sat && v.date > lastIn[g]) lastIn[g] = v.date;
     }
   }
   const withGroups: Profile['withGroups'] = [];
-  for (let g = 0; g < index.groups; g++) {
-    if (together[g].length + apart[g].length >= MIN_SHARED_VOTES) {
-      withGroups.push({ group: g, own: own.has(g), together: together[g], apart: apart[g] });
+  for (let key = 0; key < 2 * index.groups; key++) {
+    if (together[key].length + apart[key].length >= MIN_SHARED_VOTES) {
+      withGroups.push({ group: key >> 1, own: (key & 1) === 1, together: together[key], apart: apart[key] });
     }
   }
-  withGroups.sort((a, b) => Number(b.own) - Number(a.own) || b.together.length - a.together.length || a.group - b.group);
+  withGroups.sort((a, b) => {
+    if (a.own !== b.own) return Number(b.own) - Number(a.own);
+    if (a.own) return lastIn[b.group].localeCompare(lastIn[a.group]) || a.group - b.group;
+    return b.together.length - a.together.length || a.group - b.group;
+  });
   const label = new Map(votes.file.committees.map((c) => [c.id, c.label]));
   const byCommittee = committeeOrder(
     votes.file,
     [...committees].map(([id, c]) => ({ id, label: label.get(id) ?? id, counts: c })),
     (r) => r.counts.for + r.counts.against + r.counts.abstain
   );
-  return { member, groups: stretches(votes, member), seatVotes, counts, withGroups, byCommittee };
+  return { member, groups: stretches(votes, member), seatVotes, ...(seats ? { seats } : {}), counts, withGroups, byCommittee };
 }
 
 export interface RosterMember {

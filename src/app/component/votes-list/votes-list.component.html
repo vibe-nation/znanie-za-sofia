@@ -10,7 +10,7 @@
           [class.is-open]="row.vote.id === selected()"
           [attr.aria-current]="row.vote.id === selected() ? 'true' : null"
           (click)="picked.emit(row.vote)">
-          <span class="vl-where">{{ row.day }} · Заседание № {{ row.session }} · т. {{ row.point }}</span>
+          <span class="vl-where">{{ row.where }}</span>
           <span class="vl-title">
             {{ row.title }}
             @if (row.heading) {
@@ -53,6 +53,9 @@
       </li>
     }
   </ol>
+  @if (starred()) {
+    <p class="vl-star">* В протокола на това гласуване има заявен след гласуването глас, чието име не се чете. Вижте картончето.</p>
+  }
   @if (more() > 0) {
     <p class="vl-more">
       <span class="vl-more-count">Показани са {{ shown().length }} от {{ rows().length }}.</span>

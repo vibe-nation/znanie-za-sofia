@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { provideRouter, Router, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { type Observable, of, throwError } from 'rxjs';
+import { NEVER, type Observable, of, throwError } from 'rxjs';
 import type { VotesFile } from '../../services/council-votes/model';
 import type { VotesSummary } from '../../services/council-votes/stats';
 import { DataService } from '../../services/data.service';
@@ -18,7 +18,10 @@ const SUMMARY: VotesSummary = {
   ],
   audit: { votes: 3, verified: 2, reasons: {}, declared: 0, scanned: 0, checkedByHand: null },
   tiles: { votes: 3144, verified: 2802, contested: 570, failed: 306, sessions: 64 },
-  roster: [],
+  roster: [
+    { kind: 'group', heading: 'ГЕРБ–СДС', group: 0, members: [{ name: 'Анна Стойкова', slug: 'anna-stoykova' }] },
+    { kind: 'group', heading: 'БСП', group: 1, members: [{ name: 'Борис Бонев', slug: 'boris-bonev' }] },
+  ],
   shown: [],
   cohesion: [],
   agreement: [],
@@ -131,7 +134,8 @@ describe('VotesPageComponent', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([{ path: 'glasuvaniya-sos', component: VotesPageComponent, data: { votes: SUMMARY } }], withComponentInputBinding()),
-        { provide: DataService, useValue: { getData: () => data } },
+        /* The votes as the test gives them; no portraits. */
+        { provide: DataService, useValue: { getData: (file: string) => (file === 'council-votes.json' ? data : of([])) } },
       ],
     });
     harness = await RouterTestingHarness.create();
@@ -220,5 +224,119 @@ describe('VotesPageComponent', () => {
     el.querySelector<HTMLInputElement>('input[name="neprieti"]')?.click();
     await settle();
     expect(text(el.querySelector('#votes-list-title'))).toBe('Гласувания 0');
+  });
+
+  it('offers the councillors of the roster as links, before the votes are here', async () => {
+    const el = await open('/glasuvaniya-sos', NEVER);
+    expect(el.querySelector('#votes-councillor h2')?.textContent?.trim()).toBe('Изберете съветник');
+    const links = [...el.querySelectorAll<HTMLAnchorElement>('a.vcp-person')];
+    expect(links.map((a) => text(a.querySelector('.vcp-name')))).toEqual(['Анна Стойкова', 'Борис Бонев']);
+    expect(links[1].getAttribute('href')).toBe('/glasuvaniya-sos?savetnik=boris-bonev');
+  });
+
+  it('names the chosen councillor and says the votes are coming, until they are here', async () => {
+    const el = await open('/glasuvaniya-sos?savetnik=boris-bonev', NEVER);
+    expect(text(el.querySelector('.votes-waiting h2'))).toBe('Борис Бонев');
+    expect(text(el.querySelector('.votes-waiting .pg-empty'))).toBe('Гласуванията се зареждат…');
+    expect(el.querySelector('app-votes-councillor-picker')).toBeNull();
+  });
+
+  it('opens the view of the councillor the address names, in place of the picker, and its buttons narrow the list', async () => {
+    const el = await open('/glasuvaniya-sos?savetnik=anna-stoykova', of(FILE));
+    expect(el.querySelector('app-votes-councillor-picker')).toBeNull();
+    expect(text(el.querySelector('app-votes-councillor-view h2'))).toBe('Анна Стойкова');
+    expect(text(el.querySelector('#votes-list-title'))).toBe('Гласуванията на Анна Стойкова 2');
+    // Only the verified vote is counted: one „за“.
+    const za = [...el.querySelectorAll<HTMLButtonElement>('.vcv-ballot')].find((b) => text(b) === 'За 1')!;
+    za.click();
+    await settle();
+    expect(za.getAttribute('aria-pressed')).toBe('true');
+    expect(el.querySelector<HTMLSelectElement>('select[name="glas"]')?.value).toBe('for');
+    // As many rows as the count: the unverified vote is in neither.
+    expect(el.querySelectorAll('.vl-row').length).toBe(1);
+    el.querySelector<HTMLButtonElement>('.vcv-ballot[aria-pressed="true"]')!.click();
+    await settle();
+    expect(el.querySelector<HTMLSelectElement>('select[name="glas"]')?.value).toBe('');
+  });
+
+  it('opens the view of a name pressed in a card, and closes the card', async () => {
+    const el = await open('/glasuvaniya-sos?glasuvane=v2', of(FILE));
+    const name = [...el.querySelectorAll<HTMLButtonElement>('.vc-name')].find((b) => text(b) === 'Борис Бонев')!;
+    name.click();
+    await settle();
+    expect(el.querySelector('app-votes-card')).toBeNull();
+    expect(text(el.querySelector('app-votes-councillor-view h2'))).toBe('Борис Бонев');
+  });
+
+  it("lets go of the councillor's filters when going back to all the councillors", async () => {
+    const el = await open('/glasuvaniya-sos?savetnik=boris-bonev', of(FILE));
+    const select = el.querySelector<HTMLSelectElement>('select[name="glas"]')!;
+    select.value = 'against';
+    select.dispatchEvent(new Event('change'));
+    await settle();
+    expect(el.querySelectorAll('.vl-row').length).toBe(1);
+    el.querySelector<HTMLAnchorElement>('.vcv-back')!.click();
+    await settle();
+    expect(el.querySelector('app-votes-councillor-picker')).not.toBeNull();
+    expect(el.querySelector('select[name="glas"]')).toBeNull();
+    expect(text(el.querySelector('#votes-list-title'))).toBe('Всички гласувания 2');
+  });
+
+  it('marks „Не гласува*“ where a ballot declared after the roll call has a name nobody could read, and says what the mark means', async () => {
+    const file: VotesFile = {
+      ...FILE,
+      votes: [
+        FILE.votes[0],
+        {
+          ...FILE.votes[1],
+          ballots: 'fa-',
+          counted: [1, 1, 0],
+          announced: [1, 1, 0],
+          notes: ['Г-н В. Л. казва, че не е успял да гласува и гласът му да се зачете „За'],
+        },
+      ],
+    };
+    const el = await open('/glasuvaniya-sos?savetnik=vili-lilkov', of(file));
+    expect([...el.querySelectorAll('.vl-mine strong')].map(text)).toEqual(['Не гласува*', 'За']);
+    expect(text(el.querySelector('.vl-star'))).toBe(
+      '* В протокола на това гласуване има заявен след гласуването глас, чието име не се чете. Вижте картончето.'
+    );
+    // Counted nowhere else: the view's „Не гласува“ is the roll call's.
+    expect([...el.querySelectorAll('.vcv-ballot')].map(text)).toContain('Не гласува 1');
+  });
+
+  it("lets go of a committee chosen in the councillor's view when going back to all the councillors, and keeps one chosen in the list", async () => {
+    const el = await open('/glasuvaniya-sos?savetnik=anna-stoykova', of(FILE));
+    el.querySelector<HTMLButtonElement>('.vcv-committee')!.click();
+    await settle();
+    expect(TestBed.inject(Router).url).toContain('komisiya=economy');
+    el.querySelector<HTMLAnchorElement>('.vcv-back')!.click();
+    await settle();
+    expect(TestBed.inject(Router).url).not.toContain('komisiya');
+
+    await harness.navigateByUrl('/glasuvaniya-sos?savetnik=anna-stoykova');
+    await settle();
+    const select = el.querySelector<HTMLSelectElement>('select[name="komisiya"]')!;
+    select.value = 'economy';
+    select.dispatchEvent(new Event('change'));
+    await settle();
+    el.querySelector<HTMLAnchorElement>('.vcv-back')!.click();
+    await settle();
+    expect(TestBed.inject(Router).url).toContain('komisiya=economy');
+  });
+
+  it('offers „различно от своята група“ only to a councillor with a sure seat', async () => {
+    const file: VotesFile = {
+      ...FILE,
+      members: [...FILE.members, { name: 'Антон Бранков', slug: 'anton-brankov' }],
+      sessions: [{ ...FILE.sessions[0], seats: [...FILE.sessions[0].seats, [3, 1, 1]] }],
+      votes: FILE.votes.map((v) => ({ ...v, ballots: v.ballots + 'f', counted: [v.counted[0] + 1, v.counted[1], v.counted[2]] })),
+    };
+    let el = await open('/glasuvaniya-sos?savetnik=anton-brankov', of(file));
+    expect(el.querySelector('input[name="razlichno"]')).toBeNull();
+    await harness.navigateByUrl('/glasuvaniya-sos?savetnik=anna-stoykova');
+    await settle();
+    el = harness.routeNativeElement as HTMLElement;
+    expect(el.querySelector('input[name="razlichno"]')).not.toBeNull();
   });
 });

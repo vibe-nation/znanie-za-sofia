@@ -34,68 +34,122 @@
   </dl>
   <p class="votes-tiles-note">Гласуванията с разделен съвет и неприетите са преброени само сред сверените.</p>
 
-  <!-- Task 10: the choosing of a councillor and, with one chosen, their view
-       (app-votes-councillor-picker / app-votes-councillor-view) go here,
-       between the numbers and the tables. -->
+  <!-- The councillors to choose from or, with one chosen, their view. The
+       build writes the picker (the names as links, from the summary); a
+       councillor named in the address shows their name and waits for the
+       file, from which the view is computed. -->
+  @let d = data();
+  @let m = member();
+  <section class="votes-councillor" id="votes-councillor" aria-labelledby="votes-councillor-title">
+    @if (d && m !== null) {
+      <app-votes-councillor-view
+        [votes]="d"
+        [period]="period()"
+        [member]="m"
+        [photos]="photos()"
+        [ballot]="ballot()"
+        [pick]="pick()"
+        [committee]="chosen().committee"
+        [committeeFromView]="committeeFromView()"
+        (filter)="applyFilter($event)" />
+    } @else if (waiting(); as w) {
+      <div class="votes-waiting">
+        <a class="votes-back" [routerLink]="[]" [queryParams]="{ savetnik: null }" queryParamsHandling="merge">← всички съветници</a>
+        <h2 class="votes-waiting-name" id="votes-councillor-title">{{ w.name }}</h2>
+        <p class="pg-empty">Гласуванията се зареждат…</p>
+      </div>
+    } @else if (votes(); as summary) {
+      <app-votes-councillor-picker [summary]="summary" [photos]="photos()" />
+    }
+  </section>
 
   <!-- Task 11: the tables of the groups (app-votes-group-tables) and of the
        committees (app-votes-committee-table) go here, before the list, as in
        the design's sketch. -->
 
-  <section class="votes-list" aria-labelledby="votes-list-title">
-    <h2 class="pg-h2" id="votes-list-title">
-      {{ narrowed() ? 'Гласувания' : 'Всички гласувания' }}
-      @if (data()) {
-        <span class="pg-count">{{ rows().length }}</span>
-      }
-    </h2>
+  @if (m === null || memberSeated()) {
+    <section class="votes-list" aria-labelledby="votes-list-title">
+      <h2 class="pg-h2" id="votes-list-title">
+        {{ listTitle() }}
+        @if (data()) {
+          <span class="pg-count">{{ rows().length }}</span>
+        }
+      </h2>
 
-    @if (failed()) {
-      <p class="pg-empty votes-error" role="alert">Данните не се заредиха. Опитайте отново.</p>
-    } @else if (data(); as d) {
-      @if (memberName(); as name) {
-        <p class="votes-member">
-          Показани са гласуванията от заседанията, на които <strong>{{ name }}</strong> е в състава на съвета.
-          <a [routerLink]="[]" [queryParams]="{ savetnik: null }" queryParamsHandling="merge" replaceUrl>покажи всички</a>
-        </p>
-      }
+      @if (failed()) {
+        <p class="pg-empty votes-error" role="alert">Данните не се заредиха. Опитайте отново.</p>
+      } @else if (d) {
+        @if (memberName(); as name) {
+          <p class="votes-member">
+            <!-- No link back to all the votes here: „← всички съветници“ at
+                 the top of the view does it, and „покажи всички“ is the
+                 pressed count's, under this line. -->
+            Показани са гласуванията от заседанията, на които <strong>{{ name }}</strong> е в състава на съвета.
+          </p>
+        }
+        @if (pickLine(); as line) {
+          <p class="votes-member votes-pick" aria-live="polite">
+            {{ line }}
+            <button type="button" class="votes-link" (click)="pick.set(null)">покажи всички</button>
+          </p>
+        }
 
-      <div class="votes-filters">
-        <label class="votes-filter votes-filter--text">
-          <span class="votes-filter-label">Търсене в темата</span>
-          <input
-            class="votes-input"
-            type="search"
-            name="tema"
-            placeholder="търсене в темата…"
-            autocomplete="off"
-            [value]="text()"
-            (input)="text.set($any($event.target).value)" />
-        </label>
-        <label class="votes-filter">
-          <span class="votes-filter-label">Комисия</span>
-          <select class="votes-input" name="komisiya" (change)="setCommittee($any($event.target).value)">
-            <option value="" [selected]="chosen().committee === null">всички комисии</option>
-            @for (c of committees(); track c.id) {
-              <option [value]="c.id" [selected]="chosen().committee === c.id">{{ c.label }}</option>
+        <div class="votes-filters">
+          <label class="votes-filter votes-filter--text">
+            <span class="votes-filter-label">Търсене в темата</span>
+            <input
+              class="votes-input"
+              type="search"
+              name="tema"
+              placeholder="търсене в темата…"
+              autocomplete="off"
+              [value]="text()"
+              (input)="text.set($any($event.target).value)" />
+          </label>
+          <label class="votes-filter">
+            <span class="votes-filter-label">Комисия</span>
+            <select class="votes-input" name="komisiya" (change)="setCommittee($any($event.target).value)">
+              <option value="" [selected]="chosen().committee === null">всички комисии</option>
+              @for (c of committees(); track c.id) {
+                <option [value]="c.id" [selected]="chosen().committee === c.id">{{ c.label }}</option>
+              }
+            </select>
+          </label>
+          @if (m !== null) {
+            <label class="votes-filter">
+              <span class="votes-filter-label">Глас</span>
+              <select class="votes-input" name="glas" (change)="setBallot($any($event.target).value)">
+                <option value="" [selected]="ballot() === null">всички</option>
+                <option value="for" [selected]="ballot() === 'for'">За</option>
+                <option value="against" [selected]="ballot() === 'against'">Против</option>
+                <option value="abstain" [selected]="ballot() === 'abstain'">Въздържал се</option>
+                <option value="none" [selected]="ballot() === 'none'">Не гласува</option>
+                <option value="declared" [selected]="ballot() === 'declared'">Заявено след гласуването</option>
+              </select>
+            </label>
+            @if (!memberUnsure()) {
+              <label class="votes-check">
+                <input type="checkbox" name="razlichno" [checked]="againstOwnGroup()" (change)="againstOwnGroup.set($any($event.target).checked)" />
+                различно от своята група
+              </label>
             }
-          </select>
-        </label>
-        <label class="votes-check">
-          <input type="checkbox" name="razdelen" [checked]="contestedOnly()" (change)="contestedOnly.set($any($event.target).checked)" />
-          само с разделен съвет
-        </label>
-        <label class="votes-check">
-          <input type="checkbox" name="neprieti" [checked]="failedOnly()" (change)="failedOnly.set($any($event.target).checked)" />
-          само неприетите
-        </label>
-      </div>
+          }
+          <label class="votes-check">
+            <input type="checkbox" name="razdelen" [checked]="contestedOnly()" (change)="contestedOnly.set($any($event.target).checked)" />
+            само с разделен съвет
+          </label>
+          <label class="votes-check">
+            <input type="checkbox" name="neprieti" [checked]="failedOnly()" (change)="failedOnly.set($any($event.target).checked)" />
+            само неприетите
+          </label>
+        </div>
 
-      <app-votes-list [votes]="d" [rows]="rows()" [member]="member()" [selected]="chosen().vote?.id ?? null" (picked)="open($event)" />
-    } @else {
-      <p class="pg-empty">Гласуванията се зареждат…</p>
-    }
-  </section>
+        <app-votes-list [votes]="d" [rows]="rows()" [member]="member()" [selected]="chosen().vote?.id ?? null" (picked)="open($event)" />
+      } @else {
+        <p class="pg-empty">Гласуванията се зареждат…</p>
+      }
+    </section>
+  }
 
   <!-- Task 11: „Как са изчислени числата“ (app-fold-text) goes here, at the
        foot, under everything. -->
