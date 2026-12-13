@@ -85,6 +85,8 @@ export class ToplofikaciaGovernanceComponent {
   /* The table of whom a failure belongs to, and the retrospective, the
      band's other two parts: kept by the page as the chain is, which
      remembers them across visits and writes them into the link. */
+  /** Whether „Кой носи отговорност“ is shown at all: hidden for now at the owner's wish (December 2026), its markup and logic kept. */
+  protected readonly showTable = false;
   readonly tableOpen = input(false);
   readonly tableOpenChange = output<boolean>();
   readonly retroOpen = input(false);

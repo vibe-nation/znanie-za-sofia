@@ -253,61 +253,64 @@
 
   <!-- Whom a failure belongs to, a row a failure: its button right over it,
        under the chain when the chain is open. -->
-  <button type="button" class="gov-toggle" id="gov-table-title" aria-controls="gov-table" [attr.aria-expanded]="tableOpen()" (click)="toggleTable()">
-    <svg class="gov-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 2v12M5 14h6M3 4.5h10"/><path d="M3 4.5 1 9.5a2 2 0 0 0 4 0L3 4.5zM13 4.5l-2 5a2 2 0 0 0 4 0l-2-5z"/></svg>
-    <span>Кой носи отговорност</span>
-    <ng-container *ngTemplateOutlet="chevron" />
-  </button>
-  @if (tableOpen()) {
-    <div #tableBody class="gov-body" id="gov-table" role="region" aria-labelledby="gov-table-title">
-      <table class="gov-table">
-        <thead>
-          <tr>
-            <th scope="col">Когато…</th>
-            <th scope="col">Отговаря</th>
-            <th scope="col">Кой може да го смени</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <th scope="row">Има аварии и течове, спира топлата вода, ремонтите се бавят</th>
-            <td><ng-container *ngTemplateOutlet="bodyLink; context: { $implicit: 'management', label: 'Управителният съвет' }" /> и <ng-container *ngTemplateOutlet="bodyLink; context: { $implicit: 'director', label: 'изпълнителният директор' }" /></td>
-            <td><ng-container *ngTemplateOutlet="bodyLink; context: { $implicit: 'supervisory', label: 'Надзорният съвет' }" /></td>
-          </tr>
-          <tr>
-            <th scope="row">Дружеството трупа загуби и дългове</th>
-            <td><ng-container *ngTemplateOutlet="bodyLink; context: { $implicit: 'management', label: 'Управителният съвет' }" /> и <ng-container *ngTemplateOutlet="bodyLink; context: { $implicit: 'supervisory', label: 'Надзорният съвет' }" />, който го контролира</td>
-            <td><ng-container *ngTemplateOutlet="councilLink" /></td>
-          </tr>
-          <!-- Безстопанственост is also a crime (чл. 219 НК): an official who
-               does not take enough care of the property entrusted to them, when
-               significant damage follows — hence the second clause. -->
-          <tr>
-            <th scope="row">Безстопанственост: имуществото се пилее или не се пази</th>
-            <td><ng-container *ngTemplateOutlet="bodyLink; context: { $implicit: 'management', label: 'Управителният съвет' }" /> и <ng-container *ngTemplateOutlet="bodyLink; context: { $implicit: 'director', label: 'изпълнителният директор' }" />, и по <a class="gov-council-link" href="https://lex.bg/laws/ldoc/1589654529" target="_blank" rel="noopener" title="Наказателен кодекс, чл. 219: безстопанственост, довела до значителни щети">чл. 219 НК</a></td>
-            <td><ng-container *ngTemplateOutlet="bodyLink; context: { $implicit: 'supervisory', label: 'Надзорният съвет' }" /></td>
-          </tr>
-          <!-- Money taken out of the company is a crime of whoever took it: by
-               one who was entrusted with it, длъжностно присвояване (чл. 201–203
-               НК, the charge of the 2006 affair), and hiding where it came from,
-               пране на пари (чл. 253 НК). The court can also bar them from the
-               office (чл. 37, ал. 1, т. 6 НК). -->
-          <tr>
-            <th scope="row">Източване, кражба и пране на пари</th>
-            <td>Който го е извършил, по <a class="gov-council-link" href="https://lex.bg/laws/ldoc/1589654529" target="_blank" rel="noopener" title="Наказателен кодекс, чл. 201–203: длъжностно присвояване">чл. 201–203</a> и <a class="gov-council-link" href="https://lex.bg/laws/ldoc/1589654529" target="_blank" rel="noopener" title="Наказателен кодекс, чл. 253: пране на пари">чл. 253 НК</a></td>
-            <td><ng-container *ngTemplateOutlet="bodyLink; context: { $implicit: 'supervisory', label: 'Надзорният съвет' }" />; съдът, с присъда</td>
-          </tr>
-          <tr>
-            <th scope="row">Ръководството остава, макар да не се справя</th>
-            <td>Общинският съвет и мнозинството в него</td>
-            <td>Избирателите, на местните избори</td>
-          </tr>
-        </tbody>
-      </table>
-      @if (sinceLastCase(); as since) {
-        <p class="gov-since"><strong>{{ since.span }}</strong> от <a class="gov-council-link" [routerLink]="since.path">последните арести</a> за присвояване в „Топлофикация София“.</p>
-      }
-    </div>
+  <!-- Hidden for now (`showTable`): the markup and its logic stay, to be shown again by setting the flag. -->
+  @if (showTable) {
+    <button type="button" class="gov-toggle" id="gov-table-title" aria-controls="gov-table" [attr.aria-expanded]="tableOpen()" (click)="toggleTable()">
+      <svg class="gov-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 2v12M5 14h6M3 4.5h10"/><path d="M3 4.5 1 9.5a2 2 0 0 0 4 0L3 4.5zM13 4.5l-2 5a2 2 0 0 0 4 0l-2-5z"/></svg>
+      <span>Кой носи отговорност</span>
+      <ng-container *ngTemplateOutlet="chevron" />
+    </button>
+    @if (tableOpen()) {
+      <div #tableBody class="gov-body" id="gov-table" role="region" aria-labelledby="gov-table-title">
+        <table class="gov-table">
+          <thead>
+            <tr>
+              <th scope="col">Когато…</th>
+              <th scope="col">Отговаря</th>
+              <th scope="col">Кой може да го смени</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Има аварии и течове, спира топлата вода, ремонтите се бавят</th>
+              <td><ng-container *ngTemplateOutlet="bodyLink; context: { $implicit: 'management', label: 'Управителният съвет' }" /> и <ng-container *ngTemplateOutlet="bodyLink; context: { $implicit: 'director', label: 'изпълнителният директор' }" /></td>
+              <td><ng-container *ngTemplateOutlet="bodyLink; context: { $implicit: 'supervisory', label: 'Надзорният съвет' }" /></td>
+            </tr>
+            <tr>
+              <th scope="row">Дружеството трупа загуби и дългове</th>
+              <td><ng-container *ngTemplateOutlet="bodyLink; context: { $implicit: 'management', label: 'Управителният съвет' }" /> и <ng-container *ngTemplateOutlet="bodyLink; context: { $implicit: 'supervisory', label: 'Надзорният съвет' }" />, който го контролира</td>
+              <td><ng-container *ngTemplateOutlet="councilLink" /></td>
+            </tr>
+            <!-- Безстопанственост is also a crime (чл. 219 НК): an official who
+                 does not take enough care of the property entrusted to them, when
+                 significant damage follows — hence the second clause. -->
+            <tr>
+              <th scope="row">Безстопанственост: имуществото се пилее или не се пази</th>
+              <td><ng-container *ngTemplateOutlet="bodyLink; context: { $implicit: 'management', label: 'Управителният съвет' }" /> и <ng-container *ngTemplateOutlet="bodyLink; context: { $implicit: 'director', label: 'изпълнителният директор' }" />, и по <a class="gov-council-link" href="https://lex.bg/laws/ldoc/1589654529" target="_blank" rel="noopener" title="Наказателен кодекс, чл. 219: безстопанственост, довела до значителни щети">чл. 219 НК</a></td>
+              <td><ng-container *ngTemplateOutlet="bodyLink; context: { $implicit: 'supervisory', label: 'Надзорният съвет' }" /></td>
+            </tr>
+            <!-- Money taken out of the company is a crime of whoever took it: by
+                 one who was entrusted with it, длъжностно присвояване (чл. 201–203
+                 НК, the charge of the 2006 affair), and hiding where it came from,
+                 пране на пари (чл. 253 НК). The court can also bar them from the
+                 office (чл. 37, ал. 1, т. 6 НК). -->
+            <tr>
+              <th scope="row">Източване, кражба и пране на пари</th>
+              <td>Който го е извършил, по <a class="gov-council-link" href="https://lex.bg/laws/ldoc/1589654529" target="_blank" rel="noopener" title="Наказателен кодекс, чл. 201–203: длъжностно присвояване">чл. 201–203</a> и <a class="gov-council-link" href="https://lex.bg/laws/ldoc/1589654529" target="_blank" rel="noopener" title="Наказателен кодекс, чл. 253: пране на пари">чл. 253 НК</a></td>
+              <td><ng-container *ngTemplateOutlet="bodyLink; context: { $implicit: 'supervisory', label: 'Надзорният съвет' }" />; съдът, с присъда</td>
+            </tr>
+            <tr>
+              <th scope="row">Ръководството остава, макар да не се справя</th>
+              <td>Общинският съвет и мнозинството в него</td>
+              <td>Избирателите, на местните избори</td>
+            </tr>
+          </tbody>
+        </table>
+        @if (sinceLastCase(); as since) {
+          <p class="gov-since"><strong>{{ since.span }}</strong> от <a class="gov-council-link" [routerLink]="since.path">последните арести</a> за присвояване в „Топлофикация София“.</p>
+        }
+      </div>
+    }
   }
 
   <!-- The retrospective: how the management of „Топлофикация София“ came to

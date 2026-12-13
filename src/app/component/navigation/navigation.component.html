@@ -1,6 +1,6 @@
 <header class="site-header">
   <div class="site-header-inner">
-    <a class="site-brand" routerLink="/" aria-label="Знание за Топлофикация София — начало">
+    <a class="site-brand" routerLink="/" aria-label="Знание за София — начало">
       <span class="site-brand-mark" aria-hidden="true">
         <svg width="40" height="40" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
           <rect width="32" height="32" rx="6" fill="currentColor"/>
@@ -14,13 +14,16 @@
         </svg>
       </span>
       <span class="site-brand-text">
-        <span class="site-brand-name">Знание за Топлофикация София</span>
+        <span class="site-brand-name">Знание за София</span>
       </span>
     </a>
 
     <!-- The site's other pages, beside the brand. The link of the page one is
          on is marked, for the eye and for screen readers alike. -->
     <nav class="site-nav" aria-label="Раздели">
+      <!-- The timeline of „Топлофикация София“ is the start page: marked only on it, not on every
+           page under it, whatever it keeps in the address (`?open=…`). -->
+      <a class="site-nav-link" routerLink="/" routerLinkActive="is-active" [routerLinkActiveOptions]="homeActive" ariaCurrentWhenActive="page">Топлофикация София</a>
       <a class="site-nav-link" [routerLink]="['/', paths.councillors]" routerLinkActive="is-active" ariaCurrentWhenActive="page">Столичен общински съвет</a>
       <a class="site-nav-link" [routerLink]="['/', paths.companies]" routerLinkActive="is-active" ariaCurrentWhenActive="page">Общински дружества</a>
     </nav>
