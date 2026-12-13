@@ -13,9 +13,6 @@
 - `metrics/` – по едно обяснение за всяка линия от `charts.json`: какво мери и по-добре ли е да расте, или да пада.
 - `toplofikacia-sofia/` – PDF файловете зад линиите: годишните финансови отчети и докладите на дружеството, одитът на Сметната палата и решение № 340 на Столичния общински съвет от 2024 г.
 - `supervisory-board-vote.json` – поименното гласуване на съвета, с което през 2024 г. е избран надзорният съвет на „Топлофикация София“.
-- `council-votes.json` – поименните гласувания на Столичния общински съвет в мандат 2023–2027, които разчитането на протоколите му разпознава (с поне 20 имена в списъка; прегласуваното – веднъж, с последното гласуване): гласът на всеки съветник и групата в деня на гласуването, точката от дневния ред и водещата комисия, категориите на точката (по предмет, по вид на решението, по вносител, по район и по дружество, определени с правила по думите в темата ѝ и по реда за вносителя в протокола), кои гласувания са сверени и защо останалите не са, както и колко е сравнено на ръка с протоколите. Страницата „Гласувания“ се строи от него.
-- `council-votes-members.json` – съветниците от `council-votes.json`, по краткото име на латиница, с което страницата „Гласувания“ отваря гласовете на всеки от тях: за връзката „Как гласува“ от страницата на общинските съветници.
-- `toplofikacia-cases.json` – наказателните дела около аферата в „Топлофикация София“ от 2006 г.: обвинените, длъжностите им, мярката, следствието и съдилищата.
 - `councillors.json` – всички общински съветници в Столичния общински съвет от 1995 г. насам: мандат, листа и група.
 - `council-early-terms.json` – местата на групите в съвета преди 2007 г., за които няма пълни списъци със съветници.
 - `councillor-photos.json` – портретите на общинските съветници, по трите им имена, с източника на всяка снимка.
@@ -39,9 +36,6 @@ The data the site „Знание за София“ (Knowledge about Sofia) is 
 - `metrics/` – one explanation for each line of `charts.json`: what it measures and whether it is better when it rises or falls.
 - `toplofikacia-sofia/` – the PDF files behind the lines: the company's annual financial statements and reports, the audit of the National Audit Office (Сметна палата) and Decision No. 340 of the Sofia Municipal Council of 2024.
 - `supervisory-board-vote.json` – the council's roll call that elected the supervisory board of „Топлофикация София“ in 2024.
-- `council-votes.json` – the roll-call votes of the Sofia Municipal Council in the 2023–2027 term that the reading of its protocols recognises (with 20 names or more in the roll call; a vote taken again, once, by its last time): each councillor's ballot and group on the day, the agenda point and its leading committee, the point's categories (by subject, by kind of decision, by who submitted the report, by district and by company, set by rules over the words of its subject and over the line naming the submitter in the protocol), which votes are verified and why the rest are not, and how much was checked by hand against the protocols. The page „Гласувания“ (votes) is built from it.
-- `council-votes-members.json` – the councillors of `council-votes.json`, by the short Latin name with which the page „Гласувания“ opens each one's votes: for the link „Как гласува“ (how they vote) from the page of the municipal councillors.
-- `toplofikacia-cases.json` – the criminal cases around the 2006 affair at „Топлофикация София“: the accused, their offices, custody, the investigation and the courts.
 - `councillors.json` – every member of the Sofia Municipal Council since 1995: term, list and group.
 - `council-early-terms.json` – the groups' seats in the council before 2007, for which there are no full lists of councillors.
 - `councillor-photos.json` – the councillors' portraits, by their three names, with the source of each picture.

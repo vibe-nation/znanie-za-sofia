@@ -273,14 +273,6 @@
       <p class="dcb-page"><a class="dcb-page-link" [routerLink]="page">Преглед →</a></p>
     }
 
-    @if (content().votesOf; as slug) {
-      <!-- A councillor of the running term: their own view on the page of the
-           council's votes, every roll call of theirs from the protocols. -->
-      <p class="dcb-page">
-        <a class="dcb-page-link" [routerLink]="votesPage" [queryParams]="{ savetnik: slug }">Как гласува →</a>
-      </p>
-    }
-
     <app-source-entries [sources]="sources()" />
 
     @if (metricHtml(); as html) {

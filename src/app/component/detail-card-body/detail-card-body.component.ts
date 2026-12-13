@@ -69,10 +69,6 @@ export class DetailCardBodyComponent {
     return `/${PATHS.event}/${eventSlug({ date: c.date, title: c.name })}`;
   });
 
-  /* The page of the council's votes, which a councillor's card of the term it
-     holds links to with their slug (`votesOf`, set by `councillorsChart`). */
-  readonly votesPage = `/${PATHS.votes}`;
-
   /* The office printed under the person. */
   readonly roleUnderName = computed<string>(() => {
     const c = this.content();

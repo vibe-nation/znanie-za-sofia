@@ -26,9 +26,9 @@ export const RAW_DATA_LOADER = new InjectionToken<() => Promise<RawData>>('RAW_D
 });
 
 /**
- * One other file of `public/data/` (`toplofikacia-cases.json`), for a page that
- * prints what its chart draws, so that the build writes the names into the
- * HTML. Over HTTP in the browser; from disk in the build (`app.config.server.ts`).
+ * One other file of `public/data/` (`companies.json`, `page-texts.json`), for a
+ * page that prints what its chart draws, so that the build writes the names
+ * into the HTML. Over HTTP in the browser; from disk in the build (`app.config.server.ts`).
  */
 export const DATA_FILE_LOADER = new InjectionToken<(file: string) => Promise<unknown>>('DATA_FILE_LOADER', {
   providedIn: 'root',

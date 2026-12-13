@@ -7,7 +7,6 @@ import { type GanttItem, V } from './content';
 import { type PersonPhoto, councillorPhoto, indexPeople } from '../person-photo';
 import type { Source } from '../../models';
 import { textMatchesQuery } from '../name-query';
-import { personSlug } from '../slugs';
 
 /* public/data/councillors.json: everyone who sat on the Sofia municipal
    council (Столичен общински съвет) — who took the oath, not everyone the
@@ -176,11 +175,6 @@ const ms = (iso: string | null) => (iso === null ? Date.now() : new Date(iso).ge
 /* A council sits four years; councillors.json gives its end only once the next
    one has sat. */
 const TERM_YEARS = 4;
-
-/** The term whose votes the page of the council's votes holds
-    (`/glasuvaniya-sos`): `site.py` of the `sos-votes` skill reads the roster of
-    this term alone, so only its mandates link there. */
-export const VOTES_TERM = '2023';
 
 /** The term of the council that sits today, with the day it is expected to end
     on; none once that day is past. */
@@ -597,12 +591,7 @@ export function councillorsChart(
   /* Whether the hover dims the rest, as it does unless told not to. */
   hoverDim = true,
   /* The mayors' row; none without it. */
-  mayors: CouncilMayors | null = null,
-  /* The slugs of council-votes.json's members, from the small file `site.py`
-     writes beside it (council-votes-members.json): a mandate of `VOTES_TERM`
-     whose councillor is among them links to their votes. `null` until it is
-     read, and no card links meanwhile. */
-  votesMembers: ReadonlySet<string> | null = null
+  mayors: CouncilMayors | null = null
 ): any {
   /* The mayors' row first, an empty one, and the seats under them. */
   const tenures = mayorTenures(data, mayors);
@@ -612,14 +601,6 @@ export function councillorsChart(
   const terms = new Map(data.terms.map((t) => [t.id, t]));
   const rowCount = Math.max(offset, ...rows) + 1;
   const term = runningCouncilTerm(data);
-  /* The councillor's slug for the card's link „Как гласува“, where the file of
-     the votes holds them: a councillor sworn in after the last sitting it has
-     read is in none of its sittings, and one who left before the first
-     protocol (Любомир Минчев, in January 2024) is in none either. */
-  const votesOf = (m: CouncilMandate) => {
-    const slug = personSlug(m.name);
-    return m.term === VOTES_TERM && votesMembers?.has(slug) ? slug : undefined;
-  };
 
   /* buildGanttChart lays out groups of bars; a group a seat keeps each seat
      in its own row. The group's name only keys the row — the bars carry the
@@ -727,8 +708,6 @@ export function councillorsChart(
     content.name = 'Мандат';
     const council = terms.get(m.term);
     content.group = council ? `СОС ${council.name}` : '';
-    const slug = votesOf(m);
-    if (slug) content.votesOf = slug;
     return m;
   };
   /* By a bar's number: the person's other bars, which a hover on it keeps lit,
@@ -785,8 +764,6 @@ export function councillorsChart(
     const moved = moveStatus(m, councilGroups);
     if (moved) item.content.status = moved;
     item.content.facts = councillorFacts(data, m.fullName, careerYears.get(m.fullName) ?? 0);
-    const slug = votesOf(m);
-    if (slug) item.content.votesOf = slug;
   });
 
   /* The axis runs from the first council's first sitting to the end of the

@@ -139,11 +139,6 @@ export interface DetailContent {
   /** Short figures the card lists under the dates, label and value: a
       councillor's years and councils (`councillorFacts`). */
   facts?: { label: string; value: string }[];
-  /** A councillor's slug among the members of council-votes.json, for the
-      card's link „Как гласува“ (`/glasuvaniya-sos?savetnik=<slug>`): only on
-      a mandate of the term whose votes the file holds, and only when the file
-      holds the councillor (`councillorsChart`). */
-  votesOf?: string;
   /** The parties of someone who ran a municipal company (`company-parties.json`). */
   parties?: PartyTie[];
   /** Who put the person on the post — the management of a municipal company

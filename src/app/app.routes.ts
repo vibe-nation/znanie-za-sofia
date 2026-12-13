@@ -1,15 +1,5 @@
 import { Routes } from '@angular/router';
-import {
-  casesRosterResolver,
-  committeeChairsResolver,
-  companyTablesResolver,
-  eventListResolver,
-  eventPageResolver,
-  pageTextResolver,
-  personListResolver,
-  personPageResolver,
-  votesSummaryResolver,
-} from './pages/page-data';
+import { companyTablesResolver, eventListResolver, eventPageResolver, pageTextResolver, personListResolver, personPageResolver } from './pages/page-data';
 import { PATHS } from './site';
 
 /* The timeline at `/`, and the pages the build writes to HTML for search
@@ -46,16 +36,6 @@ export const routes: Routes = [
     path: PATHS.companies,
     loadComponent: () => import('./pages/companies-page/companies-page.component').then((m) => m.CompaniesPageComponent),
     resolve: { tables: companyTablesResolver, about: pageTextResolver('companies') },
-  },
-  {
-    path: PATHS.cases,
-    loadComponent: () => import('./pages/cases-page/cases-page.component').then((m) => m.CasesPageComponent),
-    resolve: { roster: casesRosterResolver },
-  },
-  {
-    path: PATHS.votes,
-    loadComponent: () => import('./pages/votes-page/votes-page.component').then((m) => m.VotesPageComponent),
-    resolve: { votes: votesSummaryResolver, chairs: committeeChairsResolver },
   },
   /* The list's address before it moved to `content`, kept for links already out
      there. The build writes no page for it, so GitHub Pages answers it with the
