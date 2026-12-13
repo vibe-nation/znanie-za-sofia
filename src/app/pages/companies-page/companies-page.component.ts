@@ -48,7 +48,7 @@ const DESCRIPTION =
         <app-fold-text [title]="title" name="companies-about" [texts]="aboutTexts()" />
       </div>
       @defer (on idle) {
-        <app-companies-chart [people]="people()" [selected]="content()?.id ?? null" (picked)="open($event)" />
+        <app-companies-chart [people]="people()" [selected]="content()?.id ?? null" (picked)="open($event)" (hid)="closeIfHidden($event)" />
       } @placeholder {
         <!-- Keeps the tables from jumping down once the chart is drawn. -->
         <div class="companies-wait"></div>
@@ -257,6 +257,12 @@ export class CompaniesPageComponent {
   /** A second press on the open bar closes its card, as on the timeline. */
   open(content: GanttContent): void {
     this.content.update((current) => (current?.id === content.id ? null : content));
+  }
+
+  /** A bar's id reads `company|<company>|…`: its card closes when that company has left the chart. */
+  closeIfHidden(hidden: ReadonlySet<string>): void {
+    const [kind, company] = this.content()?.id?.split('|') ?? [];
+    if (kind === 'company' && hidden.has(company)) this.close();
   }
 
   protected photoOf(company: string, person: CompanyPerson): string | undefined {

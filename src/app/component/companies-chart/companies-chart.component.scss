@@ -1,3 +1,52 @@
 .committees {
   padding-top: 0.5rem;
 }
+
+/* Over the names' button: the kinds of company to show. It wraps on a phone's
+   width, a box and its words kept together. */
+.companies-groups {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  min-width: 0;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  border: 0;
+  font-size: 0.875rem;
+  color: var(--ink-2);
+
+  legend {
+    float: left;
+    margin-right: 1rem;
+    padding: 0;
+    font-weight: 600;
+    color: var(--ink);
+  }
+}
+
+.companies-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2rem;
+  cursor: pointer;
+
+  input {
+    width: 1rem;
+    height: 1rem;
+    margin: 0;
+    accent-color: var(--ink);
+    cursor: pointer;
+  }
+
+  &:has(input:focus-visible) {
+    outline: 2px solid var(--ink);
+    outline-offset: 1px;
+  }
+}
+
+.companies-groups-health {
+  font-weight: 600;
+  color: var(--ink);
+}

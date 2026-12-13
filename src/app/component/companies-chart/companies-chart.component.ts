@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, input, output, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import type { ECElementEvent, EChartsType } from 'echarts/core';
 import { NgxEchartsDirective } from 'ngx-echarts';
@@ -10,7 +10,8 @@ import { HoverDim } from '../../services/hover-dim';
 import type { PersonPhoto } from '../../services/person-photo';
 import type { MayorRole } from '../../services/chart/committees';
 import { COMPANIES_SERIES_ID, companiesChart, companiesLayout } from '../../services/chart/companies';
-import type { CompaniesData } from '../../services/chart/companies-data';
+import { readHiddenGroups, writeHiddenGroups } from '../../services/company-groups';
+import { shownCompanies, type CompaniesData, type CompanyGroup } from '../../services/chart/companies-data';
 import type { CompanyParties } from '../../services/chart/company-parties';
 import type { GanttContent } from '../../services/chart/content';
 import type { CouncillorsData, ZoomWindow } from '../../services/chart/councillors';
@@ -39,6 +40,8 @@ export class CompaniesChartComponent {
   readonly selected = input<string | null>(null);
   /** A pressed bar's content, for the page's detail card. */
   readonly picked = output<GanttContent>();
+  /** The ids of the companies no longer drawn, as the kinds chosen change: the page closes the card of one of them. */
+  readonly hid = output<ReadonlySet<string>>();
 
   protected readonly SIDE_PX = SIDE_PX;
 
@@ -56,9 +59,32 @@ export class CompaniesChartComponent {
   /** Whether the hover dims the rest: the switch on the line of the names' button. */
   protected readonly hoverDim = inject(HoverDim).on;
 
+  /** Set once the browser has drawn the page: the choice is read from storage then, never on the server. */
+  private readonly browser = signal(false);
+  /** The kinds the reader hid; `null` until they press a box, when the stored ones stand. */
+  private readonly chosen = signal<ReadonlySet<string> | null>(null);
+
+  protected readonly groups = computed<CompanyGroup[]>(() => this.data()?.groups ?? []);
+  protected readonly plainGroups = computed(() => this.groups().filter((group) => !group.health));
+  protected readonly healthGroups = computed(() => this.groups().filter((group) => group.health));
+
+  protected readonly hiddenGroups = computed<ReadonlySet<string>>(
+    () => this.chosen() ?? (this.browser() ? readHiddenGroups(this.groups().map((group) => group.id)) : new Set<string>())
+  );
+
+  /** The kinds drawn; `null` where the data has no kinds, which draws every company. */
+  private readonly shownGroups = computed(() => {
+    const groups = this.groups();
+    if (!groups.length) return null;
+    const hidden = this.hiddenGroups();
+    return new Set(groups.flatMap((group) => (hidden.has(group.id) ? [] : [group.id])));
+  });
+
   protected readonly layout = computed(() => {
     const data = this.data();
-    return data ? companiesLayout(data, { narrow: this.narrow(), roles: this.roles(), open: this.open() }) : { rows: [], height: 0 };
+    return data
+      ? companiesLayout(data, { narrow: this.narrow(), roles: this.roles(), open: this.open(), groups: this.shownGroups() })
+      : { rows: [], height: 0 };
   });
 
   protected readonly allOpen = computed(() => {
@@ -85,6 +111,7 @@ export class CompaniesChartComponent {
       narrow,
       roles: this.roles(),
       open: this.open(),
+      groups: this.shownGroups(),
       selected: this.selected(),
       parties: this.parties(),
       hoverDim: this.hoverDim(),
@@ -94,7 +121,15 @@ export class CompaniesChartComponent {
   constructor() {
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     const destroyRef = inject(DestroyRef);
+    /* The ids of the companies out of the chart, which the page holds against its open card. */
+    const hiddenCompanies = computed(() => {
+      const data = this.data();
+      const shown = new Set(data ? shownCompanies(data, this.shownGroups()).map((company) => company.id) : []);
+      return new Set(data ? data.companies.flatMap((company) => (shown.has(company.id) ? [] : [company.id])) : []);
+    });
+    effect(() => this.hid.emit(hiddenCompanies()));
     afterNextRender(() => {
+      this.browser.set(true);
       const observer = new ResizeObserver(() => this.narrow.set(host.clientWidth < NARROW_PX));
       observer.observe(host);
       destroyRef.onDestroy(() => observer.disconnect());
@@ -141,6 +176,17 @@ export class CompaniesChartComponent {
   protected toggleAll(): void {
     const all = this.layout().rows.flatMap((row) => (row.kind === 'company' && row.lanes ? [row.id] : []));
     this.open.set(new Set(this.allOpen() ? [] : all));
+  }
+
+  protected isShown(id: string): boolean {
+    return !this.hiddenGroups().has(id);
+  }
+
+  protected toggleGroup(id: string): void {
+    const next = new Set(this.hiddenGroups());
+    if (!next.delete(id)) next.add(id);
+    this.chosen.set(next);
+    writeHiddenGroups(next);
   }
 
   protected onChartInit(chart: EChartsType): void {
