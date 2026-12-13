@@ -37,8 +37,12 @@ const MAX_SUGGESTIONS = 12;
 const RECENT_STORAGE_KEY = 'znanie-za-sofia.recentCouncillors.v1';
 
 /* What a press may land on without letting go of the pressed party, besides the
-   chart itself: the controls that work beside it, and the card of a pressed bar. */
-const KEEPS_PARTY = '.councillors-legend-bar button, .councillors-search-box, .councillors-years, .hover-dim-switch, .detail-panel';
+   chart itself: the controls that work beside it, the card of a pressed bar,
+   and the questions of „Познаваш ли СОС“ with their strip, whose lights take
+   over from the party without erasing it. The click that lights a question
+   reaches this chart before the question does, so it has to be told apart
+   by where it lands. */
+const KEEPS_PARTY = '.councillors-legend-bar button, .councillors-search-box, .councillors-years, .hover-dim-switch, .detail-panel, app-council-questions';
 
 /* The page /obshtinski-savetnitsi: everyone who sat on the Sofia municipal council since
    2007, a bar a mandate in the colour of the list it was won on, a row a seat.
@@ -381,8 +385,10 @@ export class CouncillorsChartComponent {
     this.pressedOutside = this.isOutside(event);
   }
 
+  /* Not while a question lights the chart: the party is out of sight under
+     it, and is to be back as it was once the question is let go. */
   protected onPageClick(event: Event): void {
-    if (this.focusParty() !== null && this.pressedOutside && this.isOutside(event)) this.focusParty.set(null);
+    if (this.focusParty() !== null && !this.hasLit() && this.pressedOutside && this.isOutside(event)) this.focusParty.set(null);
     this.pressedOutside = false;
   }
 
