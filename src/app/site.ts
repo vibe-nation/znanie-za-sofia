@@ -31,6 +31,7 @@ export const PATHS = {
   councillors: 'obshtinski-savetnitsi',
   cases: 'afera-toplofikacia',
   companies: 'obshtinski-druzhestva',
+  votes: 'glasuvaniya-sos',
 } as const;
 
 /**

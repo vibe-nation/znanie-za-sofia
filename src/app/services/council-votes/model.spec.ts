@@ -139,6 +139,11 @@ describe('decode', () => {
     ]);
   });
 
+  it('decodes the side the roll call recorded for a corrected ballot', () => {
+    const [vote] = decode(makeFile([{ ballots: 'c--', declared: [{ member: 0, vote: 'f', recorded: 'a', quote: 'a' }] }])).votes;
+    expect(vote.declared).toEqual([{ member: 0, vote: 'for', recorded: 'against', quote: 'a' }]);
+  });
+
   it('decodes a member without a full name', () => {
     const file = makeFile([]);
     file.members.push({ name: 'Антон Бранков', slug: 'anton-brankov' });

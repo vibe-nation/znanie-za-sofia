@@ -1,0 +1,291 @@
+/* The card of one vote, in the side panel (`.detail-panel` of styles.scss),
+   which is outside `.pg`: the colours are the site's own variables. The
+   padding leaves the panel's floating ✕ clear of the first line. */
+
+:host {
+  display: block;
+  color: var(--ink);
+}
+
+.vc {
+  padding: 0.35rem 1.25rem 1rem;
+}
+
+.vc-where {
+  margin: 0 3rem 0.5rem 0;
+  color: var(--ink-4);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.vc-title {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 750;
+  line-height: 1.35;
+}
+
+.vc-heading {
+  margin: 0.25rem 0 0;
+  color: var(--ink-3);
+}
+
+.vc-kind {
+  margin: 0.5rem 0 0;
+  color: var(--ink-3);
+  font-size: 0.92rem;
+}
+
+.vc-motion {
+  margin: 0.5rem 0 0;
+  color: var(--ink-3);
+  font-style: italic;
+  line-height: 1.45;
+}
+
+.vc-tally {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1rem;
+  margin: 0.85rem 0 0;
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.vc-counts {
+  font-variant-numeric: tabular-nums;
+}
+
+.vc-result {
+  font-size: 0.85rem;
+  letter-spacing: 0.04em;
+
+  &.is-passed {
+    color: #15803d;
+  }
+
+  &.is-failed {
+    color: #b91c1c;
+  }
+}
+
+.vc-marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.6rem 0 0;
+}
+
+.vc-mark {
+  padding: 0.05rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--ink-3);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.vc-mark--unverified {
+  border-color: #f59e0b;
+  background: #fffbeb;
+  color: #92400e;
+}
+
+.vc-warn {
+  margin: 0.6rem 0 0;
+  padding: 0.6rem 0.8rem;
+  border-left: 3px solid #f59e0b;
+  background: #fffbeb;
+  color: #78350f;
+  font-size: 0.92rem;
+
+  ul {
+    margin: 0;
+    padding-left: 1.1rem;
+  }
+
+  p {
+    margin: 0.35rem 0 0;
+  }
+}
+
+/* A side of the roll call: a strip in its colour, its name and count in its ink. */
+.vc-side {
+  margin: 1.1rem 0 0;
+  padding-left: 0.75rem;
+  border-left: 4px solid var(--border);
+}
+
+.vc-side-head {
+  margin: 0 0 0.35rem;
+  font-size: 1rem;
+  font-weight: 750;
+}
+
+.vc-side-count {
+  font-variant-numeric: tabular-nums;
+}
+
+.vc-group {
+  margin: 0.45rem 0 0;
+}
+
+/* A group by its colour and its name both: two groups share a colour. */
+.vc-group-head {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  color: var(--ink-3);
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+
+.vc-group-head--inline {
+  display: inline-flex;
+  margin-left: 0.5rem;
+}
+
+.vc-swatch {
+  flex: none;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 2px;
+}
+
+.vc-group-count {
+  color: var(--ink-5);
+  font-variant-numeric: tabular-nums;
+}
+
+.vc-names {
+  margin: 0.15rem 0 0;
+  line-height: 1.6;
+}
+
+.vc-person {
+  white-space: nowrap;
+}
+
+/* A councillor's name: a button that reads as a link, to their votes. */
+.vc-name {
+  appearance: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: var(--ink-6);
+  text-underline-offset: 0.2em;
+  white-space: normal;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration-color: currentColor;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 1px;
+  }
+}
+
+.vc-unsure {
+  margin-left: 0.15rem;
+  color: #b45309;
+  font-weight: 700;
+  cursor: help;
+}
+
+.vc-said {
+  margin-left: 0.3rem;
+  color: var(--ink-3);
+  font-size: 0.88rem;
+}
+
+.vc-sep {
+  margin: 0 0.35rem;
+  color: var(--ink-5);
+}
+
+.vc-quote {
+  margin: 0.3rem 0 0;
+  color: var(--ink-3);
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.vc-declared {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  > li {
+    margin: 0.4rem 0 0;
+  }
+}
+
+.vc-note {
+  margin: 0.5rem 0 0;
+  color: var(--ink-4);
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+.vc-block {
+  margin: 1.25rem 0 0;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+}
+
+.vc-block-head {
+  margin: 0 0 0.35rem;
+  color: var(--ink-4);
+  font-size: 0.78rem;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.vc-text {
+  margin: 0;
+}
+
+.vc-notes {
+  margin: 0;
+  padding-left: 1.1rem;
+  color: var(--ink-3);
+  font-size: 0.9rem;
+}
+
+.vc-ref-link {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.3rem;
+  color: #0b5fff;
+  font-weight: 600;
+  text-underline-offset: 0.2em;
+
+  svg {
+    flex: none;
+    width: 0.7rem;
+    height: 0.7rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+  }
+}
+
+.vc-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

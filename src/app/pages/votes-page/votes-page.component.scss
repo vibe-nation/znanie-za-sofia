@@ -1,0 +1,163 @@
+/* The page of the council's votes. The shell is the pages' own (`.pg` and
+   its kin in pages.scss); this adds the tiles, the filters and the line over
+   the list. A full page (`pg--full`) held to a width a line of the list can
+   still be read at; the tables to come under the tiles are the widest part. */
+
+.votes {
+  max-width: 80rem;
+}
+
+.votes-lead {
+  margin-bottom: 1.25rem;
+}
+
+.votes-period {
+  margin: 0 0 1.25rem;
+  overflow-x: auto;
+}
+
+/* Four numbers in a row, two by two on a phone. */
+.votes-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+
+  @media (max-width: 48rem) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.votes-tile {
+  display: flex;
+  flex-direction: column;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--pg-rule);
+  border-radius: 0.6rem;
+  background: var(--surface);
+
+  dt {
+    order: 2;
+    color: var(--pg-ink);
+    font-weight: 650;
+    line-height: 1.3;
+  }
+
+  dd {
+    margin: 0;
+  }
+
+  .votes-tile-note {
+    margin-top: 0.25rem;
+  }
+}
+
+.votes-tile-number {
+  order: 1;
+  font-size: clamp(1.5rem, 3.5vw, 2rem);
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.votes-tile-note {
+  order: 3;
+  color: var(--pg-ink-2);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.votes-tiles-note {
+  margin: 0.6rem 0 0;
+  color: var(--pg-ink-2);
+  font-size: 0.88rem;
+}
+
+.votes-list {
+  margin-top: 1rem;
+}
+
+.votes-error {
+  color: #b91c1c;
+}
+
+.votes-member {
+  margin: 0 0 1rem;
+  line-height: 1.5;
+
+  a {
+    margin-left: 0.4rem;
+    color: var(--pg-accent);
+    font-weight: 600;
+  }
+}
+
+/* The filters: in a row on a wide screen, stacked on a phone. */
+.votes-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem 1.25rem;
+  margin: 0 0 1rem;
+}
+
+.votes-filter {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+
+  @media (max-width: 34rem) {
+    flex-basis: 100%;
+  }
+}
+
+.votes-filter--text {
+  flex: 1 1 18rem;
+}
+
+.votes-filter-label {
+  color: var(--pg-ink-2);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.votes-input {
+  width: 100%;
+  max-width: 100%;
+  height: 2.5rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--search-rim);
+  border-radius: 0.5rem;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+
+  &:focus-visible {
+    outline: none;
+    border-color: var(--ink);
+    box-shadow: 0 0 0 3px var(--search-ring);
+  }
+}
+
+select.votes-input {
+  max-width: 22rem;
+
+  @media (max-width: 34rem) {
+    max-width: 100%;
+  }
+}
+
+.votes-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 2.5rem;
+  cursor: pointer;
+
+  input {
+    width: 1.05rem;
+    height: 1.05rem;
+    accent-color: var(--ink);
+  }
+}

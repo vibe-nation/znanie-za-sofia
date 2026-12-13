@@ -62,8 +62,10 @@ export interface VotesFileDeclared {
   /** Index into `members`. */
   member: number;
   vote: Letter;
-  /** What the recorded ballot was, where there was one. */
+  /** What the councillor said their recorded ballot was, where they said it. */
   was?: Letter;
+  /** On a `c` seat: the side the roll call itself recorded. */
+  recorded?: Letter;
   quote: string;
 }
 
@@ -154,7 +156,8 @@ export interface Vote {
   seats: readonly Seat[];
   /** By seat, in the order of `seats`. */
   ballots: readonly Ballot[];
-  declared: readonly { member: number; vote: Ballot; was?: Ballot; quote: string }[];
+  /** `recorded`: on a corrected seat, the side the roll call recorded. */
+  declared: readonly { member: number; vote: Ballot; was?: Ballot; recorded?: Ballot; quote: string }[];
   notes: readonly string[];
   committee?: string;
 }
@@ -250,6 +253,7 @@ export function decode(file: VotesFile): Votes {
         member: d.member,
         vote: DECLARED_OF[d.vote],
         ...(d.was ? { was: DECLARED_OF[d.was] } : {}),
+        ...(d.recorded ? { recorded: DECLARED_OF[d.recorded] } : {}),
         quote: d.quote,
       })),
       notes: v.notes ?? [],

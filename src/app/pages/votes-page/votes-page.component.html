@@ -1,0 +1,113 @@
+<app-navigation />
+<main class="pg pg--full votes">
+  <h1 class="pg-title">{{ title }}</h1>
+  @if (lead()) {
+    <p class="pg-lead votes-lead">{{ lead() }}</p>
+  }
+
+  <div class="votes-period">
+    <app-segmented label="Период" [options]="periodOptions()" [value]="period()" (selected)="setPeriod($event)" />
+  </div>
+
+  <!-- The term's numbers (or the period's, once the file is here): every
+       count of a divided council or a rejected motion is of the verified
+       votes only, which the first tile gives. -->
+  <dl class="votes-tiles" aria-live="polite">
+    <div class="votes-tile">
+      <dt>гласувания</dt>
+      <dd class="votes-tile-number">{{ tiles()?.votes ?? '…' }}</dd>
+      <dd class="votes-tile-note">от тях {{ tiles()?.verified ?? '…' }} сверени</dd>
+    </div>
+    <div class="votes-tile">
+      <dt>с разделен съвет</dt>
+      <dd class="votes-tile-number">{{ tiles()?.contested ?? '…' }}</dd>
+      <dd class="votes-tile-note">поне една пета от гласувалите не са подкрепили предложението, или то не е прието</dd>
+    </div>
+    <div class="votes-tile">
+      <dt>неприети предложения</dt>
+      <dd class="votes-tile-number">{{ tiles()?.failed ?? '…' }}</dd>
+    </div>
+    <div class="votes-tile">
+      <dt>заседания с поименни гласувания</dt>
+      <dd class="votes-tile-number">{{ tiles()?.sessions ?? '…' }}</dd>
+    </div>
+  </dl>
+  <p class="votes-tiles-note">Гласуванията с разделен съвет и неприетите са преброени само сред сверените.</p>
+
+  <!-- Task 10: the choosing of a councillor and, with one chosen, their view
+       (app-votes-councillor-picker / app-votes-councillor-view) go here,
+       between the numbers and the tables. -->
+
+  <!-- Task 11: the tables of the groups (app-votes-group-tables) and of the
+       committees (app-votes-committee-table) go here, before the list, as in
+       the design's sketch. -->
+
+  <section class="votes-list" aria-labelledby="votes-list-title">
+    <h2 class="pg-h2" id="votes-list-title">
+      {{ narrowed() ? 'Гласувания' : 'Всички гласувания' }}
+      @if (data()) {
+        <span class="pg-count">{{ rows().length }}</span>
+      }
+    </h2>
+
+    @if (failed()) {
+      <p class="pg-empty votes-error" role="alert">Данните не се заредиха. Опитайте отново.</p>
+    } @else if (data(); as d) {
+      @if (memberName(); as name) {
+        <p class="votes-member">
+          Показани са гласуванията от заседанията, на които <strong>{{ name }}</strong> е в състава на съвета.
+          <a [routerLink]="[]" [queryParams]="{ savetnik: null }" queryParamsHandling="merge" replaceUrl>покажи всички</a>
+        </p>
+      }
+
+      <div class="votes-filters">
+        <label class="votes-filter votes-filter--text">
+          <span class="votes-filter-label">Търсене в темата</span>
+          <input
+            class="votes-input"
+            type="search"
+            name="tema"
+            placeholder="търсене в темата…"
+            autocomplete="off"
+            [value]="text()"
+            (input)="text.set($any($event.target).value)" />
+        </label>
+        <label class="votes-filter">
+          <span class="votes-filter-label">Комисия</span>
+          <select class="votes-input" name="komisiya" (change)="setCommittee($any($event.target).value)">
+            <option value="" [selected]="chosen().committee === null">всички комисии</option>
+            @for (c of committees(); track c.id) {
+              <option [value]="c.id" [selected]="chosen().committee === c.id">{{ c.label }}</option>
+            }
+          </select>
+        </label>
+        <label class="votes-check">
+          <input type="checkbox" name="razdelen" [checked]="contestedOnly()" (change)="contestedOnly.set($any($event.target).checked)" />
+          само с разделен съвет
+        </label>
+        <label class="votes-check">
+          <input type="checkbox" name="neprieti" [checked]="failedOnly()" (change)="failedOnly.set($any($event.target).checked)" />
+          само неприетите
+        </label>
+      </div>
+
+      <app-votes-list [votes]="d" [rows]="rows()" [member]="member()" [selected]="chosen().vote?.id ?? null" (picked)="open($event)" />
+    } @else {
+      <p class="pg-empty">Гласуванията се зареждат…</p>
+    }
+  </section>
+
+  <!-- Task 11: „Как са изчислени числата“ (app-fold-text) goes here, at the
+       foot, under everything. -->
+</main>
+
+<div class="detail-panel" [class.open]="!!chosen().vote">
+  @if (data(); as d) {
+    @if (chosen().vote; as vote) {
+      <button class="side-panel-close side-panel-close--floating" (click)="close()" aria-label="Затвори">✕</button>
+      <div class="detail-panel-body">
+        <app-votes-card [votes]="d" [vote]="vote" (member)="showMember($event)" />
+      </div>
+    }
+  }
+</div>
