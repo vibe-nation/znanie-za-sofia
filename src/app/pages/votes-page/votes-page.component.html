@@ -72,7 +72,7 @@
          draw from: the sections stay out, and the list's error says why. -->
     @if (groupTables() || !failed()) {
       <section class="votes-groups" aria-labelledby="vgt-title">
-        <app-votes-group-tables [groups]="groups()" [tables]="groupTables()" />
+        <app-votes-group-tables [groups]="groups()" [tables]="groupTables()" [independents]="independents()" />
       </section>
     }
     @let ct = committeeTable();

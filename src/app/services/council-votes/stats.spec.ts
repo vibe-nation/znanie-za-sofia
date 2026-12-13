@@ -1,5 +1,19 @@
 import { decode, type Votes, type VotesFile } from './model';
-import { agreement, cohesion, committeeRows, groupTables, inPeriod, majority, profile, shownGroups, summary, tiles } from './stats';
+import {
+  agreement,
+  cohesion,
+  committeeRows,
+  groupTables,
+  independentsWithGroups,
+  inPeriod,
+  lastDay,
+  majority,
+  positionIn,
+  profile,
+  shownGroups,
+  summary,
+  tiles,
+} from './stats';
 
 /* A small file by hand. Seats are `[member, group]`, or `[member, group, 1]`
    for an unsure one; a vote's `counted` is its own ballots' tally unless given,
@@ -229,7 +243,7 @@ describe('cohesion and agreement', () => {
 });
 
 describe('groupTables', () => {
-  it('has no row and no pair with „Независими“, which the raw cohesion and agreement do have', () => {
+  it('has no row and no pair with „Независими“, which the raw agreement does have', () => {
     const votes = load({
       groups: ['A', 'B', 'Независими'],
       members: ['Анна', 'Борис', 'Вера', 'Галя', 'Дамян', 'Елена'],
@@ -252,10 +266,8 @@ describe('groupTables', () => {
     expect(agreement(votes, votes.votes).filter((p) => p.a === 2 || p.b === 2).length).toBe(2);
     const tables = groupTables(votes, votes.votes);
     expect(tables.shown).toEqual([0, 1]);
-    expect(tables.cohesion).toEqual([
-      { group: 0, share: 1, ballots: 24 },
-      { group: 1, share: 1, ballots: 24 },
-    ]);
+    // the page shows no unity of a group any more: the table of pairs alone
+    expect(Object.keys(tables).sort()).toEqual(['agreement', 'shown']);
     expect(tables.agreement).toEqual([{ a: 0, b: 1, share: 0, votes: 12 }]);
   });
 });
@@ -694,6 +706,264 @@ describe('profile', () => {
   });
 });
 
+describe('independentsWithGroups', () => {
+  /* Яна (0) sits in A at the first sitting and as an independent at the
+     second and the third; Атанас (5) sits only at the third, as an
+     independent. A (Борис, Вера) and B (Галя, Дамян) keep two members each
+     throughout. */
+  const seats = (yana: [number, number] | [number, number, 1]): ([number, number] | [number, number, 1])[] => [yana, [1, 0], [2, 0], [3, 1], [4, 1]];
+  const spec = (
+    opts: { second?: [number, number] | [number, number, 1]; third?: [number, number] | [number, number, 1]; extra?: VoteSpec[] } = {}
+  ): FileSpec => ({
+    groups: ['A', 'B', 'Независими'],
+    members: ['Яна', 'Борис', 'Вера', 'Галя', 'Дамян', 'Атанас'],
+    sessions: [
+      { date: '2024-03-01', seats: seats([0, 0]) },
+      { date: '2024-09-01', seats: seats(opts.second ?? [0, 2]) },
+      { date: '2025-02-01', seats: [...seats(opts.third ?? [0, 2]), [5, 2]] },
+    ],
+    votes: [
+      // in A, with A: these must not count for her as an independent
+      ...times(12, { point: 0, ballots: 'fffaa', result: 'failed' }),
+      // independent, with B against A
+      ...times(11, { point: 1, ballots: 'affaa', result: 'failed' }),
+      ...(opts.extra ?? []),
+      // independent, with A against B; Атанас with A too
+      ...times(3, { point: 2, ballots: 'fffaaf', result: 'failed' }),
+    ],
+  });
+  const rows = (votes: Votes, of = votes.votes) =>
+    independentsWithGroups(votes, of).map((r) => [r.member, r.from, r.to, r.groups.map((g) => [g.group, g.together, g.apart])]);
+
+  it('counts a councillor who leaves a group only from the move on, against every shown group, by name', () => {
+    const votes = load(spec());
+    expect(rows(votes)).toEqual([
+      [
+        5,
+        '2025-02-01',
+        '2025-02-01',
+        [
+          [0, 3, 0],
+          [1, 0, 3],
+        ],
+      ],
+      [
+        0,
+        '2024-09-01',
+        '2025-02-01',
+        [
+          [0, 3, 11],
+          [1, 11, 3],
+        ],
+      ],
+    ]);
+    // „Независими“ is no column: the columns are the shown groups
+    expect(shownGroups(votes, votes.votes)).toEqual([0, 1]);
+    const [atanas, yana] = independentsWithGroups(votes, votes.votes);
+    expect([atanas.name, atanas.slug, yana.name, yana.slug]).toEqual(['Атанас', 'm5', 'Яна', 'm0']);
+  });
+
+  it('keeps a row whose every cell is under ten votes: the table puts the minimum, not the number', () => {
+    const votes = load(spec());
+    expect(rows(votes)[0]).toEqual([
+      5,
+      '2025-02-01',
+      '2025-02-01',
+      [
+        [0, 3, 0],
+        [1, 0, 3],
+      ],
+    ]);
+  });
+
+  it('counts no vote on an unsure seat, and gives no row to one whose every independent seat is unsure', () => {
+    const half = load(spec({ second: [0, 2, 1] }));
+    expect(rows(half)[1]).toEqual([
+      0,
+      '2025-02-01',
+      '2025-02-01',
+      [
+        [0, 3, 0],
+        [1, 0, 3],
+      ],
+    ]);
+    const none = load(spec({ second: [0, 2, 1], third: [0, 2, 1] }));
+    expect(rows(none).map((r) => r[0])).toEqual([5]);
+  });
+
+  it('is not moved by an unverified vote nor by one without a divided council', () => {
+    const extra: VoteSpec[] = [
+      { point: 1, ballots: 'fffaa', result: 'failed', reasons: ['count-mismatch'] },
+      // adopted by all: no divided council
+      { point: 1, ballots: 'fffff' },
+    ];
+    expect(rows(load(spec({ extra })))).toEqual(rows(load(spec())));
+  });
+
+  it('gives neither together nor apart with a group of which one member voted', () => {
+    // B: only Дамян voted; A has its two
+    const votes = load(spec({ extra: [{ point: 1, ballots: 'aff-a', result: 'failed' }] }));
+    expect(rows(votes)[1]).toEqual([
+      0,
+      '2024-09-01',
+      '2025-02-01',
+      [
+        [0, 3, 12],
+        [1, 11, 3],
+      ],
+    ]);
+  });
+
+  it('counts nothing for a declared or a corrected ballot', () => {
+    const extra: VoteSpec[] = [
+      { point: 1, ballots: 'dffaa', result: 'failed' },
+      { point: 1, ballots: 'cffaa', result: 'failed' },
+      { point: 1, ballots: '-ffaa', result: 'failed' },
+    ];
+    expect(rows(load(spec({ extra })))).toEqual(rows(load(spec())));
+  });
+
+  it('keeps to the period: its days and its votes only', () => {
+    const votes = load(spec());
+    expect(rows(votes, inPeriod(votes, '2024'))).toEqual([
+      [
+        0,
+        '2024-09-01',
+        '2024-09-01',
+        [
+          [0, 0, 11],
+          [1, 11, 0],
+        ],
+      ],
+    ]);
+    expect(rows(votes, inPeriod(votes, '2025'))).toEqual([
+      [
+        5,
+        '2025-02-01',
+        '2025-02-01',
+        [
+          [0, 3, 0],
+          [1, 0, 3],
+        ],
+      ],
+      [
+        0,
+        '2025-02-01',
+        '2025-02-01',
+        [
+          [0, 3, 0],
+          [1, 0, 3],
+        ],
+      ],
+    ]);
+    // the first sitting alone: nobody sat as an independent
+    expect(
+      rows(
+        votes,
+        votes.votes.filter((v) => v.session === 0)
+      )
+    ).toEqual([]);
+  });
+
+  it('is empty for a file without „Независими“', () => {
+    const votes = load({ ...TWO_GROUPS, votes: times(10, { ballots: 'ffaaaa' }) });
+    expect(independentsWithGroups(votes, votes.votes)).toEqual([]);
+  });
+});
+
+describe('a councillor who leaves a group for „Независими“', () => {
+  /* Яна (0) sits in A with Борис and Вера at the first sitting, and as an
+     independent at the second; B is Галя and Дамян throughout. `early` is
+     her ballot at the first sitting, `late` at the second. */
+  const build = (early: string, late: string) =>
+    load({
+      groups: ['A', 'B', 'Независими'],
+      members: ['Яна', 'Борис', 'Вера', 'Галя', 'Дамян'],
+      sessions: [
+        {
+          date: '2024-03-01',
+          seats: [
+            [0, 0],
+            [1, 0],
+            [2, 0],
+            [3, 1],
+            [4, 1],
+          ],
+        },
+        {
+          date: '2024-09-01',
+          seats: [
+            [0, 2],
+            [1, 0],
+            [2, 0],
+            [3, 1],
+            [4, 1],
+          ],
+        },
+      ],
+      votes: [
+        // Борис for, Вера against: her ballot decides A's position
+        ...times(10, { point: 0, ballots: `${early}faaa`, result: 'failed' }),
+        ...times(10, { point: 1, ballots: `${late}ffaa`, result: 'failed' }),
+        // A split one to one: a tie, whatever her ballot, if it is not A's
+        { point: 1, ballots: `${late}faaa`, result: 'failed' },
+      ],
+    });
+  const first = (votes: Votes) => votes.votes.filter((v) => v.session === 0);
+  const second = (votes: Votes) => votes.votes.filter((v) => v.session === 1);
+  const row = (votes: Votes) => independentsWithGroups(votes, votes.votes).map((r) => r.groups.map((g) => [g.group, g.together, g.apart]));
+
+  it('counts her ballots of the time in A for A: its position and its agreement with B follow them', () => {
+    const withFor = build('f', 'f');
+    const withAgainst = build('a', 'f');
+    expect(positionIn(withFor, first(withFor)[0], 0)).toBe('for');
+    expect(positionIn(withAgainst, first(withAgainst)[0], 0)).toBe('against');
+    expect(agreement(withFor, first(withFor))).toEqual([{ a: 0, b: 1, share: 0, votes: 10 }]);
+    expect(agreement(withAgainst, first(withAgainst))).toEqual([{ a: 0, b: 1, share: 1, votes: 10 }]);
+    expect(agreement(withAgainst, withAgainst.votes)).toEqual([{ a: 0, b: 1, share: 0.5, votes: 20 }]);
+  });
+
+  it('leaves her ballots of the time in A out of her row as an independent', () => {
+    expect(row(build('a', 'f'))).toEqual(row(build('f', 'f')));
+    expect(row(build('f', 'f'))).toEqual([
+      [
+        [0, 10, 0],
+        [1, 0, 11],
+      ],
+    ]);
+  });
+
+  it('counts her ballots as an independent in her row, and not for A', () => {
+    const withFor = build('f', 'f');
+    const withAgainst = build('f', 'a');
+    expect(row(withAgainst)).toEqual([
+      [
+        [0, 0, 10],
+        [1, 11, 0],
+      ],
+    ]);
+    const tie = (votes: Votes) => second(votes)[10];
+    expect(positionIn(withFor, tie(withFor), 0)).toBeNull();
+    expect(positionIn(withAgainst, tie(withAgainst), 0)).toBeNull();
+    expect(agreement(withAgainst, second(withAgainst))).toEqual(agreement(withFor, second(withFor)));
+  });
+});
+
+describe('lastDay', () => {
+  it('is the day of the last sitting of the votes given, whatever their order, and empty for none', () => {
+    const votes = load({
+      ...TWO_GROUPS,
+      sessions: [TWO_GROUPS.sessions[0], { ...TWO_GROUPS.sessions[0], date: '2025-01-09' }],
+      votes: [
+        { point: 1, ballots: 'ffffff' },
+        { point: 0, ballots: 'ffffff' },
+      ],
+    });
+    expect(lastDay(votes.votes)).toBe('2025-01-09');
+    expect(lastDay([])).toBe('');
+  });
+});
+
 describe('committeeRows', () => {
   const spec = (votes: VoteSpec[]): FileSpec => ({
     ...TWO_GROUPS,
@@ -830,7 +1100,7 @@ describe('summary', () => {
     expect(JSON.parse(JSON.stringify(s))).toEqual(s);
   });
 
-  it('keeps cohesion and agreement to the shown groups', () => {
+  it('keeps agreement to the shown groups, and gives the independents of the whole term', () => {
     const votes = load({
       groups: ['A', 'B', 'Независими'],
       members: ['Анна', 'Борис', 'Вера', 'Галя', 'Дамян', 'Елена'],
@@ -852,10 +1122,13 @@ describe('summary', () => {
     });
     const s = summary(votes);
     expect(s.shown).toEqual([0, 1]);
-    expect(cohesion(votes, votes.votes).map((c) => c.group)).toEqual([0, 1, 2]);
-    expect(s.cohesion.map((c) => c.group)).toEqual([0, 1]);
+    // the unity of a group is no longer on the page, nor in what the build writes into it
+    expect('cohesion' in s).toBeFalse();
     expect(agreement(votes, votes.votes).length).toBe(3);
     expect(s.agreement).toEqual([{ a: 0, b: 1, share: 0, votes: 10 }]);
     expect(s.committees).toEqual(committeeRows(votes, votes.votes, false));
+    // Елена and Дамян sit as independents: one row each, of the whole term
+    expect(s.independents).toEqual(independentsWithGroups(votes, votes.votes));
+    expect(s.independents.map((r) => r.name)).toEqual(['Дамян', 'Елена']);
   });
 });

@@ -1,15 +1,17 @@
 /* The words and the tints of the page's tables of the groups and of the
-   committees, as pure functions over what `stats.ts` gives (`groupTables`,
+   committees, as pure functions over what `stats.ts` gives (`groupTables`, `independentsWithGroups`,
    `committeeRows`) or what the build prerendered (`VotesSummary`): the
    components only draw them.
 
    Every share stands beside the count it is of („61%“ over „от 120“), and a
    share of too few is not given at all: a pair of groups with fewer than ten
-   votes in common is „–“ (`agreement` leaves such pairs out), a group's
+   votes in common is „–“ (`agreement` leaves such pairs out), and so is an
+   independent with a group under ten (`independentsWithGroups`), a group's
    support on fewer than five reports of a committee is the count alone. */
 
 import { percent } from './councillor';
-import type { CommitteeRow, GroupTables } from './stats';
+import { dayLabel } from './list';
+import { type CommitteeRow, type GroupTables, type IndependentRow, MIN_SHARED_VOTES } from './stats';
 
 /** Under this many reports on which two of the group voted, a committee's cell gives the count, not the share. */
 const MIN_REPORTS = 5;
@@ -58,6 +60,55 @@ export interface AgreementRow extends GroupHead {
   cells: AgreementCell[];
 }
 
+/** The independents of a period (`independentsWithGroups`) and the day of its last sitting, which says whether a stretch still runs. */
+export interface Independents {
+  rows: readonly IndependentRow[];
+  last: string;
+}
+
+export interface IndependentTableRow {
+  member: number;
+  name: string;
+  slug: string;
+  /** The address of the councillor's view, as the picker's links have it. */
+  params: { savetnik: string };
+  /** „от 12.06.2025“ while the stretch runs to the period's last sitting, else „08.02.2024 – 12.09.2024“: the days only, no word that changes with gender. */
+  when: string;
+  /** Under the groups' columns, as a pair's cells: never `diagonal`. */
+  cells: AgreementCell[];
+}
+
+const DASH_TITLE = `под ${MIN_SHARED_VOTES} общи гласувания`;
+
+function dash(group: number): AgreementCell {
+  return { group, diagonal: false, label: '–', of: null, title: DASH_TITLE, tint: null };
+}
+
+function shareCell(group: number, share: number, votes: number): AgreementCell {
+  return { group, diagonal: false, label: `${Math.round(100 * share)}%`, of: `от ${votes}`, title: null, tint: tint(share) };
+}
+
+function independentRows(cols: readonly GroupHead[], independents: Independents): IndependentTableRow[] {
+  return independents.rows.map((row) => {
+    const { from, to } = row;
+    const when = to === independents.last ? `от ${dayLabel(from)}` : from === to ? dayLabel(from) : `${dayLabel(from)} – ${dayLabel(to)}`;
+    return {
+      member: row.member,
+      name: row.name,
+      slug: row.slug,
+      params: { savetnik: row.slug },
+      when,
+      /* By the columns, as `committeeTable`: a cell can never stand under
+         another group's heading, and a group the row lacks is a „–“. */
+      cells: cols.map(({ group }) => {
+        const { together, apart } = row.groups.find((g) => g.group === group) ?? { together: 0, apart: 0 };
+        const votes = together + apart;
+        return votes < MIN_SHARED_VOTES ? dash(group) : shareCell(group, together / votes, votes);
+      }),
+    };
+  });
+}
+
 type Groups = readonly { name: string; color: string }[];
 
 function heads(groups: Groups, shown: readonly number[]): GroupHead[] {
@@ -67,12 +118,16 @@ function heads(groups: Groups, shown: readonly number[]): GroupHead[] {
 /**
  * „Кои групи гласуват заедно“: a row and a column for each shown group, in
  * the order of `shown`; a cell the share of the votes with a divided council
- * in which the two groups' majorities voted alike.
+ * in which the two groups' majorities voted alike. Under them, a row for each
+ * independent (`independents`), with no column of their own: a cell the
+ * share of the votes with a divided council, of the time they were
+ * independent, in which their ballot was the group's majority.
  */
 export function agreementTable(
   groups: Groups,
-  tables: Pick<GroupTables, 'shown' | 'agreement'>
-): { heads: GroupHead[]; rows: AgreementRow[]; dashes: boolean } {
+  tables: Pick<GroupTables, 'shown' | 'agreement'>,
+  independents: Independents | null = null
+): { heads: GroupHead[]; rows: AgreementRow[]; independents: IndependentTableRow[]; dashes: boolean } {
   const pairs = new Map<string, { share: number; votes: number }>();
   for (const p of tables.agreement) {
     pairs.set(`${p.a}|${p.b}`, p);
@@ -84,33 +139,13 @@ export function agreementTable(
     cells: cols.map((col): AgreementCell => {
       if (col.group === row.group) return { group: col.group, diagonal: true, label: '', of: null, title: null, tint: null };
       const pair = pairs.get(`${row.group}|${col.group}`);
-      if (!pair) return { group: col.group, diagonal: false, label: '–', of: null, title: 'под 10 общи гласувания', tint: null };
-      return { group: col.group, diagonal: false, label: `${Math.round(100 * pair.share)}%`, of: `от ${pair.votes}`, title: null, tint: tint(pair.share) };
+      return pair ? shareCell(col.group, pair.share, pair.votes) : dash(col.group);
     }),
   }));
-  /* Whether some pair is „–“: the table then says why in a line of its own. */
-  const dashes = rows.some((r) => r.cells.some((c) => !c.diagonal && c.of === null));
-  return { heads: cols, rows, dashes };
-}
-
-export interface UnityRow extends GroupHead {
-  /** 0 to 1: the length of the bar. */
-  share: number;
-  label: string;
-  /** „от 1834 гласа“. */
-  of: string;
-}
-
-/** „Колко единна е всяка група“, in the order given (`groupTables` puts the most united first). */
-export function unityRows(groups: Groups, cohesion: GroupTables['cohesion']): UnityRow[] {
-  return cohesion.map(({ group, share, ballots }) => ({
-    group,
-    name: groups[group].name,
-    color: groups[group].color,
-    share,
-    label: `${Math.round(100 * share)}%`,
-    of: `от ${ballots} ${ballots === 1 ? 'глас' : 'гласа'}`,
-  }));
+  const people = independents ? independentRows(cols, independents) : [];
+  /* Whether some cell is „–“: the table then says why in a line of its own. */
+  const dashes = [...rows, ...people].some((r) => r.cells.some((c) => !c.diagonal && c.of === null));
+  return { heads: cols, rows, independents: people, dashes };
 }
 
 export interface CommitteeCell {

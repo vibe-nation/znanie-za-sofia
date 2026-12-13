@@ -1,4 +1,4 @@
-import { agreementTable, committeeTable, INK, INK_SOFT, tint, unityRows } from './tables';
+import { agreementTable, committeeTable, INK, INK_SOFT, tint } from './tables';
 
 const GROUPS = [
   { name: 'ГЕРБ–СДС', color: '#2563eb' },
@@ -67,17 +67,94 @@ describe('agreementTable', () => {
   });
 });
 
-describe('unityRows', () => {
-  it('gives each group its share and the ballots it is of, in the order given', () => {
-    const rows = unityRows(GROUPS, [
-      { group: 2, share: 0.97, ballots: 1834 },
-      { group: 0, share: 0.931, ballots: 1 },
+describe('agreementTable, the independents', () => {
+  const tables = {
+    shown: [0, 2, 1],
+    agreement: [{ a: 0, b: 2, share: 0.61, votes: 120 }],
+  };
+  const independents = {
+    last: '2026-11-19',
+    rows: [
+      {
+        member: 7,
+        name: 'Ваня Григорова',
+        slug: 'vanya-grigorova',
+        from: '2025-06-12',
+        to: '2026-11-19',
+        // by group, not by the columns' order
+        groups: [
+          { group: 0, together: 40, apart: 60 },
+          { group: 1, together: 9, apart: 0 },
+          { group: 2, together: 75, apart: 25 },
+        ],
+      },
+      {
+        member: 3,
+        name: 'Васил Драганов',
+        slug: 'vasil-draganov',
+        from: '2024-02-08',
+        to: '2024-09-12',
+        groups: [
+          { group: 0, together: 10, apart: 0 },
+          { group: 2, together: 0, apart: 12 },
+        ],
+      },
+    ],
+  };
+  const table = agreementTable(GROUPS, tables, independents);
+
+  it('gives a row for each independent, in the order given, with the name and the address of their view', () => {
+    expect(table.independents.map((r) => [r.name, r.slug])).toEqual([
+      ['Ваня Григорова', 'vanya-grigorova'],
+      ['Васил Драганов', 'vasil-draganov'],
     ]);
-    expect(rows.map((r) => [r.name, r.label, r.of])).toEqual([
-      ['БСП', '97%', 'от 1834 гласа'],
-      ['ГЕРБ–СДС', '93%', 'от 1 глас'],
-    ]);
-    expect(rows[0].color).toBe('#dc2626');
+    expect(table.independents[0].params).toEqual({ savetnik: 'vanya-grigorova' });
+  });
+
+  it('gives the days alone: „от“ while the stretch runs to the last sitting of the period, else both', () => {
+    expect(table.independents.map((r) => r.when)).toEqual(['от 12.06.2025', '08.02.2024 – 12.09.2024']);
+    expect(table.independents.map((r) => r.when).join(' ')).not.toMatch(/независим/);
+  });
+
+  it('puts each cell under its own group column, as a group pair’s cell: the share with its count and tint', () => {
+    const [vanya] = table.independents;
+    expect(vanya.cells.map((c) => c.group)).toEqual([0, 2, 1]);
+    expect(vanya.cells[0]).toEqual(jasmine.objectContaining({ diagonal: false, label: '40%', of: 'от 100', title: null, tint: tint(0.4) }));
+    expect(vanya.cells[1]).toEqual(jasmine.objectContaining({ label: '75%', of: 'от 100', tint: tint(0.75) }));
+  });
+
+  it('marks a cell under ten votes „–“, a group the row lacks too, and says why', () => {
+    const [vanya, vasil] = table.independents;
+    const dash = { diagonal: false, label: '–', of: null, tint: null, title: 'под 10 общи гласувания' };
+    expect(vanya.cells[2]).toEqual(jasmine.objectContaining(dash));
+    expect(vasil.cells[2]).toEqual(jasmine.objectContaining(dash));
+    expect(vasil.cells[0]).toEqual(jasmine.objectContaining({ label: '100%', of: 'от 10' }));
+    expect(vasil.cells[1]).toEqual(jasmine.objectContaining({ label: '0%', of: 'от 12' }));
+  });
+
+  it('counts an independent’s „–“ among the dashes, even where every pair of groups has its share', () => {
+    const groupsOnly = agreementTable(GROUPS, { shown: [0, 2], agreement: tables.agreement });
+    expect(groupsOnly.dashes).toBeFalse();
+    expect(groupsOnly.independents).toEqual([]);
+    const few = {
+      last: independents.last,
+      rows: [
+        {
+          ...independents.rows[0],
+          groups: [
+            { group: 0, together: 3, apart: 1 },
+            { group: 2, together: 50, apart: 50 },
+          ],
+        },
+      ],
+    };
+    const withThem = agreementTable(GROUPS, { shown: [0, 2], agreement: tables.agreement }, few);
+    expect(withThem.dashes).toBeTrue();
+  });
+
+  it('gives one day where the stretch is one sitting', () => {
+    const one = agreementTable(GROUPS, tables, { last: '2026-11-19', rows: [{ ...independents.rows[1], to: '2024-02-08' }] });
+    expect(one.independents[0].when).toBe('08.02.2024');
   });
 });
 

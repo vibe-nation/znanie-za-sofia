@@ -23,10 +23,6 @@ const SUMMARY: VotesSummary = {
     { kind: 'group', heading: 'БСП', group: 1, members: [{ name: 'Борис Бонев', slug: 'boris-bonev' }] },
   ],
   shown: [0, 1],
-  cohesion: [
-    { group: 1, share: 0.96, ballots: 400 },
-    { group: 0, share: 0.9, ballots: 800 },
-  ],
   agreement: [{ a: 0, b: 1, share: 0.5, votes: 20 }],
   committees: [
     {
@@ -37,6 +33,19 @@ const SUMMARY: VotesSummary = {
       groups: [
         { group: 0, supported: 9, of: 12 },
         { group: 1, supported: 2, of: 3 },
+      ],
+    },
+  ],
+  independents: [
+    {
+      member: 2,
+      name: 'Вили Лилков',
+      slug: 'vili-lilkov',
+      from: '2025-06-12',
+      to: '2026-11-19',
+      groups: [
+        { group: 0, together: 15, apart: 5 },
+        { group: 1, together: 2, apart: 1 },
       ],
     },
   ],
@@ -457,9 +466,13 @@ describe('VotesPageComponent', () => {
 
   it('draws the group tables, the committees and the way the numbers were counted from the summary, before the votes are here', async () => {
     const el = await open('/glasuvaniya-sos', NEVER);
-    const cells = [...el.querySelectorAll('app-votes-group-tables tbody td')].map(text);
+    const cells = [...el.querySelectorAll('app-votes-group-tables tbody:first-of-type td')].map(text);
     expect(cells).toEqual(['', '50% от 20', '50% от 20', '']);
-    expect([...el.querySelectorAll('.vgt-unity-row')].map(text)).toEqual(['БСП 96% от 400 гласа', 'ГЕРБ–СДС 90% от 800 гласа']);
+    // The independents of the whole term, from the summary: the build writes them into the table.
+    const person = el.querySelectorAll('app-votes-group-tables .vgt-people tr')[1];
+    expect(text(person.querySelector('th'))).toBe('Вили Лилков от 12.06.2025');
+    expect([...person.querySelectorAll('td')].map(text)).toEqual(['75% от 20', '–']);
+    expect(el.querySelector('.vgt-unity-row')).toBeNull();
     const row = el.querySelector('app-votes-committee-table tbody tr');
     expect([...(row?.querySelectorAll('th, td') ?? [])].map(text)).toEqual(['Икономика и собственост', '12', '10 · 83%', '75% от 12', '3 доклада']);
     // The cut by a divided council needs the votes themselves.
@@ -484,6 +497,45 @@ describe('VotesPageComponent', () => {
     // The revote decides the point, and it is verified: one report, adopted.
     const row = el.querySelector('app-votes-committee-table tbody tr');
     expect([...(row?.querySelectorAll('td') ?? [])].map(text)).toEqual(['1', '1 · 100%', '1 доклад']);
+  });
+
+  it('compares the independents of the period, from the votes, and opens the view of one pressed', async () => {
+    const file: VotesFile = {
+      ...FILE,
+      groups: [...SUMMARY.groups, { name: 'Независими', color: '#6b7280' }],
+      members: [...FILE.members, { name: 'Галя Георгиева', slug: 'galya-georgieva' }, { name: 'Дамян Дамянов', slug: 'damyan-damyanov' }],
+      sessions: [
+        {
+          ...FILE.sessions[0],
+          seats: [
+            [0, 0],
+            [1, 1],
+            [2, 0],
+            [3, 1],
+            [4, 2],
+          ],
+        },
+      ],
+      // ГЕРБ–СДС for, БСП against, Дамян for: a divided council, ten times
+      votes: Array.from({ length: 10 }, (_, i) => ({
+        ...FILE.votes[1],
+        id: `i${i}`,
+        result: 'failed',
+        announced: [3, 2, 0],
+        counted: [3, 2, 0],
+        ballots: 'fafaf',
+      })),
+    };
+    const el = await open('/glasuvaniya-sos?period=2024', of(file));
+    const people = [...el.querySelectorAll('app-votes-group-tables .vgt-people tr')];
+    expect(people.length).toBe(2);
+    expect(text(people[1].querySelector('th'))).toBe('Дамян Дамянов от 11.07.2024');
+    expect([...people[1].querySelectorAll('td')].map(text)).toEqual(['100% от 10', '0% от 10']);
+    people[1].querySelector<HTMLAnchorElement>('th a')!.click();
+    await settle();
+    expect(TestBed.inject(Router).url).toContain('savetnik=damyan-damyanov');
+    expect(TestBed.inject(Router).url).toContain('period=2024');
+    expect(el.querySelector('app-votes-councillor-view')).not.toBeNull();
   });
 
   it('shows the votes of a committee pressed in its table, marks its row, and lets go on a second press', async () => {

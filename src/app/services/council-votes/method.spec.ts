@@ -171,6 +171,19 @@ describe('methodTexts', () => {
     expect(all(REAL)).not.toContain('прегласуването му');
   });
 
+  it('says the independents are compared one by one, for the time they are independent, and where their earlier ballots are', () => {
+    const text = all(REAL);
+    expect(text).toContain(
+      'сравнява се само там, където общите гласувания са поне 10. ' +
+        'Независимите съветници са сравнени с групите един по един, само в гласуванията от времето, в което са независими; ' +
+        'гласовете им отпреди това са в числата на тогавашната им група.'
+    );
+  });
+
+  it('says nothing of the unity of a group, which the page no longer shows', () => {
+    expect(all(REAL)).not.toMatch(/[Ее]динств|единн/);
+  });
+
   it('never prints a missing number, nor the words the page does not use', () => {
     const bare: MethodInput = {
       ...OTHER,

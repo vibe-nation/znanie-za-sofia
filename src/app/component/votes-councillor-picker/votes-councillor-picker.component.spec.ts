@@ -29,9 +29,9 @@ const SUMMARY: VotesSummary = {
     { kind: 'substitute', heading: 'Временно заместващ', members: [{ name: 'Антон Бранков', slug: 'anton-brankov' }] },
   ],
   shown: [],
-  cohesion: [],
   agreement: [],
   committees: [],
+  independents: [],
 };
 
 /* Борис Бонев has a portrait under his three names; so does a namesake of Бранков's short name, which must not be taken. */

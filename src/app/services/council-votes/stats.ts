@@ -30,7 +30,7 @@ const INDEPENDENT = 'Независими';
 /** A group of the file has at least two members voting in a vote of the period: it has a position to show. */
 const MIN_MEMBERS = 2;
 /** Two groups, or a councillor and a group, are compared over at least ten votes, as in `stats.py`. */
-const MIN_SHARED_VOTES = 10;
+export const MIN_SHARED_VOTES = 10;
 
 /* What the functions need of a file, built once a `Votes`: the member's seat
    in each session, the groups that ever had a sure seat, and each vote's
@@ -226,8 +226,11 @@ function contestedOf(of: readonly Vote[]): Vote[] {
  * position got). `ballots` is how many ballots that share is of.
  *
  * Every group of the file that has one, „Независими“ included, as `stats.py`
- * gives it: this is what `stats.real.spec.ts` holds to the file's `check`. The
- * page takes `groupTables`, which keeps to the groups that have a position.
+ * gives it. The page no longer shows it: the owner took the chart of the
+ * groups' unity off the page (December 2026). It stays because the file's
+ * `check` still carries it, computed by `stats.py`, and `stats.real.spec.ts`
+ * holds the two together: a drift between this rule and the Python one would
+ * show there first, and `agreement` takes its groups from here.
  */
 export function cohesion(votes: Votes, of: readonly Vote[]): { group: number; share: number; ballots: number }[] {
   const index = indexOf(votes);
@@ -288,27 +291,120 @@ export function agreement(votes: Votes, of: readonly Vote[]): { a: number; b: nu
 export interface GroupTables {
   /** `shownGroups` of the period. */
   shown: number[];
-  /** Cohesion of the shown groups, the most united first. */
-  cohesion: { group: number; share: number; ballots: number }[];
   /** Agreement between two shown groups. */
   agreement: { a: number; b: number; share: number; votes: number }[];
 }
 
 /**
- * The group tables of a period as the page shows them: cohesion and agreement
- * of the shown groups only. „Независими“, a group of one councillor and a
- * substitute's label have no position of their own, and so neither a cohesion
- * nor an agreement on the page; keeping that here, and not in each caller,
- * means no caller can forget it.
+ * The table of the groups of a period as the page shows it: agreement of the
+ * shown groups only. „Независими“, a group of one councillor and a
+ * substitute's label have no position of their own, and so no agreement on
+ * the page; keeping that here, and not in each caller, means no caller can
+ * forget it. (The independents are compared one by one instead:
+ * `independentsWithGroups`.)
  */
 export function groupTables(votes: Votes, of: readonly Vote[]): GroupTables {
   const shown = shownGroups(votes, of);
   const isShown = new Set(shown);
   return {
     shown,
-    cohesion: cohesion(votes, of).filter((c) => isShown.has(c.group)),
     agreement: agreement(votes, of).filter((p) => isShown.has(p.a) && isShown.has(p.b)),
   };
+}
+
+export interface IndependentRow {
+  /** Index into `file.members`. */
+  member: number;
+  /** The councillor's name and the slug of their view (`?savetnik=`): the prerendered summary has no `file.members` to look them up in. */
+  name: string;
+  slug: string;
+  /** ISO days of the first and the last sitting of the period at which the councillor sat as an independent on a sure seat. */
+  from: string;
+  to: string;
+  /** One for each group of `shownGroups` of the period, in that order. */
+  groups: { group: number; together: number; apart: number }[];
+}
+
+/**
+ * The independents one by one beside each shown group, for the table of the
+ * groups („Кои групи гласуват заедно“). „Независими“ has no position of its
+ * own to compare (see `INDEPENDENT`), but each of its members has a ballot,
+ * and the reader asks whom they vote with since they left their group.
+ *
+ * A councillor has a row when they sat as an independent, on a sure seat, at
+ * some sitting of the period. Counted, as `profile` counts a councillor beside
+ * a group: the verified votes with a divided council in which they sat as an
+ * independent on a sure seat and cast a counting ballot (`counting`), and in
+ * which the group has a position (`positionAt`); „заедно“ when the ballot is
+ * that position, else „различно“. The votes they cast while in a group do not
+ * enter at all: those are the group's, and the row is of the time they are on
+ * their own. Their ballot sits in the tally of „Независими“, a hidden group,
+ * and so never makes a shown group's position.
+ *
+ * Every row is kept, even one under ten votes with every group: the table
+ * puts the minimum (`MIN_SHARED_VOTES`), so that the reader still sees who
+ * the independents are. By name, as the picker lists them.
+ */
+export function independentsWithGroups(votes: Votes, of: readonly Vote[]): IndependentRow[] {
+  const { file } = votes;
+  const independent = new Set<number>();
+  file.groups.forEach((g, i) => {
+    if (g.name === INDEPENDENT) independent.add(i);
+  });
+  if (independent.size === 0) return [];
+  const index = indexOf(votes);
+  const shown = shownGroups(votes, of);
+  const rows = new Map<number, IndependentRow>();
+  /* Who sat as an independent, and when: from the seats of each sitting of
+     the period, whether its votes are verified or not (a seat is a seat). */
+  const seen = new Set<number>();
+  for (const v of of) {
+    if (seen.has(v.session)) continue;
+    seen.add(v.session);
+    for (const seat of v.seats) {
+      if (seat.unsure || !independent.has(seat.group)) continue;
+      const row = rows.get(seat.member);
+      if (!row) {
+        const { name, slug } = file.members[seat.member];
+        rows.set(seat.member, {
+          member: seat.member,
+          name,
+          slug,
+          from: v.date,
+          to: v.date,
+          groups: shown.map((group) => ({ group, together: 0, apart: 0 })),
+        });
+      } else {
+        if (v.date < row.from) row.from = v.date;
+        if (v.date > row.to) row.to = v.date;
+      }
+    }
+  }
+  if (rows.size === 0) return [];
+  for (const v of contestedOf(of)) {
+    const tally = tallyOf(index, v);
+    v.seats.forEach((seat, at) => {
+      if (!independent.has(seat.group)) return;
+      const position = counting(v, at);
+      if (position < 0) return;
+      const row = rows.get(seat.member);
+      if (!row) return;
+      for (const g of row.groups) {
+        const m = positionAt(tally, g.group);
+        if (m < 0) continue;
+        if (m === position) g.together++;
+        else g.apart++;
+      }
+    });
+  }
+  return [...rows.values()].sort((a, b) => a.name.localeCompare(b.name, 'bg'));
+}
+
+/** The day of the last sitting of a period's votes: a stretch that runs to it is still held. `''` for no votes. */
+export function lastDay(of: readonly Vote[]): string {
+  let last = '';
+  for (const v of of) if (v.date > last) last = v.date;
+  return last;
 }
 
 export interface CommitteeRow {
@@ -556,12 +652,12 @@ export interface VotesSummary {
   tiles: Tiles;
   roster: RosterSection[];
   shown: number[];
-  /** Shown groups only, the most united first. */
-  cohesion: { group: number; share: number; ballots: number }[];
   /** Pairs of shown groups only. */
   agreement: { a: number; b: number; share: number; votes: number }[];
   /** All reports, contested or not. */
   committees: CommitteeRow[];
+  /** The independents one by one beside the shown groups, of the whole term. */
+  independents: IndependentRow[];
 }
 
 /**
@@ -614,7 +710,7 @@ function roster(votes: Votes): RosterSection[] {
 export function summary(votes: Votes): VotesSummary {
   const { file } = votes;
   const of = inPeriod(votes, 'all');
-  const { shown, cohesion, agreement } = groupTables(votes, of);
+  const { shown, agreement } = groupTables(votes, of);
   return {
     from: file.from,
     asOf: file.asOf,
@@ -624,8 +720,8 @@ export function summary(votes: Votes): VotesSummary {
     tiles: tiles(of),
     roster: roster(votes),
     shown,
-    cohesion,
     agreement,
     committees: committeeRows(votes, of, false),
+    independents: independentsWithGroups(votes, of),
   };
 }

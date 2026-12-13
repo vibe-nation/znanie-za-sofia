@@ -1,16 +1,12 @@
-/* „Групите в съвета“: a tinted table and a row of bars, in the look of the
-   councillor's view (`votes-councillor-view`): the same swatches, bars,
-   rules and small grey lines. Its widths follow the box it has, not the
+/* „Групите в съвета“: a tinted table, the groups and under them the
+   independents one by one, in the look of the councillor's view
+   (`votes-councillor-view`): the same swatches, rules and small grey lines. Its widths follow the box it has, not the
    window: a vote's card open beside the page takes some 580 px of a laptop. */
 
 :host {
   display: block;
   container-type: inline-size;
   margin-top: 2rem;
-}
-
-.vgt-part + .vgt-part {
-  margin-top: 1.75rem;
 }
 
 .vgt-h3 {
@@ -149,64 +145,68 @@
   line-height: 1.2;
 }
 
-/* A row a group: the name, the bar, the share and its count; on a narrow
-   box the bar goes under the name. */
-.vgt-unity {
-  max-width: 52rem;
-  margin: 0.6rem 0 0;
-  padding: 0;
-  list-style: none;
+/* The independents' block: a heading row across the table, a rule over it
+   as between the parts of one table, not a new one. */
+.vgt-group-head {
+  padding: 1.1rem 0 0.4rem;
+  border-bottom: 1px solid var(--pg-rule);
+  font-weight: normal;
+  text-align: left;
 }
 
-.vgt-unity-row {
-  display: grid;
-  grid-template-columns: minmax(9rem, 13rem) minmax(6rem, 1fr) 10.5rem;
-  align-items: center;
-  gap: 0.35rem 1rem;
-  padding: 0.45rem 0;
-  border-bottom: 1px solid var(--pg-rule);
+/* As wide as the box at most and held in place, as the caption: on a phone
+   the heading spans a table wider than the box, and its words would
+   otherwise scroll away with the cells. */
+.vgt-group-inner {
+  position: sticky;
+  left: 0;
+  display: block;
+  max-width: 100cqi;
+}
 
-  @container (max-width: 34rem) {
-    grid-template-columns: minmax(0, 1fr) auto;
+.vgt-group-title {
+  display: block;
+  color: var(--pg-ink);
+  font-size: 0.95rem;
+  font-weight: 700;
+}
 
-    .vgt-bar {
-      grid-column: 1 / -1;
-      grid-row: 2;
-    }
+.vgt-group-note {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--pg-ink-2);
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.vgt-person-link {
+  color: var(--pg-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--pg-rule);
+  text-underline-offset: 0.18em;
+
+  &:hover {
+    text-decoration-color: currentColor;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
   }
 }
 
-.vgt-unity-name {
-  display: flex;
-  align-items: center;
-  font-weight: 600;
-}
-
-.vgt-bar {
+/* The days under the name, small: what the row's numbers are of. */
+.vgt-when {
   display: block;
-  height: 0.65rem;
-  overflow: hidden;
-  border-radius: 999px;
-  background: var(--surface-3);
-}
-
-.vgt-bar-fill {
-  display: block;
-  height: 100%;
-  border-radius: 999px;
-}
-
-.vgt-unity-share {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
+  margin-top: 0.1rem;
+  color: var(--pg-ink-2);
+  font-size: 0.75rem;
+  font-weight: normal;
   white-space: nowrap;
 
-  strong {
-    color: var(--pg-ink);
+  /* The name column is narrow on a phone: a closed stretch breaks after
+     its dash rather than running under the cells beside it. */
+  @container (max-width: 34rem) {
+    white-space: normal;
   }
-}
-
-.vgt-unity-of {
-  color: var(--pg-ink-2);
-  font-size: 0.88rem;
 }

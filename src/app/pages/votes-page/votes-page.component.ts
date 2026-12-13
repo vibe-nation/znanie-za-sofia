@@ -28,13 +28,16 @@ import type { PersonEntry, SourcedText } from '../../models';
 import { type GroupPick, pickLine } from '../../services/council-votes/councillor';
 import { filterVotes, listedCommittees, monthSpan, NO_FILTER, readParams, seatOf, voteParams } from '../../services/council-votes/list';
 import { methodTexts } from '../../services/council-votes/method';
+import type { Independents } from '../../services/council-votes/tables';
 import { type Ballot, decode, type Vote, type Votes, type VotesFile } from '../../services/council-votes/model';
 import {
   type CommitteeRow,
   committeeRows,
   type GroupTables,
   groupTables,
+  independentsWithGroups,
   inPeriod,
+  lastDay,
   type Period,
   shownGroups,
   tiles,
@@ -172,7 +175,22 @@ export class VotesPageComponent implements OnInit {
     const of = this.ofPeriod();
     if (data && of) return groupTables(data, of);
     const summary = this.votes();
-    return summary && this.period() === ALL ? { shown: summary.shown, cohesion: summary.cohesion, agreement: summary.agreement } : null;
+    return summary && this.period() === ALL ? { shown: summary.shown, agreement: summary.agreement } : null;
+  });
+
+  /**
+   * The independents one by one, under the groups of the same table, chosen
+   * as `groupTables` is: of the period from the file, else the summary's for
+   * the whole term, so none for a year before the file has come. The day of
+   * the period's last sitting says whose stretch still runs; for the summary
+   * that is the last protocol's, the sitting the data reaches.
+   */
+  protected readonly independents = computed((): Independents | null => {
+    const data = this.data();
+    const of = this.ofPeriod();
+    if (data && of) return { rows: independentsWithGroups(data, of), last: lastDay(of) };
+    const summary = this.votes();
+    return summary && this.period() === ALL ? { rows: summary.independents, last: summary.asOf.date } : null;
   });
 
   /** „само с разделен съвет“ of the table by committee: needs the file, the summary having all the reports only. */
