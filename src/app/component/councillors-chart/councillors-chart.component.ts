@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, afterRenderEffect, comp
 import { toSignal } from '@angular/core/rxjs-interop';
 import type { ECElementEvent, EChartsType } from 'echarts/core';
 import { NgxEchartsDirective } from 'ngx-echarts';
-import { catchError, of } from 'rxjs';
+import { catchError, map, of } from 'rxjs';
 import { ChartZoomNoteComponent } from '../chart-zoom-note/chart-zoom-note.component';
 import { HoverDimSwitchComponent } from '../hover-dim-switch/hover-dim-switch.component';
 import { DataService } from '../../services/data.service';
@@ -72,6 +72,19 @@ export class CouncillorsChartComponent {
     const parties = this.committees()?.mayorParties;
     return role && parties ? { items: role.items, mandate: role.mandate, parties } : null;
   });
+
+  /* Who of the running term has votes on the page of the council's votes, for
+     the link „Как гласува“ on their card: the slugs of council-votes.json's
+     members, which `site.py` of the `sos-votes` skill writes into a small file
+     of their own, so that this page does not download the votes. A file that
+     does not load links nobody. */
+  private readonly votesMembers = toSignal(
+    this.dataService.getData<string[]>('council-votes-members.json').pipe(
+      map((slugs): ReadonlySet<string> => new Set(slugs)),
+      catchError(() => of(new Set<string>()))
+    ),
+    { initialValue: null }
+  );
 
   private file<T>(name: string) {
     return toSignal(this.dataService.getData<T>(name).pipe(catchError(() => of(null))), { initialValue: null });
@@ -240,7 +253,7 @@ export class CouncillorsChartComponent {
     this.keepWindow();
     const open = this.open();
     const lit = open && !this.pickedNames().includes(open) ? [...this.pickedNames(), open] : this.pickedNames();
-    return councillorsChart(data, this.people(), this.focusParty(), this.window, lit, this.yearsRange(), this.hoverDim(), this.mayors());
+    return councillorsChart(data, this.people(), this.focusParty(), this.window, lit, this.yearsRange(), this.hoverDim(), this.mayors(), this.votesMembers());
   });
 
   protected setQuery(event: Event): void {

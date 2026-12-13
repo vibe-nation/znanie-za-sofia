@@ -1,37 +1,59 @@
-"""Write public/data/council-votes.json: the one file the site's page of the council's votes reads.
+"""Write public/data/council-votes.json, the one file the site's page of the council's votes reads, and beside it
+the members' file the councillors' page reads.
 
 usage: python3 -I site.py <data dir> <committees.json> <councillors.json> <out> [--checked <date> <votes> <protocols>]
 
 <data dir> is the folder analyze.py writes to: decisions.csv (the votes that count), ballots.csv, seats.csv,
 declared.csv, with votes-mandate.json, missed-results.json (parse.py), sessions.json and protocols-text/ beside
 them. <committees.json> gives the committees' ids and labels, <councillors.json> the three names and the party
-colours; supervisory-board-vote.json, beside it, the colours of the groups that are no one party's. --checked records that a sample was checked by hand
-against the PDF files (the day, how many votes, how many protocols); without it the record of the file already at
-<out> is kept, the one field that outlives a run.
+colours; supervisory-board-vote.json, beside it, the colours of the groups that are no one party's. --checked records
+that a sample was checked by hand against the PDF files (the day, how many votes, how many protocols, all rounds
+together); without it the record of the file already at <out> is kept, the one field that outlives a run, so a run
+after <out> was deleted or reverted loses or rolls back the record.
 
-The file is compact, as it holds some 140 000 ballots: one line, no indentation, and nothing empty or null.
-  groups    every group a seat was held under, by its seats at the last session, largest first;
-  members   everyone who held a seat, by name: index of `seats` and `declared`;
-  sessions  the sessions with a vote: their seats as [member, group] or [member, group, 1] when the group of that
-            seat rests on no dated source (groups.json): such a seat's ballots count nowhere;
-  points    the agenda points with a vote: `no`, the subject (or the heading where no subject was read) and the
-            committee that led the report, with the protocol's words, only where lead.py recognised it. A heading
-            whose number parse.py could not tell is a point of its own, without `no` and without a committee, after
-            the numbered point before it;
-  votes     a character for each seat of the session, in the order of `seats`: f за, a против, s въздържал се,
-            - no ballot, d no ballot and one declared after the roll call, c a recorded ballot the councillor
-            declared afterwards (as wrong, or again); `declared` holds what was declared: `vote`, `was` (the
-            ballot the councillor says the roll call has, where they say so), `recorded` on a c seat (the roll
-            call's ballot, f/a/s, so that the sides add up to `counted`), `quote`, and `read` where the name was
-            read through OCR damage (the text's form of it). `counted` is the roll call as recorded, `announced`
-            what the chair read out; `reasons` say why a vote is not verified, and a vote without them is verified;
-  audit     how many votes, how many verified, by reason, the declared ballots and the votes of scanned protocols;
-            `missed`, the votes the protocols print that the file does not have: lines with the counts of „за“ and
-            „против“ under a head the parser does not read ("Гласували:", a head OCR garbled), followed by a
-            numbered roll call that no vote took, as parse.py lists them in missed-results.json. A result without a
-            roll call of its own (a secret ballot) is not counted, nor one whose names a vote took;
-  check     stats.summarize over the verified votes, with only the recorded ballots of sure seats: the numbers the
-            page's own TypeScript has to give.
+Two files are written, both or neither: every check that stops the script runs before either is written.
+  <out>                 the votes (below);
+  <out>-members         the same folder and name with "-members" before ".json" (council-votes-members.json): a JSON
+                        array of the members' slugs, in the order of `members`, one line. The councillors' page links a
+                        councillor's card to the votes only for these, and needs no more of the file for it.
+
+<out> is compact, as it holds some 140 000 ballots: one line, no indentation, and nothing empty or null.
+  description  what the file is, in English;
+  from, asOf   the first and the last session with a vote: `no` and `date`;
+  protocols    how many protocols were read (those without a roll call too);
+  groups       every group a seat was held under (`name`, `color`), by its seats at the last session, largest first;
+               the indices of `seats` point into it;
+  committees   the standing committees (`id`, `label`) of committees.json;
+  members      everyone who held a seat, by name (the roll call's two names), with `fullName` (the three names of
+               councillors.json, missing for a substitute outside it) and `slug` (personSlug of the name, as the page
+               builds it): index of `seats` and `declared`;
+  sessions     the sessions with a vote: `id`, `no`, `date`, `protocol` (the PDF's link), `scanned` (its text is OCR),
+               and their seats as [member, group] or [member, group, 1] when the group of that seat rests on no dated
+               source (groups.json): such a seat's ballots count nowhere;
+  points       the agenda points with a vote: `session` (index), `no`, the subject (or the heading where no subject
+               was read) and the committee that led the report, with the protocol's words (`committeeQuote`), only
+               where lead.py recognised it. A heading whose number parse.py could not tell is a point of its own,
+               without `no` and without a committee, after the numbered point before it;
+  votes        one entry a vote of decisions.csv: `id` (the session's id and the vote's place in it, which a parser
+               change may renumber), `point` (index), `kind`, `motion`, `outcome` (the chair's words), `result`
+               (passed, failed, unread, no-quorum), `announced` (what the chair read out, null where a count did not
+               read), `counted` (the roll call as recorded), `reasons` (why a vote is not verified: a vote without
+               them is verified), `page` (the PDF's page), `printedPage` (the number printed on it, where it differs),
+               `quote` (the result line as printed), `notes` (declarations naming nobody uniquely), and `ballots`: a
+               character for each seat of the session, in the order of `seats`: f за, a против, s въздържал се,
+               - no ballot, d no ballot and one declared after the roll call, c a recorded ballot the councillor
+               declared afterwards (as wrong, or again); `declared` holds what was declared: `member`, `vote`, `was`
+               (the ballot the councillor says the roll call has, where they say so), `recorded` on a c seat (the
+               roll call's ballot, f/a/s, so that the sides add up to `counted`), `quote`, and `read` where the name
+               was read through OCR damage (the text's form of it);
+  audit        how many votes, how many verified, by reason, the declared ballots and the votes of scanned protocols;
+               `missed`, the votes the protocols print that the file does not have: lines with the counts of „за“ and
+               „против“ under a head the parser does not read ("Гласували:", a head OCR garbled), followed by a
+               numbered roll call that no vote took, as parse.py lists them in missed-results.json. A result without a
+               roll call of its own (a secret ballot) is not counted, nor one whose names a vote took;
+               `checkedByHand`, the record of --checked;
+  check        stats.summarize over the verified votes, with only the recorded ballots of sure seats: the numbers the
+               page's own TypeScript has to give.
 """
 import argparse
 import collections
@@ -87,6 +109,11 @@ def sure_ballots(ballots, seats, group_names):
     A `c` ballot is left out with the `d` ones: the councillor said afterwards it was not their vote, and the
     page counts neither the roll call's nor the declared one."""
     return [(group_names[seat[1]], STATS[x]) for x, seat in zip(ballots, seats) if x in STATS and len(seat) == 2]
+
+
+def members_path(out):
+    """The members' file beside <out>: the same folder and name, with "-members" before ".json"."""
+    return out.with_name(f'{out.stem}-members{out.suffix}')
 
 
 def compact(entry):
@@ -347,6 +374,10 @@ def main():
     }
     raw = json.dumps(doc, ensure_ascii=False, separators=(',', ':')) + '\n'
     args.out.write_text(raw, encoding='utf-8')
+    # The councillors' page asks only whom to link to the votes: their slugs, from the same members, in a file of
+    # its own, so that it does not download the votes for it.
+    members_raw = json.dumps([m['slug'] for m in members], ensure_ascii=False, separators=(',', ':')) + '\n'
+    members_path(args.out).write_text(members_raw, encoding='utf-8')
 
     print('audit:', json.dumps(doc['audit'], ensure_ascii=False))
     print(f"{len(sessions)} sessions, {len(points)} points, {len(members)} members, {len(group_names)} groups; "
@@ -354,6 +385,7 @@ def main():
     print(f'{args.out}: {len(raw.encode("utf-8")):,} bytes')
     for field, n in largest_fields(doc):
         print(f'  {field:24} {n:>10,}')
+    print(f'{members_path(args.out)}: {len(members)} slugs')
 
 
 if __name__ == '__main__':

@@ -1,15 +1,23 @@
 """Rebuild the vote data from the protocol texts and check it: tags -> parse -> analyze -> report.
 
-usage: python3 -I build.py <data dir> <councillors.json>
+usage: python3 -I build.py <data dir> <councillors.json> [--no-roll-call <session id> ...]
 
 <data dir> holds sessions.json and protocols-text/; it gets tags.json, votes-mandate.json, missed-results.json,
 decisions.csv, ballots.csv, members.csv, seats.csv and summary.json. Rebuilds everything each time (about a
 minute), so a parser or groups.json change applies to the whole mandate.
 The report at the end compares with the previous build and lists what needs a look. Exit code 1 if a check fails.
+build-state.json (the protocols with text) is written only when every check has passed, so that a new protocol
+without a roll-call vote fails every run until it is looked at. --no-roll-call names the new protocols whose text a
+person has read and found without any roll-call vote: for those the check passes, and the state remembers them, so
+later builds need no flag. An id there that is not a new protocol without a roll-call vote stops the build: a typo
+must not pass silently. The comparison of old sessions is with the
+decisions.csv the run overwrites: it fires once, on the first build after a change, and a second run passing proves
+nothing. Compare with a copy of decisions.csv kept from before the change.
 """
 import collections, csv, json, pathlib, subprocess, sys
 
 data, roster_path = pathlib.Path(sys.argv[1]), sys.argv[2]
+acknowledged = set(sys.argv[sys.argv.index('--no-roll-call') + 1:]) if '--no-roll-call' in sys.argv[3:] else set()
 here = pathlib.Path(__file__).parent
 texts = data / 'protocols-text'
 
@@ -89,10 +97,16 @@ quiet = sorted(have_text - set(after))
 print('protocols with text but no roll-call vote:', ', '.join(quiet) or 'none')
 state = data / 'build-state.json'  # which protocols the previous build had, to spot new ones without votes
 seen = set(load(state)['protocols']) if state.exists() else None
-if seen is not None and set(quiet) - seen:
-    failed.append(f'new protocol without any roll-call vote ({", ".join(sorted(set(quiet) - seen))}): '
-                  'read its text; fine if the session really had no roll call, a parser or OCR problem otherwise')
-state.write_text(json.dumps({'protocols': sorted(have_text)}), encoding='utf-8')
+new_quiet = set(quiet) - seen if seen is not None else set()
+for wrong in sorted(acknowledged - new_quiet):
+    sys.exit(f'--no-roll-call {wrong}: not a new protocol without a roll-call vote (new ones now: '
+             f'{", ".join(sorted(new_quiet)) or "none"})')
+if acknowledged:
+    print('acknowledged as without a roll-call vote:', ', '.join(sorted(acknowledged)))
+if new_quiet - acknowledged:
+    failed.append(f'new protocol without any roll-call vote ({", ".join(sorted(new_quiet - acknowledged))}): '
+                  'read its text: a roll call there is one the parser missed (fix the reader); if there is none, '
+                  'run again with --no-roll-call <session id>')
 no_text = sorted(s['id'] for s in sessions if s.get('protocol') and s['id'] not in have_text)
 if no_text:
     print('protocols linked but without text (run fetch.py and text.py):', ', '.join(no_text))
@@ -125,4 +139,7 @@ if failed:
     for f in failed:
         print(' -', f)
     sys.exit(1)
+# Remembered only now: a build whose checks failed must fail the same way when it is run again, so the protocols it
+# flagged are not taken for seen ones.
+state.write_text(json.dumps({'protocols': sorted(have_text)}), encoding='utf-8')
 print('\nall checks passed')

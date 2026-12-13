@@ -1,3 +1,4 @@
 *.html
 *.md
 public/data/council-votes.json
+public/data/council-votes-members.json

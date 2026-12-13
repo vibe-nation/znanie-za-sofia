@@ -142,6 +142,7 @@ class Site(unittest.TestCase):
             cls.printed = done.stdout
             cls.raw = (tmp / 'council-votes.json').read_text(encoding='utf-8')
             cls.file = json.loads(cls.raw)
+            cls.members_raw = (tmp / 'council-votes-members.json').read_text(encoding='utf-8')
 
     def vote(self, seq):
         return next(v for v in self.file['votes'] if v['id'] == f'{SESSION}-{seq}')
@@ -159,6 +160,12 @@ class Site(unittest.TestCase):
         self.assertEqual(f['groups'], [{'name': 'ГЕРБ–СДС', 'color': '#2563eb'}])
         self.assertEqual(f['committees'], [{'id': 'finance', 'label': 'Финанси и бюджет'},
                                            {'id': 'transport', 'label': 'Транспорт'}])
+
+    def test_the_members_file_holds_the_slugs_of_members_in_their_order(self):
+        # beside the big file, one line with a final newline: what the councillors' page reads for its links
+        self.assertEqual(self.members_raw.count('\n'), 1)
+        self.assertTrue(self.members_raw.endswith(']\n'))
+        self.assertEqual(json.loads(self.members_raw), [m['slug'] for m in self.file['members']])
 
     def test_members_by_name_with_the_full_name_of_the_term(self):
         self.assertEqual(self.file['members'], [
@@ -220,7 +227,8 @@ class Site(unittest.TestCase):
         lines = self.printed.splitlines()
         self.assertTrue(lines[0].startswith('audit: {"votes": 2, "verified": 1'))
         self.assertTrue(lines[2].endswith('bytes'))
-        self.assertEqual(len(lines[3:]), 10)  # the ten largest fields
+        self.assertEqual(len(lines[3:-1]), 10)  # the ten largest fields
+        self.assertTrue(lines[-1].endswith('council-votes-members.json: 3 slugs'))
 
 
 class Recorded(unittest.TestCase):
@@ -292,6 +300,20 @@ class Runs(unittest.TestCase):
             self.assertNotEqual(done.returncode, 0)
             self.assertIn('Независими', done.stderr)
             self.assertFalse((tmp / 'council-votes.json').exists())
+            self.assertFalse((tmp / 'council-votes-members.json').exists())
+
+    def test_a_stop_writes_neither_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = pathlib.Path(tmp)
+            # a vote verified and with a reason at once stops the script
+            fixture(tmp, decisions=[DECISIONS[0], {**DECISIONS[1], 'verified': '1'}])
+            done = run(tmp)
+            self.assertNotEqual(done.returncode, 0)
+            self.assertFalse((tmp / 'council-votes.json').exists())
+            self.assertFalse((tmp / 'council-votes-members.json').exists())
+
+    def test_the_members_file_is_named_after_the_out_file(self):
+        self.assertEqual(load_site().members_path(pathlib.Path('/a/b/votes.json')), pathlib.Path('/a/b/votes-members.json'))
 
 
 class Slugs(unittest.TestCase):

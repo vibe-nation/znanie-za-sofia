@@ -141,3 +141,32 @@ describe('DetailCardBodyComponent: the office under the name', () => {
     expect(roles({ name: 'Васил Терзиев', chart: 'gantt', group: 'Кмет на София' })).toEqual(['Кмет на София']);
   });
 });
+
+describe('DetailCardBodyComponent: how a councillor votes', () => {
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      imports: [DetailCardBodyComponent],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
+  });
+
+  function links(content: DetailContent): { text: string | undefined; href: string | null }[] {
+    const fixture = TestBed.createComponent(DetailCardBodyComponent);
+    fixture.componentRef.setInput('content', content);
+    fixture.detectChanges();
+    return [...(fixture.nativeElement as HTMLElement).querySelectorAll('.dcb-page-link')].map((a) => ({
+      text: a.textContent?.trim(),
+      href: a.getAttribute('href'),
+    }));
+  }
+
+  const card: DetailContent = { id: 'council|Иван Петров Иванов|2023-11-13', chart: 'gantt', name: 'Иван Иванов', group: 'A · СОС 2023 – 2027' };
+
+  it('links a mandate of 2023 to the councillor’s votes', () => {
+    expect(links({ ...card, votesOf: 'ivan-ivanov' })).toEqual([{ text: 'Как гласува →', href: '/glasuvaniya-sos?savetnik=ivan-ivanov' }]);
+  });
+
+  it('has no such link on a mandate of 2019, which carries no slug', () => {
+    expect(links({ ...card, id: 'council|Иван Петров Иванов|2019-11-12', group: 'A · СОС 2019 – 2023' })).toEqual([]);
+  });
+});

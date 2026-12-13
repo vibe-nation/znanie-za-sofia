@@ -95,8 +95,13 @@ describe('methodTexts', () => {
 
   it('says what was checked by hand, and when', () => {
     expect(methodTexts(REAL)).toContain(
-      'На 13.12.2026 г. 50 сверени гласувания от 12 протокола са сравнени на ръка със страниците на протоколите: страницата, обявените числа, изходът, по пет гласа от поименния списък, заявените след гласуването гласове и точката от дневния ред.'
+      'До 13.12.2026 г. на ръка са сравнени 50 сверени гласувания от 12 протокола със страниците на протоколите: страницата, обявените числа, изходът, по пет гласа от поименния списък, заявените след гласуването гласове и точката от дневния ред.'
     );
+  });
+
+  it('says the hand check in the singular where it is one vote of one protocol', () => {
+    const one = all({ ...REAL, audit: { ...REAL.audit, checkedByHand: { date: '2026-12-20', votes: 1, protocols: 1 } } });
+    expect(one).toContain('До 20.12.2026 г. на ръка е сравнено 1 сверено гласуване от 1 протокол със страниците на протоколите:');
   });
 
   it('leaves the hand check out when there was none', () => {
@@ -107,6 +112,10 @@ describe('methodTexts', () => {
   it('says how many printed votes the page does not have', () => {
     expect(all(REAL)).toContain('9 гласувания');
     expect(all(REAL)).toContain('Намерени са 9 гласувания, които протоколите отпечатват с поименен списък, а на страницата ги няма');
+    /* The two causes are examples, not the whole account: the search finds such votes, it does not say why each was missed. */
+    expect(all(REAL)).toContain(
+      'резултатът им е отпечатан във вид, който автоматичното четене не разпознава (например под друго заглавие, или с повреден при машинното разчитане ред).'
+    );
     expect(all(OTHER)).toContain('Намерено е 1 гласуване, което протоколът отпечатва с поименен списък, а на страницата го няма');
     expect(all(REAL)).toContain('от ноември 2023 до януари 2024 г.');
   });

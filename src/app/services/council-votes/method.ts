@@ -106,10 +106,12 @@ function scanned(input: MethodInput): string {
 function byHand(input: MethodInput): string | null {
   const checked = input.audit.checkedByHand;
   if (!checked) return null;
+  /* The record adds up every round of the check (`site.py --checked`): what
+     was compared by the day of the latest round. */
   const what = checked.votes === 1 ? '1 сверено гласуване' : `${checked.votes} сверени гласувания`;
   const done = checked.votes === 1 ? 'е сравнено' : 'са сравнени';
   return (
-    `На ${day(checked.date)} ${what} от ${protocolsOf(checked.protocols)} ${done} на ръка със страниците на протоколите: ` +
+    `До ${day(checked.date)} на ръка ${done} ${what} от ${protocolsOf(checked.protocols)} със страниците на протоколите: ` +
     'страницата, обявените числа, изходът, по пет гласа от поименния списък, заявените след гласуването гласове и точката от дневния ред.'
   );
 }
@@ -124,7 +126,7 @@ function missing(input: MethodInput): string {
       : n === 1
         ? 'Намерено е 1 гласуване, което протоколът отпечатва с поименен списък, а на страницата го няма: резултатът му е отпечатан '
         : `Намерени са ${n} гласувания, които протоколите отпечатват с поименен списък, а на страницата ги няма: резултатът им е отпечатан `;
-  const why = n === 0 ? '' : 'във вид, който автоматичното четене не разпознава (под друго заглавие, или с повреден при машинното разчитане ред). ';
+  const why = n === 0 ? '' : 'във вид, който автоматичното четене не разпознава (например под друго заглавие, или с повреден при машинното разчитане ред). ';
   return (
     missed +
     why +
