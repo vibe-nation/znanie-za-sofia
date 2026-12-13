@@ -12,9 +12,10 @@ const GROUPS = [
   { name: 'ПП–ДБ–Спаси София', color: '#6d28d9' },
 ];
 
-/* A period in which ПП–ДБ–Спаси София (4) no longer sits, nor is shown. */
+/* A period in which ПП–ДБ–Спаси София (4) no longer sits, nor is shown, and no independent voted. */
 const TABLES: GroupTables = {
   shown: [0, 1, 2],
+  table: [0, 1, 2],
   agreement: [
     { a: 0, b: 2, share: 0.61, votes: 120 },
     { a: 1, b: 2, share: 0.41, votes: 37 },
@@ -74,16 +75,31 @@ describe('VotesGroupTablesComponent', () => {
   });
 
   it('leaves the line on „–“ out where no pair has one', () => {
-    const el = render({ ...TABLES, shown: [0, 2] });
+    const el = render({ ...TABLES, shown: [0, 2], table: [0, 2] });
     expect(el.querySelector('.vgt-dash')).toBeNull();
   });
 
-  it('says why „Независими“ are one by one and a group of one councillor is not in the table', () => {
+  it('says what the row „Независими“ is and why they stand one by one too, and nothing of a group of one councillor', () => {
     const el = render(TABLES);
     expect(text(el.querySelector('.vgt-note'))).toBe(
-      '„Независими“ не са група и нямат обща позиция: затова в таблицата са един по един, само за времето, в което са независими. ' +
-        'Група с един съветник няма с кого да образува позиция и не е в таблицата.'
+      '„Независими“ не са група: редът и колоната „Независими“ показват как гласува мнозинството от независимите съветници във всяко ' +
+        'гласуване, а под тях са един по един, само за времето, в което са независими.'
     );
+    expect(text(el)).not.toMatch(/двама|един съветник/);
+  });
+
+  it('draws „Независими“ as a whole last among the groups, its cells as a pair’s', () => {
+    const el = render({
+      shown: [0, 1, 2],
+      table: [0, 1, 2, 3],
+      agreement: [...TABLES.agreement, { a: 0, b: 3, share: 0.3, votes: 50 }],
+    });
+    const table = el.querySelector('table')!;
+    const cols = [...table.querySelectorAll('thead th[scope="col"]')].map(text);
+    expect(cols).toEqual(['ГЕРБ–СДС', 'ПП–ДБ', 'БСП', 'Независими']);
+    expect([...table.querySelectorAll('tbody th[scope="row"]')].map(text)).toEqual(cols);
+    const last = [...table.querySelectorAll('tbody tr')][3];
+    expect([...last.querySelectorAll('td')].map(text)).toEqual(['30% от 50', '–', '–', '']);
   });
 
   it('says the tables are coming until they are here', () => {
@@ -93,7 +109,7 @@ describe('VotesGroupTablesComponent', () => {
   });
 
   it('says so when a period has too few votes to compare', () => {
-    const el = render({ shown: [0], agreement: [] });
+    const el = render({ shown: [0], table: [0], agreement: [] });
     expect(el.querySelector('table')).toBeNull();
     expect([...el.querySelectorAll('.pg-empty')].map(text)).toEqual(['В този период няма две групи за сравнение.']);
   });
@@ -157,8 +173,19 @@ describe('VotesGroupTablesComponent', () => {
       expect(rows[0].querySelector('td')!.style.background).not.toBe('');
     });
 
+    it('leaves a person’s cell under „Независими“ as a whole empty, as the diagonal', () => {
+      const el = render({ shown: [0, 1, 2], table: [0, 1, 2, 3], agreement: TABLES.agreement }, INDEPENDENTS);
+      const rows = [...el.querySelectorAll('tbody:last-child tr')].slice(1);
+      expect(rows.map((r) => [...r.querySelectorAll('td')].map(text))).toEqual([
+        ['40% от 100', '75% от 40', '–', ''],
+        ['100% от 10', '–', '–', ''],
+      ]);
+      expect(rows[0].querySelectorAll('td')[3].classList).toContain('is-diagonal');
+      expect(el.querySelector('tbody:last-child tr:first-child th')!.getAttribute('colspan')).toBe('5');
+    });
+
     it('says what „–“ means in words that fit a person as well as a group', () => {
-      const el = render({ ...TABLES, shown: [0, 2] }, INDEPENDENTS);
+      const el = render({ ...TABLES, shown: [0, 2], table: [0, 2] }, INDEPENDENTS);
       expect(text(el.querySelector('.vgt-dash'))).toBe('„–“: под 10 общи гласувания.');
     });
 

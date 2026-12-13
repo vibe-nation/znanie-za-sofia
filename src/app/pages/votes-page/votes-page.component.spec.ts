@@ -23,6 +23,7 @@ const SUMMARY: VotesSummary = {
     { kind: 'group', heading: 'БСП', group: 1, members: [{ name: 'Борис Бонев', slug: 'boris-bonev' }] },
   ],
   shown: [0, 1],
+  table: [0, 1],
   agreement: [{ a: 0, b: 1, share: 0.5, votes: 20 }],
   committees: [
     {
@@ -491,12 +492,14 @@ describe('VotesPageComponent', () => {
     expect(text(el.querySelector('app-votes-committee-table .pg-empty'))).toBe('Таблицата се зарежда…');
     TestBed.resetTestingModule();
     el = await open('/glasuvaniya-sos?period=2024', of(FILE));
-    // One sitting, a group of two members and one of one: only ГЕРБ–СДС has a position, and no pair to compare.
-    expect(text(el.querySelector('app-votes-group-tables .pg-empty'))).toBe('В този период няма две групи за сравнение.');
-    expect([...el.querySelectorAll('app-votes-committee-table thead th')].map(text)).toEqual(['Комисия', 'доклади', 'приети', 'ГЕРБ–СДС']);
-    // The revote decides the point, and it is verified: one report, adopted.
+    // One sitting, a group of two members and one of one: both are groups, headed alike, with one vote in common.
+    expect(el.querySelector('app-votes-group-tables .pg-empty')).toBeNull();
+    expect([...el.querySelectorAll('app-votes-group-tables thead th')].map(text)).toEqual(['ГЕРБ–СДС', 'БСП']);
+    expect([...el.querySelectorAll('app-votes-group-tables tbody td')].map(text)).toEqual(['', '–', '–', '']);
+    expect([...el.querySelectorAll('app-votes-committee-table thead th')].map(text)).toEqual(['Комисия', 'доклади', 'приети', 'ГЕРБ–СДС', 'БСП']);
+    // The revote decides the point, and it is verified: one report, adopted; Борис alone of БСП voted on it.
     const row = el.querySelector('app-votes-committee-table tbody tr');
-    expect([...(row?.querySelectorAll('td') ?? [])].map(text)).toEqual(['1', '1 · 100%', '1 доклад']);
+    expect([...(row?.querySelectorAll('td') ?? [])].map(text)).toEqual(['1', '1 · 100%', '1 доклад', '1 доклад']);
   });
 
   it('compares the independents of the period, from the votes, and opens the view of one pressed', async () => {
@@ -530,7 +533,11 @@ describe('VotesPageComponent', () => {
     const people = [...el.querySelectorAll('app-votes-group-tables .vgt-people tr')];
     expect(people.length).toBe(2);
     expect(text(people[1].querySelector('th'))).toBe('Дамян Дамянов от 11.07.2024');
-    expect([...people[1].querySelectorAll('td')].map(text)).toEqual(['100% от 10', '0% от 10']);
+    expect([...people[1].querySelectorAll('td')].map(text)).toEqual(['100% от 10', '0% от 10', '']);
+    // „Независими“ as a whole, last among the groups: Дамян's majority, with ГЕРБ–СДС in all ten
+    const groupRows = [...el.querySelectorAll('app-votes-group-tables tbody:first-of-type tr')];
+    expect(groupRows.map((r) => text(r.querySelector('th')))).toEqual(['ГЕРБ–СДС', 'БСП', 'Независими']);
+    expect([...groupRows[2].querySelectorAll('td')].map(text)).toEqual(['100% от 10', '0% от 10', '']);
     people[1].querySelector<HTMLAnchorElement>('th a')!.click();
     await settle();
     expect(TestBed.inject(Router).url).toContain('savetnik=damyan-damyanov');

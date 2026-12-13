@@ -68,7 +68,7 @@ class Summarize(unittest.TestCase):
         lone = vote([('A', 'for')] * 30 + [('B', 'against')] * 2 + [('V', 'abstain')], passed=False)
         s = summarize([clear, split, lone])
         self.assertEqual((s['votes'], s['contested'], s['failed']), (3, 2, 1))
-        # only contested votes count, and only a group with two ballots in the vote: V has one
+        # only contested votes count, and, for unity alone, only a group with two ballots in the vote: V has one
         self.assertEqual(s['cohesion'], {'A': 1.0, 'B': 0.955})
         self.assertEqual(list(s['cohesion']), ['A', 'B'])  # highest first
 
@@ -78,15 +78,25 @@ class Summarize(unittest.TestCase):
         votes.append(vote([('A', 'for'), ('A', 'for'), ('B', 'for'), ('B', 'for')], passed=False))
         self.assertEqual(summarize(votes)['agreement'], {'A|B': [0.1, 10]})
 
-    def test_a_group_with_one_ballot_in_a_vote_has_no_position_in_it(self):
-        # 10 contested votes: A two for, B two for; in 3 of them B has a single ballot (against): those 3 do not
-        # count for the pair, so A|B is over 10 votes only once 3 more votes with two B ballots are added
+    def test_a_group_with_one_ballot_in_a_vote_has_a_position_in_it(self):
+        # 10 contested votes: A two for; B two for in 7, a single ballot against in 3. The owner decided that one
+        # ballot is a group's position too (one vote can be decisive): all ten count for the pair, 7 of them alike
         both = vote([('A', 'for'), ('A', 'for'), ('B', 'for'), ('B', 'for')], passed=False)
         lone = vote([('A', 'for'), ('A', 'for'), ('B', 'against')], passed=False)
-        votes = [both] * 7 + [lone] * 3
-        self.assertEqual(summarize(votes)['agreement'], {})
-        votes += [both] * 3
-        self.assertEqual(summarize(votes)['agreement'], {'A|B': [1.0, 10]})
+        self.assertEqual(summarize([both] * 7 + [lone] * 3)['agreement'], {'A|B': [0.7, 10]})
+
+    def test_a_one_member_group_is_paired_but_has_no_cohesion(self):
+        # V has one councillor: no cohesion (unity needs two ballots in a vote), but a position in every vote it
+        # voted in, and so a pair with A and with B; a tied B (one for, one against) is still no position
+        votes = [vote([('A', 'for'), ('A', 'for'), ('V', 'for'), ('B', 'against'), ('B', 'against')], passed=False)
+                 for _ in range(8)]
+        votes += [vote([('A', 'for'), ('A', 'for'), ('V', 'against'), ('B', 'for'), ('B', 'against')], passed=False)
+                  for _ in range(2)]
+        s = summarize(votes)
+        self.assertNotIn('V', s['cohesion'])
+        self.assertEqual(s['agreement']['A|V'], [0.8, 10])
+        self.assertNotIn('B|V', s['agreement'])  # 8 votes where B has a position: under ten
+        self.assertNotIn('A|B', s['agreement'])
 
     def test_empty(self):
         self.assertEqual(summarize([]), {'votes': 0, 'contested': 0, 'failed': 0, 'cohesion': {}, 'agreement': {}})

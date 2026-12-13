@@ -23,12 +23,15 @@ export type Position = 'for' | 'against' | 'abstain';
 const POSITIONS: readonly Position[] = ['for', 'against', 'abstain'];
 const POSITION_INDEX: Readonly<Partial<Record<Ballot, number>>> = { for: 0, against: 1, abstain: 2 };
 
-/* Not a group: its members share nothing but having left one, so it has no
-   common position to be compared with. */
-const INDEPENDENT = 'Независими';
+/** Not a group: its members share nothing but having left one, so it has no
+    common position to be compared with, but in the table of the groups
+    (`tableGroups`). */
+export const INDEPENDENT = 'Независими';
 
-/** A group of the file has at least two members voting in a vote of the period: it has a position to show. */
-const MIN_MEMBERS = 2;
+/* Unity (`cohesion`) is counted only over the votes in which at least two of
+   a group's members voted: one ballot is always united with itself. Unity
+   alone keeps this floor, as `UNITY_MIN_BALLOTS` of `stats.py` does. */
+const UNITY_MIN_BALLOTS = 2;
 /** Two groups, or a councillor and a group, are compared over at least ten votes, as in `stats.py`. */
 export const MIN_SHARED_VOTES = 10;
 
@@ -97,12 +100,21 @@ function castOf(tally: Uint16Array, group: number): number {
 }
 
 /**
- * The rule of `majority`, on a group's slice of a tally (for, against,
- * abstain at `3 * group`), as a position index or -1 for no position. Every
- * number takes it from here, and `majority` is this on a single group, so the
- * specs of `majority` hold the numbers to it too.
+ * A group's position in a vote, from a tally (for, against, abstain at
+ * `3 * group`), as a position index or -1 for none: the single most frequent
+ * of its members' counting ballots, also when only one of them voted. The
+ * owner decided so (December 2026): one vote can be decisive, and the parties
+ * with one councillor (ВМРО) are to be compared as the others; the page had
+ * required two members voting. A tie for first is no position, as is a vote
+ * in which none of them voted.
+ *
+ * The one rule of the page, used by every number that compares with a group
+ * (`agreement`, `committeeRows`, `profile`, `independentsWithGroups`), and by
+ * `list.ts` through `positionBeside`; `majority` is this on a single group, so
+ * the specs of `majority` hold it too. `majority` of `stats.py` says the same,
+ * and the file's `check` holds the two together.
  */
-function majorityAt(tally: ArrayLike<number>, group: number): number {
+function positionAt(tally: ArrayLike<number>, group: number): number {
   const at = group * 3;
   const top = Math.max(tally[at], tally[at + 1], tally[at + 2]);
   if (top === 0) return -1;
@@ -116,26 +128,35 @@ function majorityAt(tally: ArrayLike<number>, group: number): number {
 }
 
 /**
- * A group's position in a vote, from a tally: its `majorityAt`, but only when
- * at least two of its members cast a counting ballot in the vote. One
- * councillor's ballot is that councillor's, not the group's: a group of
- * fifteen with one member voting has no position in that vote. The one rule
- * of the page, used by every number that compares with a group (`agreement`,
- * `committeeRows`, `profile`) and by `list.ts`'s `groupPosition`; `position`
- * of `stats.py` says the same, and the file's `check` holds the two together.
+ * A group's position (`positionAt`) as a seat's ballot is compared with it:
+ * none when that ballot is the only counting one of the group in the vote. A
+ * councillor is not compared with their own ballot: else ВМРО's one
+ * councillor would vote „заедно“ with ВМРО in every vote, and so would any
+ * member of a larger group in a vote in which no other member voted.
  */
-function positionAt(tally: Uint16Array, group: number): number {
-  return castOf(tally, group) < MIN_MEMBERS ? -1 : majorityAt(tally, group);
+function positionBesideAt(tally: Uint16Array, vote: Vote, seat: number, group: number): number {
+  if (vote.seats[seat].group === group && castOf(tally, group) === 1 && counting(vote, seat) >= 0) return -1;
+  return positionAt(tally, group);
 }
 
 /**
  * A group's position in one vote (`positionAt`), as a position: none on an
- * unverified vote, whose tally is all zeros, or when fewer than two of its
- * members on sure seats cast a counting ballot. For the list's rows, so that
- * a row and every number of the page take a group's position from one rule.
+ * unverified vote, whose tally is all zeros, when none of its members on sure
+ * seats cast a counting ballot, or on a tie.
  */
 export function positionIn(votes: Votes, vote: Vote, group: number): Position | null {
   const at = positionAt(tallyOf(indexOf(votes), vote), group);
+  return at < 0 ? null : POSITIONS[at];
+}
+
+/**
+ * The position of the group a seat sat in, as the seat's ballot is compared
+ * with it (`positionBesideAt`): for the list's rows and its filter
+ * „различно от своята група“, so that a row and every number of the page take
+ * a group's position from one rule.
+ */
+export function positionBeside(votes: Votes, vote: Vote, seat: number): Position | null {
+  const at = positionBesideAt(tallyOf(indexOf(votes), vote), vote, seat, vote.seats[seat].group);
   return at < 0 ? null : POSITIONS[at];
 }
 
@@ -157,7 +178,7 @@ export function inPeriod(votes: Votes, period: Period): readonly Vote[] {
  * decide would make the position depend on whose name comes first.
  */
 export function majority(counts: Record<Position, number>): Position | null {
-  const winner = majorityAt([counts.for, counts.against, counts.abstain], 0);
+  const winner = positionAt([counts.for, counts.against, counts.abstain], 0);
   return winner < 0 ? null : POSITIONS[winner];
 }
 
@@ -192,10 +213,12 @@ export function tiles(votes: readonly Vote[]): Tiles {
 
 /**
  * The groups the page shows in the period (indexes into `file.groups`, in its
- * order): those of which at least two members voted in the same verified
- * vote. A group of one councillor has no position of its own to compare;
- * „Независими“ is no group, and the label of a substitute whose group is not
- * known (every seat unsure) is not one either.
+ * order): those of which a member cast a counting ballot in a verified vote of
+ * it, a group of one councillor (ВМРО) as any other. „Независими“ is no
+ * group, and the label of a substitute whose group is not known (every seat
+ * unsure) is not one either. The columns of „По комисии“ and the groups a
+ * councillor is compared with; the table of the groups adds „Независими“ as a
+ * whole (`tableGroups`).
  */
 export function shownGroups(votes: Votes, of: readonly Vote[]): number[] {
   const index = indexOf(votes);
@@ -206,12 +229,27 @@ export function shownGroups(votes: Votes, of: readonly Vote[]): number[] {
     if (!v.verified) continue;
     const tally = tallyOf(index, v);
     for (let g = 0; g < index.groups; g++) {
-      if (!shown.has(g) && !index.hidden.has(g) && castOf(tally, g) >= MIN_MEMBERS) shown.add(g);
+      if (!shown.has(g) && !index.hidden.has(g) && castOf(tally, g) > 0) shown.add(g);
     }
   }
   const out = [...shown].sort((a, b) => a - b);
   index.shown.set(of, out);
   return [...out];
+}
+
+/**
+ * The groups of „Кои групи гласуват заедно“: the shown ones, then
+ * „Независими“ as a whole, last, when one of them cast a counting ballot in a
+ * verified vote of the period. The owner asked for the independents' majority
+ * in this table only: they are no group, so `shownGroups`, and with it the
+ * committees' table and a councillor's comparisons, still leave them out.
+ */
+export function tableGroups(votes: Votes, of: readonly Vote[]): number[] {
+  const index = indexOf(votes);
+  const out = shownGroups(votes, of);
+  const independent = votes.file.groups.findIndex((g) => g.name === INDEPENDENT);
+  if (independent >= 0 && of.some((v) => v.verified && castOf(tallyOf(index, v), independent) > 0)) out.push(independent);
+  return out;
 }
 
 /** The verified contested votes of a period: the only ones cohesion and agreement are counted over. */
@@ -230,7 +268,7 @@ function contestedOf(of: readonly Vote[]): Vote[] {
  * groups' unity off the page (December 2026). It stays because the file's
  * `check` still carries it, computed by `stats.py`, and `stats.real.spec.ts`
  * holds the two together: a drift between this rule and the Python one would
- * show there first, and `agreement` takes its groups from here.
+ * show there first.
  */
 export function cohesion(votes: Votes, of: readonly Vote[]): { group: number; share: number; ballots: number }[] {
   const index = indexOf(votes);
@@ -240,7 +278,7 @@ export function cohesion(votes: Votes, of: readonly Vote[]): { group: number; sh
     const tally = tallyOf(index, v);
     for (let g = 0; g < index.groups; g++) {
       const cast = castOf(tally, g);
-      if (cast < MIN_MEMBERS) continue;
+      if (cast < UNITY_MIN_BALLOTS) continue;
       num[g] += Math.max(tally[g * 3], tally[g * 3 + 1], tally[g * 3 + 2]);
       den[g] += cast;
     }
@@ -254,24 +292,23 @@ export function cohesion(votes: Votes, of: readonly Vote[]): { group: number; sh
 
 /**
  * How often two groups vote alike: among the contested votes in which both
- * have a position (`positionAt`: at least two members voting, no tie), the share in which the two positions are
- * the same; `votes` is how many such votes. Only pairs of groups that have a
- * cohesion (a one-member group has no position to agree with), and with at
- * least ten such votes, `a` before `b` in the file's order.
+ * have a position (`positionAt`: one ballot is enough, a tie is none), the
+ * share in which the two positions are the same; `votes` is how many such
+ * votes. Pairs of the groups that have a position in some contested vote of
+ * the period, a one-member group included, with at least ten such votes, `a`
+ * before `b` in the file's order.
  *
- * Every such pair of the file, „Независими“ included, as `stats.py` gives it:
- * this is what `stats.real.spec.ts` holds to the file's `check`. The page
- * takes `groupTables`, which keeps to the groups that have a position.
+ * Every such pair of the file, „Независими“ and a substitute's label included,
+ * as `stats.py` gives it: this is what `stats.real.spec.ts` holds to the
+ * file's `check`. The page takes `groupTables`, which keeps to the table's
+ * groups.
  */
 export function agreement(votes: Votes, of: readonly Vote[]): { a: number; b: number; share: number; votes: number }[] {
   const index = indexOf(votes);
-  const groups = cohesion(votes, of)
-    .map((c) => c.group)
-    .sort((a, b) => a - b);
-  const majorities = contestedOf(of).map((v) => {
-    const tally = tallyOf(index, v);
-    return groups.map((g) => positionAt(tally, g));
-  });
+  const contested = contestedOf(of).map((v) => tallyOf(index, v));
+  const groups: number[] = [];
+  for (let g = 0; g < index.groups; g++) if (contested.some((tally) => positionAt(tally, g) >= 0)) groups.push(g);
+  const majorities = contested.map((tally) => groups.map((g) => positionAt(tally, g)));
   const out: { a: number; b: number; share: number; votes: number }[] = [];
   for (let i = 0; i < groups.length; i++) {
     for (let j = i + 1; j < groups.length; j++) {
@@ -291,24 +328,27 @@ export function agreement(votes: Votes, of: readonly Vote[]): { a: number; b: nu
 export interface GroupTables {
   /** `shownGroups` of the period. */
   shown: number[];
-  /** Agreement between two shown groups. */
+  /** `tableGroups` of the period: the shown groups, then „Независими“ as a whole. */
+  table: number[];
+  /** Agreement between two groups of `table`. */
   agreement: { a: number; b: number; share: number; votes: number }[];
 }
 
 /**
  * The table of the groups of a period as the page shows it: agreement of the
- * shown groups only. „Независими“, a group of one councillor and a
- * substitute's label have no position of their own, and so no agreement on
- * the page; keeping that here, and not in each caller, means no caller can
- * forget it. (The independents are compared one by one instead:
- * `independentsWithGroups`.)
+ * table's groups only (`tableGroups`). A substitute's label has no position
+ * of its own, and so no agreement on the page; keeping that here, and not in
+ * each caller, means no caller can forget it. (The independents are compared
+ * one by one too: `independentsWithGroups`.)
  */
 export function groupTables(votes: Votes, of: readonly Vote[]): GroupTables {
   const shown = shownGroups(votes, of);
-  const isShown = new Set(shown);
+  const table = tableGroups(votes, of);
+  const inTable = new Set(table);
   return {
     shown,
-    agreement: agreement(votes, of).filter((p) => isShown.has(p.a) && isShown.has(p.b)),
+    table,
+    agreement: agreement(votes, of).filter((p) => inTable.has(p.a) && inTable.has(p.b)),
   };
 }
 
@@ -321,7 +361,7 @@ export interface IndependentRow {
   /** ISO days of the first and the last sitting of the period at which the councillor sat as an independent on a sure seat. */
   from: string;
   to: string;
-  /** One for each group of `shownGroups` of the period, in that order. */
+  /** One for each group of `shownGroups` of the period, in that order: none for „Независими“ as a whole, a majority the councillor is part of. */
   groups: { group: number; together: number; apart: number }[];
 }
 
@@ -390,7 +430,7 @@ export function independentsWithGroups(votes: Votes, of: readonly Vote[]): Indep
       const row = rows.get(seat.member);
       if (!row) return;
       for (const g of row.groups) {
-        const m = positionAt(tally, g.group);
+        const m = positionBesideAt(tally, v, at, g.group);
         if (m < 0) continue;
         if (m === position) g.together++;
         else g.apart++;
@@ -415,7 +455,7 @@ export interface CommitteeRow {
   reports: number;
   /** Of those, the ones whose decisive vote adopted the motion. */
   passed: number;
-  /** For each shown group: the reports it supported, of those on which at least two of its members voted. */
+  /** For each shown group: the reports it supported, of those on which at least one of its members voted. */
   groups: { group: number; supported: number; of: number }[];
 }
 
@@ -450,8 +490,8 @@ function decisiveVote(point: readonly Vote[]): Vote | undefined {
 /**
  * The table by committee: for each committee that led a report of the period,
  * how many reports, how many adopted, and for each shown group how many of
- * the reports on which at least two of its members voted it supported („за“ more than half of
- * its ballots). A report is an agenda point with a leading committee and a
+ * the reports on which at least one of its members voted it supported („за“
+ * more than half of its ballots; one member's „за“ is support). A report is an agenda point with a leading committee and a
  * verified decisive vote; with `contestedOnly`, only those whose decisive
  * vote was contested. The committee with the most reports first.
  */
@@ -480,10 +520,10 @@ export function committeeRows(votes: Votes, of: readonly Vote[], contestedOnly: 
     if (decisive.result === 'passed') row.passed++;
     const tally = tallyOf(index, decisive);
     for (const g of row.groups) {
-      /* A report on which fewer than two of the group voted is not one it
-         supported or opposed (`positionAt`). */
+      /* A report on which none of the group voted is not one it supported or
+         opposed; one member's ballot is the group's, as in `positionAt`. */
       const cast = castOf(tally, g.group);
-      if (cast < MIN_MEMBERS) continue;
+      if (cast === 0) continue;
       g.of++;
       if (2 * tally[g.group * 3] > cast) g.supported++;
     }
@@ -545,10 +585,12 @@ function stretches(votes: Votes, member: number): Profile['groups'] {
  * `contestedOnly`, the contested ones) in which the councillor voted and the
  * group has a position, „заедно“ when their ballot is that position, else
  * „различно“; their own group's position is counted with their own ballot,
- * as in cohesion. Only the groups the page shows in the period are compared
- * (`shownGroups`): a group of one councillor has no position of its own, its
- * „majority“ being that one councillor's ballot, so it is no group to vote
- * with, not even for that councillor.
+ * as in cohesion, but a vote in which that ballot is the group's only one is
+ * no comparison (`positionBesideAt`: a councillor is not compared with their
+ * own ballot). Only the groups the page shows in the period are compared
+ * (`shownGroups`), a group of one councillor among them: its position is
+ * that councillor's ballot, which the others are compared with, and which
+ * that councillor never is.
  *
  * A group is two entries when the councillor sat in it for only part of the
  * period: the votes cast while in it (`own`), and those cast while not in it.
@@ -597,7 +639,7 @@ export function profile(votes: Votes, of: readonly Vote[], member: number, conte
     const sat = v.seats[seat].group;
     for (let g = 0; g < index.groups; g++) {
       if (!shown.has(g)) continue;
-      const m = positionAt(tally, g);
+      const m = positionBesideAt(tally, v, seat, g);
       if (m < 0) continue;
       const key = 2 * g + (g === sat ? 1 : 0);
       (m === position ? together : apart)[key].push(v);
@@ -652,7 +694,9 @@ export interface VotesSummary {
   tiles: Tiles;
   roster: RosterSection[];
   shown: number[];
-  /** Pairs of shown groups only. */
+  /** `tableGroups`: the groups of the table of agreement, „Независими“ as a whole last. */
+  table: number[];
+  /** Pairs of the table's groups only. */
   agreement: { a: number; b: number; share: number; votes: number }[];
   /** All reports, contested or not. */
   committees: CommitteeRow[];
@@ -710,7 +754,7 @@ function roster(votes: Votes): RosterSection[] {
 export function summary(votes: Votes): VotesSummary {
   const { file } = votes;
   const of = inPeriod(votes, 'all');
-  const { shown, agreement } = groupTables(votes, of);
+  const { shown, table, agreement } = groupTables(votes, of);
   return {
     from: file.from,
     asOf: file.asOf,
@@ -720,6 +764,7 @@ export function summary(votes: Votes): VotesSummary {
     tiles: tiles(of),
     roster: roster(votes),
     shown,
+    table,
     agreement,
     committees: committeeRows(votes, of, false),
     independents: independentsWithGroups(votes, of),

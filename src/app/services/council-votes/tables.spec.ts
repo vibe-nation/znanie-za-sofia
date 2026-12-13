@@ -37,14 +37,14 @@ describe('tint', () => {
 
 describe('agreementTable', () => {
   const table = agreementTable(GROUPS, {
-    shown: [0, 2, 1],
+    table: [0, 2, 1],
     agreement: [
       { a: 0, b: 2, share: 0.61, votes: 120 },
       { a: 1, b: 2, share: 0.405, votes: 37 },
     ],
   });
 
-  it('has a row and a column for each shown group, in the order given, and no other', () => {
+  it('has a row and a column for each of the table’s groups, in the order given, and no other', () => {
     expect(table.heads.map((h) => h.name)).toEqual(['ГЕРБ–СДС', 'БСП', 'ПП–ДБ']);
     expect(table.rows.map((r) => r.name)).toEqual(['ГЕРБ–СДС', 'БСП', 'ПП–ДБ']);
     expect(table.rows.every((r) => r.cells.length === 3)).toBeTrue();
@@ -69,7 +69,7 @@ describe('agreementTable', () => {
 
 describe('agreementTable, the independents', () => {
   const tables = {
-    shown: [0, 2, 1],
+    table: [0, 2, 1],
     agreement: [{ a: 0, b: 2, share: 0.61, votes: 120 }],
   };
   const independents = {
@@ -133,7 +133,7 @@ describe('agreementTable, the independents', () => {
   });
 
   it('counts an independent’s „–“ among the dashes, even where every pair of groups has its share', () => {
-    const groupsOnly = agreementTable(GROUPS, { shown: [0, 2], agreement: tables.agreement });
+    const groupsOnly = agreementTable(GROUPS, { table: [0, 2], agreement: tables.agreement });
     expect(groupsOnly.dashes).toBeFalse();
     expect(groupsOnly.independents).toEqual([]);
     const few = {
@@ -148,13 +148,58 @@ describe('agreementTable, the independents', () => {
         },
       ],
     };
-    const withThem = agreementTable(GROUPS, { shown: [0, 2], agreement: tables.agreement }, few);
+    const withThem = agreementTable(GROUPS, { table: [0, 2], agreement: tables.agreement }, few);
     expect(withThem.dashes).toBeTrue();
   });
 
   it('gives one day where the stretch is one sitting', () => {
     const one = agreementTable(GROUPS, tables, { last: '2026-11-19', rows: [{ ...independents.rows[1], to: '2024-02-08' }] });
     expect(one.independents[0].when).toBe('08.02.2024');
+  });
+});
+
+describe('agreementTable, „Независими“ as a whole', () => {
+  // the table's groups end with „Независими“ (3); the people's rows have a cell for each shown group only
+  const tables = {
+    table: [0, 2, 3],
+    agreement: [
+      { a: 0, b: 2, share: 0.61, votes: 120 },
+      { a: 0, b: 3, share: 0.25, votes: 40 },
+    ],
+  };
+  const independents = {
+    last: '2026-11-19',
+    rows: [
+      {
+        member: 7,
+        name: 'Ваня Григорова',
+        slug: 'vanya-grigorova',
+        from: '2025-06-12',
+        to: '2026-11-19',
+        groups: [
+          { group: 0, together: 40, apart: 60 },
+          { group: 2, together: 75, apart: 25 },
+        ],
+      },
+    ],
+  };
+  const table = agreementTable(GROUPS, tables, independents);
+
+  it('has a row and a column „Независими“ last, as a group’s, with the numbers of the pairs', () => {
+    expect(table.heads.map((h) => h.name)).toEqual(['ГЕРБ–СДС', 'БСП', 'Независими']);
+    expect(table.rows.map((r) => r.name)).toEqual(['ГЕРБ–СДС', 'БСП', 'Независими']);
+    const [gerb, , ind] = table.rows;
+    expect(gerb.cells[2]).toEqual(jasmine.objectContaining({ label: '25%', of: 'от 40', tint: tint(0.25) }));
+    expect(ind.cells[0]).toEqual(jasmine.objectContaining({ label: '25%', of: 'от 40' }));
+    expect(ind.cells[1]).toEqual(jasmine.objectContaining({ label: '–', of: null }));
+    expect(ind.cells[2]).toEqual(jasmine.objectContaining({ diagonal: true, label: '' }));
+  });
+
+  it('leaves a person’s cell under „Независими“ empty, as the diagonal, and not „–“', () => {
+    const [vanya] = table.independents;
+    expect(vanya.cells.map((c) => c.group)).toEqual([0, 2, 3]);
+    expect(vanya.cells[2]).toEqual(jasmine.objectContaining({ diagonal: true, label: '', of: null, title: null, tint: null }));
+    expect(vanya.cells[0]).toEqual(jasmine.objectContaining({ label: '40%', of: 'от 100' }));
   });
 });
 
@@ -208,7 +253,7 @@ describe('committeeTable', () => {
         main: '4 доклада',
         of: null,
         tint: null,
-        title: 'под 5 доклада, по които са гласували поне двама членове на групата',
+        title: 'под 5 доклада, по които е гласувал член на групата',
       })
     );
     expect(table.rows[1].cells[0].main).toBe('1 доклад');

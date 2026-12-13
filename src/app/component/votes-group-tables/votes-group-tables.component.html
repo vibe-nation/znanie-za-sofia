@@ -43,7 +43,8 @@
           @if (table.independents.length) {
             <!-- The independents under the groups, in the same table: the
                  same columns, no column of their own (a person has no
-                 position for a group to share). -->
+                 position for a group to share), and an empty cell under
+                 „Независими“ as a whole, a majority they are part of. -->
             <tbody class="vgt-people">
               <tr>
                 <th scope="rowgroup" class="vgt-group-head" [attr.colspan]="table.heads.length + 1">
@@ -79,8 +80,8 @@
     }
   </section>
   <p class="vgt-text vgt-note">
-    „Независими“ не са група и нямат обща позиция: затова в таблицата са един по един, само за времето, в което са независими. Група с един
-    съветник няма с кого да образува позиция и не е в таблицата.
+    „Независими“ не са група: редът и колоната „Независими“ показват как гласува мнозинството от независимите съветници във всяко гласуване, а
+    под тях са един по един, само за времето, в което са независими.
   </p>
 }
 

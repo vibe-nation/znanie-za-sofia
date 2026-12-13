@@ -1,5 +1,5 @@
 import { decode, type Votes, type VotesFile } from './model';
-import { agreement, cohesion, inPeriod, tiles } from './stats';
+import { agreement, cohesion, committeeRows, groupTables, inPeriod, profile, shownGroups, tiles } from './stats';
 
 /* The page's numbers against what `site.py` of the `sos-votes` skill wrote
    into the file's `check`, counted in Python by `stats.summarize` over the same
@@ -58,5 +58,24 @@ describe('the numbers of council-votes.json', () => {
           .toBeLessThanOrEqual(TOLERANCE);
       }
     }
+  });
+
+  it('show ВМРО, of one councillor, as a group, and „Независими“ as a whole in the table of the groups only', () => {
+    const of = inPeriod(votes, 'all');
+    const names = votes.file.groups.map((g) => g.name);
+    const vmro = names.indexOf('ВМРО');
+    const independent = names.indexOf('Независими');
+    const tables = groupTables(votes, of);
+    expect(tables.shown).toContain(vmro);
+    expect(tables.shown).not.toContain(independent);
+    expect(tables.table[tables.table.length - 1]).toBe(independent);
+    expect(tables.agreement.filter((p) => p.a === vmro || p.b === vmro).length).toBe(tables.table.length - 1);
+    expect(committeeRows(votes, of, false).every((r) => r.groups.some((g) => g.group === vmro) && !r.groups.some((g) => g.group === independent))).toBeTrue();
+    expect(shownGroups(votes, of)).not.toContain(independent);
+    // Карлос Контрера, its one councillor, is compared with every other group and never with his own ballots
+    const kontrera = votes.file.members.findIndex((m) => m.slug === 'karlos-kontrera');
+    const groups = profile(votes, of, kontrera, false).withGroups.map((g) => g.group);
+    expect(groups).not.toContain(vmro);
+    expect(groups.length).toBeGreaterThan(0);
   });
 });

@@ -220,15 +220,25 @@ describe('council votes: the list', () => {
     expect(filter({ ids: new Set(['a1', 'b1']) })).toEqual(['b1', 'a1']);
   });
 
-  it('gives a group a position only on a verified vote, with two of its members voting, and never to the independents', () => {
+  it('gives the group of a seat its position only on a verified vote, and never to the independents', () => {
     const [a1, a2, b1, b2] = votes.votes;
-    expect(groupPosition(votes, a2, 1)).toBe('against');
-    expect(groupPosition(votes, b1, 0)).toBe('for');
-    expect(groupPosition(votes, b2, 0)).toBeNull();
-    expect(groupPosition(votes, b1, 2)).toBeNull();
+    // by the seat: Борис (3) of БСП, Антон (1) and Анна (0) of ГЕРБ–СДС, Ема (6) independent
+    expect(groupPosition(votes, a2, 3)).toBe('against');
+    expect(groupPosition(votes, b1, 1)).toBe('for');
+    expect(groupPosition(votes, b2, 1)).toBeNull();
+    expect(groupPosition(votes, b1, 6)).toBeNull();
     // БСП has two sure seats in session 15, both against.
-    expect(groupPosition(votes, b1, 1)).toBe('against');
+    expect(groupPosition(votes, b1, 3)).toBe('against');
     expect(groupPosition(votes, a1, 0)).toBe('for');
+  });
+
+  it('takes one ballot for a group’s position, but never beside the councillor whose own ballot it is', () => {
+    // c1: of ГЕРБ–СДС only Вили (2) cast a counting ballot, „за“; Анна's was declared, Антон's corrected.
+    const c1 = votes.votes[4];
+    expect(groupPosition(votes, c1, 0)).toBe('for');
+    expect(groupPosition(votes, c1, 2)).toBeNull();
+    // Вили is never „different from his group“ on his own lone ballot
+    expect(filter({ member: 2, againstOwnGroup: true })).toEqual([]);
   });
 
   it('names each kind of vote as the protocol does', () => {

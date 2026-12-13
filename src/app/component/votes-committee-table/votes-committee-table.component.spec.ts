@@ -68,7 +68,7 @@ describe('VotesCommitteeTableComponent', () => {
       'Натиснете комисия, за да останат в списъка по-долу само гласуванията по нейните доклади; по един доклад може да има няколко гласувания, а в списъка са и несверените.'
     );
     expect(text(el.querySelector('caption'))).toBe(
-      'В клетката на група: делът на докладите, които групата е подкрепила, от тези, по които са гласували поне двама нейни членове.'
+      'В клетката на група: делът на докладите, които групата е подкрепила, от тези, по които е гласувал поне един неин член.'
     );
   });
 
@@ -86,7 +86,7 @@ describe('VotesCommitteeTableComponent', () => {
     const pale = el.querySelector('tbody tr')!.querySelectorAll('td')[3];
     expect(pale.classList).toContain('is-pale');
     expect(text(pale)).not.toContain('%');
-    expect(pale.getAttribute('title')).toBe('под 5 доклада, по които са гласували поне двама членове на групата');
+    expect(pale.getAttribute('title')).toBe('под 5 доклада, по които е гласувал член на групата');
   });
 
   it("emits a committee pressed through its row's button, and marks the row the list shows", () => {

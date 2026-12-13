@@ -9,7 +9,7 @@
 
 import type { ParamMap } from '@angular/router';
 import type { Ballot, Reason, Result, Vote, Votes } from './model';
-import { type Position, positionIn, shownGroups } from './stats';
+import { type Position, positionBeside, shownGroups } from './stats';
 
 /** What the reader has narrowed the list to. Every filter set must hold: they add up. */
 export interface ListFilter {
@@ -50,9 +50,6 @@ export const NO_FILTER: ListFilter = {
 
 export const SCANNED_NOTE = 'Протоколът е сканиран: в PDF файла не може да се търси. Цитатът е от машинно разчитане и може да има грешки.';
 
-/* Not a group: its members share nothing but having left one (as in `stats.ts`). */
-const INDEPENDENT = 'Независими';
-
 const POSITION_OF: Readonly<Partial<Record<Ballot, Position>>> = { for: 'for', against: 'against', abstain: 'abstain' };
 
 /* What the functions need of a file, built once a `Votes`: a member's seat in
@@ -73,11 +70,12 @@ function indexOf(votes: Votes): ListIndex {
   let index = indexes.get(votes);
   if (index) return index;
   const { file } = votes;
-  /* The groups the page ever shows as groups over the whole term (two members
-     voting together at least once), „Независими“ never: a group of one
-     councillor (ВМРО) has no position apart from that councillor's ballot, and
-     the independents have none in common. */
-  const positioned = new Set(shownGroups(votes, votes.votes).filter((g) => file.groups[g].name !== INDEPENDENT));
+  /* The groups the page ever shows as groups over the whole term
+     (`shownGroups`: a member with a counting ballot in a verified vote, a
+     group of one councillor among them), „Независими“ never: the
+     independents have no position in common, and a row compares a councillor
+     with a group. */
+  const positioned = new Set(shownGroups(votes, votes.votes));
   index = {
     seatOf: file.sessions.map((s) => new Map(s.seats.map(([member], i) => [member, i]))),
     byId: new Map(votes.votes.map((v) => [v.id, v])),
@@ -110,25 +108,25 @@ function haystackOf(votes: Votes, index: ListIndex, vote: Vote): string {
 }
 
 /**
- * A group's position in a vote: the most frequent of „за“, „против“,
- * „въздържал се“ among its members' counting ballots, a tie being none, and
- * none when fewer than two of its members voted: one councillor's ballot is
- * not a group's position (`positionIn` of `stats.ts`, the rule of every
- * number of the page). None on an unverified vote, for „Независими“, or for
- * a group the page never shows as one. A seat whose group is unsure counts
- * for no group.
+ * The position of the group a seat sat in, beside that seat's ballot: the
+ * most frequent of „за“, „против“, „въздържал се“ among its members' counting
+ * ballots, one ballot being enough and a tie none, but none where the seat's
+ * own ballot is the group's only one, as a councillor is not compared with
+ * their own ballot (`positionBeside` of `stats.ts`, the rule of every number
+ * of the page). None on an unverified vote, for „Независими“, or for a group
+ * the page never shows as one. A seat whose group is unsure counts for no
+ * group.
  */
-export function groupPosition(votes: Votes, vote: Vote, group: number): Position | null {
-  if (!vote.verified || !indexOf(votes).positioned.has(group)) return null;
-  return positionIn(votes, vote, group);
+export function groupPosition(votes: Votes, vote: Vote, seat: number): Position | null {
+  if (!vote.verified || !indexOf(votes).positioned.has(vote.seats[seat].group)) return null;
+  return positionBeside(votes, vote, seat);
 }
 
 /* The member's ballot counts, and their group (sure) has a position that is not it. */
 function againstGroup(votes: Votes, vote: Vote, seat: number): boolean {
   const position = POSITION_OF[vote.ballots[seat]];
-  const { group, unsure } = vote.seats[seat];
-  if (!vote.verified || unsure || !position) return false;
-  const groups = groupPosition(votes, vote, group);
+  if (!vote.verified || vote.seats[seat].unsure || !position) return false;
+  const groups = groupPosition(votes, vote, seat);
   return groups !== null && groups !== position;
 }
 

@@ -11,9 +11,9 @@
 
 import { percent } from './councillor';
 import { dayLabel } from './list';
-import { type CommitteeRow, type GroupTables, type IndependentRow, MIN_SHARED_VOTES } from './stats';
+import { type CommitteeRow, type GroupTables, type IndependentRow, INDEPENDENT, MIN_SHARED_VOTES } from './stats';
 
-/** Under this many reports on which two of the group voted, a committee's cell gives the count, not the share. */
+/** Under this many reports on which a member of the group voted, a committee's cell gives the count, not the share. */
 const MIN_REPORTS = 5;
 
 /**
@@ -45,7 +45,7 @@ export interface GroupHead {
 
 export interface AgreementCell {
   group: number;
-  /** The group with itself: an empty cell. */
+  /** An empty cell: a group with itself, or an independent under „Независими“ as a whole, a majority they are part of. */
   diagonal: boolean;
   /** „61%“, „–“ for a pair of too few votes in common, empty on the diagonal. */
   label: string;
@@ -74,11 +74,15 @@ export interface IndependentTableRow {
   params: { savetnik: string };
   /** „от 12.06.2025“ while the stretch runs to the period's last sitting, else „08.02.2024 – 12.09.2024“: the days only, no word that changes with gender. */
   when: string;
-  /** Under the groups' columns, as a pair's cells: never `diagonal`. */
+  /** Under the groups' columns, as a pair's cells: `diagonal` only under „Независими“ as a whole. */
   cells: AgreementCell[];
 }
 
 const DASH_TITLE = `под ${MIN_SHARED_VOTES} общи гласувания`;
+
+function empty(group: number): AgreementCell {
+  return { group, diagonal: true, label: '', of: null, title: null, tint: null };
+}
 
 function dash(group: number): AgreementCell {
   return { group, diagonal: false, label: '–', of: null, title: DASH_TITLE, tint: null };
@@ -99,8 +103,11 @@ function independentRows(cols: readonly GroupHead[], independents: Independents)
       params: { savetnik: row.slug },
       when,
       /* By the columns, as `committeeTable`: a cell can never stand under
-         another group's heading, and a group the row lacks is a „–“. */
-      cells: cols.map(({ group }) => {
+         another group's heading, and a group the row lacks is a „–“. Under
+         „Независими“ as a whole the cell is empty, as the diagonal: a
+         councillor is not compared with a majority they are part of. */
+      cells: cols.map(({ group, name }) => {
+        if (name === INDEPENDENT) return empty(group);
         const { together, apart } = row.groups.find((g) => g.group === group) ?? { together: 0, apart: 0 };
         const votes = together + apart;
         return votes < MIN_SHARED_VOTES ? dash(group) : shareCell(group, together / votes, votes);
@@ -116,16 +123,18 @@ function heads(groups: Groups, shown: readonly number[]): GroupHead[] {
 }
 
 /**
- * „Кои групи гласуват заедно“: a row and a column for each shown group, in
- * the order of `shown`; a cell the share of the votes with a divided council
- * in which the two groups' majorities voted alike. Under them, a row for each
- * independent (`independents`), with no column of their own: a cell the
- * share of the votes with a divided council, of the time they were
- * independent, in which their ballot was the group's majority.
+ * „Кои групи гласуват заедно“: a row and a column for each of the table's
+ * groups, in the order of `table` (the shown groups, a group of one
+ * councillor as any other, then „Независими“ as a whole); a cell the share of
+ * the votes with a divided council in which the two majorities voted alike.
+ * Under them, a row for each independent (`independents`), with no column of
+ * their own: a cell the share of the votes with a divided council, of the
+ * time they were independent, in which their ballot was the group's
+ * majority; empty under „Независими“.
  */
 export function agreementTable(
   groups: Groups,
-  tables: Pick<GroupTables, 'shown' | 'agreement'>,
+  tables: Pick<GroupTables, 'table' | 'agreement'>,
   independents: Independents | null = null
 ): { heads: GroupHead[]; rows: AgreementRow[]; independents: IndependentTableRow[]; dashes: boolean } {
   const pairs = new Map<string, { share: number; votes: number }>();
@@ -133,11 +142,11 @@ export function agreementTable(
     pairs.set(`${p.a}|${p.b}`, p);
     pairs.set(`${p.b}|${p.a}`, p);
   }
-  const cols = heads(groups, tables.shown);
+  const cols = heads(groups, tables.table);
   const rows = cols.map((row) => ({
     ...row,
     cells: cols.map((col): AgreementCell => {
-      if (col.group === row.group) return { group: col.group, diagonal: true, label: '', of: null, title: null, tint: null };
+      if (col.group === row.group) return empty(col.group);
       const pair = pairs.get(`${row.group}|${col.group}`);
       return pair ? shareCell(col.group, pair.share, pair.votes) : dash(col.group);
     }),
@@ -150,11 +159,11 @@ export function agreementTable(
 
 export interface CommitteeCell {
   group: number;
-  /** Under five reports on which two of the group voted: the count alone, pale. */
+  /** Under five reports on which a member of the group voted: the count alone, pale. */
   pale: boolean;
   /** „88%“, or „3 доклада“ for a pale cell. */
   main: string;
-  /** „от 120“: the reports on which at least two of the group voted (a tie among them is not support). */
+  /** „от 120“: the reports on which at least one of the group voted (a tie among them is not support). */
   of: string | null;
   title: string | null;
   tint: string | null;
@@ -188,7 +197,7 @@ export function committeeTable(groups: Groups, shown: readonly number[], rows: r
       passed: `${row.passed} · ${percent(row.passed, row.reports) ?? '–'}`,
       /* By the columns, not by the row's own list: a cell can then never
          stand under another group's heading. A group the row lacks had no
-         report with two members voting. */
+         report on which a member voted. */
       cells: shown.map((group): CommitteeCell => {
         const { supported, of } = row.groups.find((g) => g.group === group) ?? { supported: 0, of: 0 };
         if (of < MIN_REPORTS) {
@@ -197,7 +206,7 @@ export function committeeTable(groups: Groups, shown: readonly number[], rows: r
             pale: true,
             main: reportsOf(of),
             of: null,
-            title: `под ${MIN_REPORTS} доклада, по които са гласували поне двама членове на групата`,
+            title: `под ${MIN_REPORTS} доклада, по които е гласувал член на групата`,
             tint: null,
           };
         }

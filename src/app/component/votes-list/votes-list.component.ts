@@ -110,7 +110,9 @@ export class VotesListComponent {
       const seat = seatOf(votes, vote, member);
       if (seat >= 0) {
         const { group } = vote.seats[seat];
-        const position = groupPosition(votes, vote, group);
+        /* None where the councillor's ballot is the group's only one: no
+           councillor is compared with their own ballot. */
+        const position = groupPosition(votes, vote, seat);
         const starred = this.unread(vote, seat);
         row.mine = {
           ballot: ballotLabel(vote, seat) + (starred ? '*' : ''),

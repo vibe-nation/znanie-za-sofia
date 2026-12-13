@@ -6,9 +6,9 @@ import { agreementTable, type Independents } from '../../services/council-votes/
 
 /**
  * „Групите в съвета“: which groups vote together, a table with a row and a
- * column a group, over the votes with a divided council of the chosen period;
- * under the groups, the independents one by one, each over the time they are
- * independent, with no column of their own. Drawn from what it is given: the
+ * column a group, „Независими“ as a whole last, over the votes with a divided
+ * council of the chosen period; under the groups, the independents one by
+ * one, each over the time they are independent, with no column of their own. Drawn from what it is given: the
  * period's `groupTables` and `independentsWithGroups` once the votes are in
  * the browser, the summary's whole term before that and in the prerendered
  * page; `null` while neither is to be had (a year asked for before the votes

@@ -175,7 +175,7 @@ export class VotesPageComponent implements OnInit {
     const of = this.ofPeriod();
     if (data && of) return groupTables(data, of);
     const summary = this.votes();
-    return summary && this.period() === ALL ? { shown: summary.shown, agreement: summary.agreement } : null;
+    return summary && this.period() === ALL ? { shown: summary.shown, table: summary.table, agreement: summary.agreement } : null;
   });
 
   /**
