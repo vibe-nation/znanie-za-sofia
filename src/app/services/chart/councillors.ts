@@ -307,6 +307,15 @@ export function legendChips(data: CouncillorsData): LegendChip[] {
   ];
 }
 
+/** Whether a chip of the legend (`LegendChip.id`) lights a mandate: the
+    independents' every mandate that moved to them, a group's those that moved
+    to it, a party's those won on its list, moved or not. */
+export function chipHolds(chip: string, m: Pick<CouncilMandate, 'party' | 'group' | 'independent'>): boolean {
+  if (chip === INDEPENDENT_FOCUS) return !!m.independent;
+  if (chip.startsWith(GROUP_FOCUS_PREFIX)) return m.group?.id === chip.slice(GROUP_FOCUS_PREFIX.length);
+  return m.party === chip;
+}
+
 /** The legend folded to one row shows its first `fit` chips. A chip pressed
     while the legend was open may lie past them: it is brought to the front,
     so what the chart is lit by is never out of sight. A chip already in the
@@ -577,6 +586,19 @@ export function defaultWindow(min: Date | undefined, max: Date): ZoomWindow {
   return { start: Math.max(0, start), end: 100 };
 }
 
+/** The window, if it holds `from`–`to` (ms, on an axis from `min` to `max`);
+    else the window widened just enough to hold it, and no further than the
+    axis: a question that lights a bar out of view brings it into view
+    without losing what the reader had in view. */
+export function windowHolding(window: ZoomWindow, min: number, max: number, from: number, to: number): ZoomWindow {
+  const span = max - min;
+  if (span <= 0) return window;
+  const percent = (t: number) => ((t - min) / span) * 100;
+  const start = Math.max(0, Math.min(window.start, percent(from)));
+  const end = Math.min(100, Math.max(window.end, percent(to)));
+  return start === window.start && end === window.end ? window : { start, end };
+}
+
 /**
  * The councillors' chart: the mayors over the seats, a bar a mandate in its
  * party's colour, a row a seat, and a line at each council's first sitting.
@@ -632,15 +654,7 @@ export function councillorsChart(
     return !years || (y !== undefined && y >= years.min && y <= years.max);
   };
   const inFocus = (m: CouncilMandate) => inYears(m) && lit(m);
-  const lit = (m: CouncilMandate) =>
-    pickedNames.size
-      ? pickedNames.has(m.fullName)
-      : focus === null ||
-        (focus === INDEPENDENT_FOCUS
-          ? !!m.independent
-          : focus.startsWith(GROUP_FOCUS_PREFIX)
-            ? m.group?.id === focus.slice(GROUP_FOCUS_PREFIX.length)
-            : m.party === focus);
+  const lit = (m: CouncilMandate) => (pickedNames.size ? pickedNames.has(m.fullName) : focus === null || chipHolds(focus, m));
   /* A mayor is lit as a councillor of their party would be: by the party's
      chip, or by a pick of their name; never by the years in the council,
      where they never sat, nor by a group's chip or the independents'. */

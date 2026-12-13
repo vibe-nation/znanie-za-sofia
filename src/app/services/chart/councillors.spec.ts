@@ -26,6 +26,8 @@ import {
   MAYOR_GROUP,
   councillorsChartHeight,
   mayorTenures,
+  chipHolds,
+  windowHolding,
 } from './councillors';
 
 const mandate = (fullName: string, party: string, term: string, value: [string, string | null], replaces?: string): CouncilMandate => ({
@@ -512,5 +514,33 @@ describe('the mayors’ row', () => {
     const color = (name: string) => barsOf(chart).filter((b: any) => b.name === name)[0].itemStyle.color;
     expect(color('Нов Кмет')).toBe('#222222');
     expect(color('Първи Кмет')).toBe(fade('#9ca3af'));
+  });
+});
+
+describe('chipHolds', () => {
+  const m = { party: 'a', group: { id: 'g', from: '2025-01-01' }, independent: undefined };
+  it('holds a mandate by its party, its council group or its move to the independents', () => {
+    expect(chipHolds('a', m)).toBeTrue();
+    expect(chipHolds('b', m)).toBeFalse();
+    expect(chipHolds(GROUP_FOCUS_PREFIX + 'g', m)).toBeTrue();
+    expect(chipHolds(GROUP_FOCUS_PREFIX + 'h', m)).toBeFalse();
+    expect(chipHolds(INDEPENDENT_FOCUS, m)).toBeFalse();
+    expect(chipHolds(INDEPENDENT_FOCUS, { party: 'a', independent: {} })).toBeTrue();
+  });
+});
+
+describe('windowHolding', () => {
+  it('widens the window just enough to hold the stretch', () => {
+    expect(windowHolding({ start: 40, end: 100 }, 0, 1000, 100, 200)).toEqual({ start: 10, end: 100 });
+    expect(windowHolding({ start: 0, end: 30 }, 0, 1000, 100, 500)).toEqual({ start: 0, end: 50 });
+  });
+
+  it('keeps the window that already holds it', () => {
+    const window = { start: 5, end: 60 };
+    expect(windowHolding(window, 0, 1000, 100, 200)).toBe(window);
+  });
+
+  it('stays within the axis', () => {
+    expect(windowHolding({ start: 40, end: 60 }, 0, 1000, -500, 2000)).toEqual({ start: 0, end: 100 });
   });
 });
