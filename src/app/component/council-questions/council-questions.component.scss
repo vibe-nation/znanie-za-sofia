@@ -313,12 +313,34 @@
   box-shadow: var(--shadow-md);
 }
 
-/* With a side panel open on a wide screen, the strip stops at its edge, so
-   its ✕ stays in sight. Narrower, the panel takes nearly the whole width and
-   the strip under it would be a sliver: there it lies under the panel. */
-@media (min-width: 1000px) {
+/* With a side panel open, the strip stops at its edge, so its buttons stay in
+   sight: from 769 px, where the panel pushes the page aside by its width
+   (`pages.scss`) and the strip keeps to the page. Narrower, the panel lies
+   over the page and takes nearly the whole width, and so it does over the
+   strip. */
+@media (min-width: 769px) {
   :host-context(body:has(.detail-panel.open)) .cq-strip {
     right: var(--reading-panel-w);
+  }
+}
+
+/* Up to 999 px the page beside the panel is a narrow column, too narrow for
+   the words and the two buttons on one line: the words take the line, and
+   the buttons the one under it, on the right, kept close enough to share it
+   at 769 px. */
+@media (min-width: 769px) and (max-width: 999px) {
+  :host-context(body:has(.detail-panel.open)) .cq-strip {
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    padding-inline: 0.5rem;
+  }
+
+  :host-context(body:has(.detail-panel.open)) .cq-strip-text {
+    flex-basis: 100%;
+  }
+
+  :host-context(body:has(.detail-panel.open)) .cq-strip-back {
+    margin-left: auto;
   }
 }
 

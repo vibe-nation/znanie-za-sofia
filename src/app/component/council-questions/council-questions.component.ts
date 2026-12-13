@@ -5,6 +5,7 @@ import {
   DestroyRef,
   ElementRef,
   Injector,
+  NgZone,
   afterNextRender,
   computed,
   effect,
@@ -132,11 +133,15 @@ export class CouncilQuestionsComponent {
 
     /* The next question, ROTATE_MS after this one came or after the last
        pause ended. The timer goes with the effect's run, so any pause or a
-       press clears it. */
+       press clears it. It runs outside Angular's zone: a timer always
+       pending in it keeps the app from ever being stable, and hydration,
+       which waits for that, gives up with a warning (NG0506). The turn
+       itself comes back into the zone, to be drawn. */
+    const zone = inject(NgZone);
     effect((onCleanup) => {
       if (!this.rotates()) return;
       this.index();
-      const timer = setTimeout(() => this.turn(1, false), ROTATE_MS);
+      const timer = zone.runOutsideAngular(() => setTimeout(() => zone.run(() => this.turn(1, false)), ROTATE_MS));
       onCleanup(() => clearTimeout(timer));
     });
 
