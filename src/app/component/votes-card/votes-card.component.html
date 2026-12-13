@@ -3,7 +3,7 @@
 @let ref = reference();
 <article class="vc" aria-labelledby="vc-title">
   <p class="vc-where">{{ h.where }}</p>
-  <h2 class="vc-title" id="vc-title">{{ h.title }}</h2>
+  <h2 class="vc-title" id="vc-title" tabindex="-1">{{ h.title }}</h2>
   @if (h.heading) {
     <p class="vc-heading">{{ h.heading }}</p>
   }
@@ -109,6 +109,10 @@
     </section>
   }
 
+  @if (anyUnsure()) {
+    <p class="vc-note vc-unsure-note">{{ unsureNote }}</p>
+  }
+
   @if (c.notes.length) {
     <section class="vc-block">
       <h3 class="vc-block-head">Бележки в протокола</h3>
@@ -129,6 +133,15 @@
       }
     </section>
   }
+
+  <!-- What the outcome rests on: the chairman's words as the protocol's text
+       has them, whole (declarations of several councillors run in them). For
+       a scanned protocol the note under the reference says the text is from
+       machine reading. -->
+  <section class="vc-block vc-words">
+    <h3 class="vc-block-head">Думите на председателя</h3>
+    <p class="vc-quote">„{{ vote().outcome }}“</p>
+  </section>
 
   <section class="vc-block vc-ref">
     <h3 class="vc-block-head">Къде да проверите</h3>

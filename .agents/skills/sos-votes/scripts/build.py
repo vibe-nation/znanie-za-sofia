@@ -58,7 +58,8 @@ if rate < 0.99:
     failed.append('match rate below 99%: the parser misreads something, look at the mismatches parse.py printed')
 
 # What the page may count: only verified votes enter its numbers, so the reasons of the rest are printed here
-# (a vote may have more than one). Quorum checks are no decision and are left out by the analysis.
+# (a vote may have more than one; `opinion-vote` is a vote on the leading committee's opinion against the report,
+# protocol.opinion_vote). Quorum checks are no decision and are left out by the analysis.
 reasons = collections.Counter(r for v in lists for r in v['reasons'])
 ballots = [b for v in lists for b in v['declared']]
 print(f'audit of roll-call votes: {len(lists)} in all')
@@ -66,6 +67,7 @@ for label, n in [('verified', sum(v['verified'] for v in lists)),
                  ('count-mismatch', reasons['count-mismatch']),
                  ('count-unread', reasons['count-unread']),
                  ('outcome-unread', reasons['outcome-unread']),
+                 ('opinion-vote', reasons['opinion-vote']),
                  ('no-quorum', reasons['no-quorum']),
                  ('quorum checks (left out)', sum(v['result'] == 'quorum' for v in lists))]:
     print(f'  {label:<24} {n}')
@@ -76,6 +78,20 @@ print(f"  {'with a declared ballot':<24} {sum(bool(v['declared']) for v in lists
 print(f"  {'from scanned protocols':<24} {sum(v['scanned'] for v in lists)}")
 # A revote drops the vote before it, a vote printed twice its first print (analyze.py prints how many of those).
 print(f"  {'revotes':<24} {sum(v['kind'] == 'revote' for v in lists)}")
+# The outcome is the chairman's words, never the counts (protocol.read_outcome): the council's majorities differ
+# from point to point. But a verified adoption with no more „за“ than the rest is worth a person's eyes on the page,
+# for the words may be damaged in a way no rule knows yet ("Ие се приема" was read as an adoption once). The list is
+# for reading only: it decides nothing, and an adoption that stands on the page stays one.
+# Each line ends with the outcome's last 120 characters: the verdict stands at its end, after the declarations of
+# ballots that often open it.
+few = [v for v in lists if v['verified'] and v['result'] == 'passed'
+       and v['announced']['for'] <= v['announced']['against'] + v['announced']['abstain']]
+print(f"  verified adoptions with „за“ not more than „против“ + „въздържали се“, for reading, never for deciding "
+      f"(read each outcome on its page) ({len(few)})")
+for v in few:
+    a = v['announced']
+    print(f"    {v['session_id']}-{v['seq']} p.{v['page']} {a['for']}/{a['against']}/{a['abstain']}: "
+          f"{' '.join(v['outcome'].split())[-120:]}")
 # Votes the protocols print that the data does not have (parse.py): counts under a head it does not read, with a
 # roll call no vote took. They are not counted anywhere; a rise means a new form of head to read.
 missed = load(data / 'missed-results.json')

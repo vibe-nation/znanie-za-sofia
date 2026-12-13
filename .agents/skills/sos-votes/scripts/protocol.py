@@ -32,11 +32,14 @@ _ACCEPTED = re.compile(r'приемат? се|се приемат?|е прие(?
 # A misprinted negation ("Предложението на е прието", "Не ес приема") reads as acceptance, yet its counts show a
 # rejection: a negation-like word before "прие…" that is not one of the rejections above leaves the outcome unread.
 _MISPRINT = re.compile(r'\bна е прие|\bне\s+[а-я]{1,3}\s+прие', re.I)
-# "Реално …" after the outcome says what the vote meant in effect: "Становището на водещата комисия е прието. Реално
-# докладът е отхвърлен." (session 2024-07-11-15). The motion was then the committee's opinion, not the report, so a
-# ballot "За" may have been one against the report, whether the words seem to agree or not. Only a sentence that
-# begins with it: a speaker's "няма реално да подкрепим" in the middle of one qualifies nothing.
-_IN_EFFECT = re.compile(r'(?:^|(?<=[.!?]))\s*Реално\b')
+# The text layer garbles "Не" at the head of the chairman's sentence: "Ие се приема", "Пе се приема", "Jle се
+# приема", a Latin "He" or "lie" (2025-02-13-30-59, 2025-01-16-28-22, 2024-04-11-08-50: the page prints "Не се
+# приема"). No rejection is found and "се приема" reads as an adoption. A sentence that begins with a word of one to
+# four signs other than "Не" right before the verb is such a negation: the texts have no adoption of that shape (an
+# adoption begins with the verb, "Приема се", or with a longer noun, "Предложението се приема"; a short word inside
+# the sentence, "Дневният ред се приема", "Точка 6 е приета", is no start). Left unread, never guessed a rejection.
+_GARBLED_NEGATION = re.compile(r'(?:^|(?<=[.!?])|(?<=[“”"]-))\s*(?!не\s)[^\s.!?]{1,4}\s+'
+                               r'(?:се\s+приемат?|е\s+прие(?:то|т|та)|са\s+приети)\b', re.I)
 # OCR reads the count's digits as these letters and signs; anything else is left unread rather than guessed.
 # A bracket is a 0 (by the roll calls: "(" 158 times, "(0" 166, ")" 47, "()" 38, "(0)" 9, "1)" once for 10, never
 # otherwise). A lone "|" is a 1 (136 times; 4 times it was a 0 on the page, which the roll call then shows as a
@@ -185,12 +188,13 @@ def read_outcome(text):
     A rejection is cut out before acceptance is looked for ("не се приема" holds "се приема"); words of both
     kinds, or of neither, leave the outcome unread for a person to settle. "No decision for want of quorum" is
     'no-quorum' only when it is all the chairman says of the outcome and names the quorum; so is a rejection that
-    names the quorum in the same sentence ("Не се приема решение, тъй като няма кворум"). An outcome the
-    chairman qualifies "Реално …" is unread, agreeing or not: the motion was a committee's opinion on the report, and
-    what a ballot on it meant for the report is not for the parser to settle.
+    names the quorum in the same sentence ("Не се приема решение, тъй като няма кворум"). A negation the text
+    damaged at the head of the sentence ("Ие се приема") leaves it unread. Whether the motion was the report or a
+    committee's opinion on it is not read here (see opinion_vote), so a sentence beginning "Реално …", the chairman's
+    word on what the outcome meant for the report, is left out: "Становището на водещата комисия е прието. Реално
+    докладът е отхвърлен." reads as adopted, and opinion_vote says what was adopted.
     """
-    if _IN_EFFECT.search(text):
-        return 'unread'
+    text = ' '.join(s for s in re.split(r'(?<=[.!?])\s+', text) if not _IN_EFFECT.match(s))
     # A rejection that names the quorum in its own sentence is no rejection, whatever the words: "Не се приема
     # решение, тъй като няма кворум за това" (2025-07-24-43-88), "… поради липса на кворум". A rejection in one
     # sentence and "Няма кворум" in another stay apart: that is a rejection and a quorum check.
@@ -203,13 +207,87 @@ def read_outcome(text):
     rejected = bool(_REJECTED.search(text))
     rest = _REJECTED.sub(' ', text)
     accepted = bool(_ACCEPTED.search(rest))
-    if (rejected and accepted) or _MISPRINT.search(rest):
+    if (rejected and accepted) or _MISPRINT.search(rest) or _GARBLED_NEGATION.search(text):
         return 'unread'
     if rejected:
         return 'failed'
     if accepted:
         return 'passed'
     return 'quorum' if re.search(r'кворум', text, re.I) else 'unread'
+
+
+# When the leading committee does not support a report, the chairman puts its opinion to the vote, not the report
+# ("гласуваме водещата комисия, която не подкрепя, така че ние ако искаме да подкрепим доклада, трябва да не
+# подкрепим становището на водещата комисия", 2024-04-11-08): a ballot "За" is then one against the report, and
+# "прието" says the report fell. The chairman's words say so in one of these ways.
+_ADOPT = r'(?:приемат?|прието|приет[ао]?|приети)'
+_NEGATIVE = r'(?:отрицателн|негативн)\w*'
+# The outcome names the opinion as what was adopted or not: "Не се приема становището на водещата …", "Не е прието
+# становището на Транспортна комисия", "Становището на Комисията по икономика не е прието". Not "докладът със
+# становището" (the report as the committee changed it), nor "проект за решение, съгласно становището".
+_OPINION_ADOPTED = re.compile(_ADOPT + r'(?:\s+се)?\s+(?:' + _NEGATIVE + r'\s+)?становище', re.I)
+_OPINION_FIRST = re.compile(r'^\s*(?:' + _NEGATIVE + r'\s+)?становището\s+на\b.*' + _ADOPT, re.I)
+# ... or names a negative opinion ("Не се приема негативното становище на …"), or rejects the report in line with an
+# opinion "която не подкрепя" it: "Не се приема предложението на вносителя, съгласно становището на водещата …
+# комисия …, която не подкрепя доклада". Without those words "съгласно становището" may be the opinion of a committee
+# that supports the report put to the vote and short of its majority (2026-11-05-71-6, "Тук ни трябват 41 гласа").
+_NEGATIVE_OPINION = re.compile(_NEGATIVE + r'\s+становищ', re.I)
+_NOT_SUPPORTING = re.compile(r'(?:която|които|което)\s+не\s+подкрепя', re.I)
+# "Реално …" after the outcome says what the vote meant for the report: "Становището на водещата комисия е прието.
+# Реално докладът е отхвърлен." (2024-07-11-15). Only a sentence that begins with it.
+_IN_EFFECT = re.compile(r'^\s*Реално\b')
+# The chairman's call before the result: "Подлагам на гласуване …", "Гласуваме …", with the opinion as its object
+# ("становището на водещата комисия", "негативното становище", "с негативното становище"; not "със становището",
+# the report with the committee's changes). The words from the call on say which way the opinion goes: against the
+# report ("което е отрицателно", "която не подкрепя доклада", "трябва да не подкрепим / да отхвърлим
+# становището"), or for it ("Подкрепяме го", "която подкрепя доклада"): an opinion that supports the report,
+# alone or with changes, is the report's vote, and „за“ is support for it (2026-05-14-61, 2024-07-25-16-80). Words of
+# both kinds leave it an opinion vote.
+_CALL = re.compile(r'(?:подлага(?:м|ме)?\s+на\s+(?:пре)?гласуване|гласуваме|да\s+гласуваме)\b[\s,]*(?:колеги[\s,]*)?',
+                   re.I)
+_CALLED_OPINION = re.compile(r'(?:първо\s+|отново\s+)?(?:(?:с\s+)?' + _NEGATIVE + r'\s+становище|становището\b)', re.I)
+_SAID_NEGATIVE = re.compile(r'отрицателн|негативн|не\s+подкрепя(?:ме)?\s+(?:\d+\s+)?(?:доклада|проекта)'
+                            r'|(?:не\s+подкрепим|отхвърлим)\s+(?:\S+\s+)?становището', re.I)
+_SAID_SUPPORTING = re.compile(r'подкрепяме\s+го\b|(?:която|което|които)\s+подкрепя(?:т)?\b', re.I)
+
+
+def _called(before):
+    """What the chairman's last call before the result put to the vote, where it named an opinion: 'against' where
+    the words from it on say the opinion is against the report (or say both ways), 'for' where they say it supports
+    the report, None where the last call names no opinion or no way. A call with nothing after it ("Гласуваме,
+    колеги.", "Моля да гласуваме.") is the call of the one before; what is to come ("ще гласуваме доклада",
+    "трябва да гласуваме против") calls nothing. Only the last call counts: the stretch may hold the call of a vote
+    the parser does not read ("Гласували: …"), and then the report's own (2024-06-27-14-34)."""
+    before = re.sub(r'\s+', ' ', before)
+    calls = [c for c in _CALL.finditer(before)
+             if not re.search(r'(?:\bще|\bтрябва(?:\s+да)?)\s+$', before[:c.start()], re.I)
+             and not re.match(r'\s*(?:[.!?]|режим\b|$)', before[c.end():], re.I)]
+    if not calls or not _CALLED_OPINION.match(before, calls[-1].end()):
+        return None
+    if _SAID_NEGATIVE.search(before, calls[-1].start()):
+        return 'against'
+    return 'for' if _SAID_SUPPORTING.search(before, calls[-1].start()) else None
+
+
+def opinion_vote(outcome, before):
+    """True when the vote was on the leading committee's opinion against the report, not on the report.
+
+    `outcome` is the chairman's words after the result, `before` the text where he calls the vote: from the vote
+    before (its roll call, or the agenda point's heading) to this result, and for a revote the call of the vote it
+    revotes as well. Read from those words alone: the outcome is qualified "Реално …", names a negative opinion, or
+    rejects the report in line with an opinion that does not support it; or the chairman called the opinion and said
+    it was against the report; or the outcome names the opinion as what was adopted or not and the chairman did not
+    say the opinion supports the report. A plain rejection, and the report with a committee's changes, are not."""
+    sentences = [s for s in re.split(r'(?<=[.!?])\s+', re.sub(r'\s+', ' ', outcome))]
+    decided = [s for s in sentences if re.search(r'прие|отхвърл', s, re.I)]
+    if any(_IN_EFFECT.match(s) for s in sentences) or any(
+            _NEGATIVE_OPINION.search(s) or (re.search(r'становищ', s, re.I) and _NOT_SUPPORTING.search(s))
+            for s in decided):
+        return True
+    called = _called(before)
+    if called:
+        return called == 'against'
+    return any(_OPINION_ADOPTED.search(s) or _OPINION_FIRST.search(s) for s in decided)
 
 
 def _clause_start(window):

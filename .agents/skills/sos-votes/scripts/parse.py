@@ -20,8 +20,10 @@ heading before), and
 Every vote also says how sure it is. `announced` is the counts as the protocol prints them (None where OCR left
 no number), `result` the chairman's words read by protocol.read_outcome, `declared` the ballots councillors
 declare after the roll call (a damaged surname only for a seat with no ballot in the roll call, with `read`).
-`verified` holds only when all three counts were read, equal the roll call, and the outcome was read; `reasons`
-says what failed. `totals` keeps its old meaning (an unread count replaced by the roll call's) for the dashboard,
+`verified` holds only when all three counts were read, equal the roll call, and the outcome was read, and the vote
+was not on the leading committee's opinion against the report (`opinion`, protocol.opinion_vote: then „за“ was a
+ballot against the report, the result is `unread` and the reason `opinion-vote`); `reasons` says what failed.
+`motion` is the chairman's last call to vote before the result, empty where the call is all there is. `totals` keeps its old meaning (an unread count replaced by the roll call's) for the dashboard,
 which counts every vote. `kind` is `revote` when the chairman calls a revote („Прегласува…“, „Режим на
 прегласуване“, the head „Резултат от прегласуването:“) anywhere between the vote before's roll call and the result,
 within the agenda item; a returned act put to the vote again is no revote (protocol.revote_said).
@@ -30,7 +32,7 @@ import json, os, pathlib, re, sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))  # -I keeps the script's folder out of the path
 from protocol import (clean_subject, counts_line, declared, paged_lines, printed_page, read_count,  # noqa: E402
-                      item_number, read_item, read_outcome, read_result, revote_said, three_counts)
+                      item_number, opinion_vote, read_item, read_outcome, read_result, revote_said, three_counts)
 
 sessions_path, txt_dir, roster_path, out = sys.argv[1:5]
 
@@ -154,7 +156,9 @@ def quote_of(line):
 def verdict(v):
     """(verified, reasons): verified only when every announced count was read and equals the roll call and the
     chairman's words give the outcome. A quorum check is neither; the analysis leaves it out. A vote that
-    decided nothing for want of quorum is no decision to count."""
+    decided nothing for want of quorum is no decision to count. A vote on the leading committee's opinion against the
+    report (`opinion`, protocol.opinion_vote) is never verified, whatever its words: „за“ there was a ballot against
+    the report. Its words are unread as well only where they do not read on their own (a negation the text damaged)."""
     if v['result'] == 'quorum':
         return False, []
     if v['result'] == 'no-quorum':
@@ -165,9 +169,26 @@ def verdict(v):
         reasons.append('count-mismatch')
     if any(a[k] is None for k in KEYS):
         reasons.append('count-unread')
-    if v['result'] == 'unread':
+    if (read_outcome(v['outcome']) if v['opinion'] else v['result']) == 'unread':
         reasons.append('outcome-unread')
+    if v['opinion']:
+        reasons.append('opinion-vote')
     return not reasons, reasons
+
+
+def motion_of(between):
+    """The chairman's last call to vote in `between` and what follows it to the end of the sentence, or '' where the
+    call is all there is („Преминаваме към гласуване .“, „Гласуваме , колеги.“): that is no motion. The space the
+    text puts before a comma is taken out."""
+    mm = None
+    for mm in re.finditer(r'(Подлагам на гласуване|Преминаваме към гласуване|Гласуваме|Да гласуваме)\s*(.{0,260})', between):
+        pass
+    if not mm:
+        return ''
+    motion = re.split(r'(?<=[.!?])\s+(?=[А-Я])', (mm.group(1) + ' ' + mm.group(2)).strip())[0][:260]
+    if re.fullmatch(r'[\s,.!?:;]*(?:колеги[\s,.!?]*)?', motion[len(mm.group(1)):]):
+        return ''
+    return re.sub(r'\s+,', ',', motion)
 
 
 sessions = json.load(open(sessions_path, encoding='utf-8'))
@@ -196,7 +217,7 @@ for s in sessions:
     # last_end: where the previous vote's scan stopped (or the item began), for the motion; vote_end: the line after
     # the previous vote's roll call (or its result line, without one), for a revote's call; None before the item's
     # first vote.
-    i, last_end, vote_end = 0, 0, None
+    i, last_end, vote_end, prev_call = 0, 0, None, ''
     taken = set()  # the lines of roll-call names some vote of this session took
     while i < len(lines):
         line = lines[i]
@@ -206,7 +227,7 @@ for s in sessions:
             block = item_heading(lines, i)
             subject = 'Дневен ред и процедурни въпроси' if item == 0 else item_subject(block)
             heading = block[0] if block else None
-            last_end, vote_end = i, None
+            last_end, vote_end, prev_call = i, None, ''
             i += 1
             continue
         m = read_result(line)
@@ -223,11 +244,7 @@ for s in sessions:
             j += 1
         context = [l.strip() for l in lines[max(0, i - 6):i] if l.strip()][-4:]
         # the motion: last "Подлагам на гласуване …" (or similar) since the previous vote or item heading
-        between = ' '.join(l.strip() for l in lines[max(last_end, i - 60):i])
-        mm = None
-        for mm in re.finditer(r'(Подлагам на гласуване|Подлагам на гласуване|Преминаваме към гласуване|Гласуваме|Да гласуваме)\s*(.{0,260})', between):
-            pass
-        motion = re.split(r'(?<=[.!?])\s+(?=[А-Я])', (mm.group(1) + ' ' + mm.group(2)).strip())[0][:260] if mm else ''
+        motion = motion_of(' '.join(l.strip() for l in lines[max(last_end, i - 60):i]))
         names, k, gap, first_name, last_name = {}, j, 0, None, None
         while k < len(lines) and gap < (4 if names else 12):
             # Another result ends the search, also one under a head read_result does not read: its names are its own
@@ -255,7 +272,6 @@ for s in sessions:
             if not PAGE_NO.match(later):
                 outcome.append(later)
         outcome = re.sub(r'\s+', ' ', ' '.join(outcome)).strip()
-        result = read_outcome(outcome)
         seq += 1
         cnt = (sum(v == 'for' for v in names.values()), sum(v == 'against' for v in names.values()),
                sum(v == 'abstain' for v in names.values()))
@@ -272,6 +288,17 @@ for s in sessions:
         kind = ('revote' if called else
                 'main' if any('основен въпрос' in c or 'Окончателно гласуване' in c for c in context[-3:]) else
                 'disputed' if m['head'].startswith('Оспорено') else 'other')
+        # Was the leading committee's opinion against the report put to the vote, not the report (protocol.opinion_vote)?
+        # The chairman calls it between the vote before (its roll call, or the item's heading) and this result; a
+        # revote takes the vote it revotes again, whose call stands above that vote, so its call is that vote's call
+        # and its own. Then the vote is unread: „за“ there was a ballot against the report, and „прието“ says the
+        # report fell. A vote that decided nothing for want of quorum, or a quorum check, stays what it is.
+        result = read_outcome(outcome)
+        call = ' '.join(l.strip() for l in lines[max(last_end if vote_end is None else vote_end, i - 60):i])
+        call = (prev_call + ' ' + call) if called else call
+        opinion = result in ('passed', 'failed', 'unread') and opinion_vote(outcome, call)
+        result = 'unread' if opinion else result
+        prev_call = call
         page = page_of[i]
         v = {'session': s['no'], 'session_id': s['id'], 'date': s['date'], 'seq': seq, 'item': item, 'subject': subject,
              'heading': heading, 'kind': kind, 'motion': motion, 'context': ' / '.join(context),
@@ -280,7 +307,7 @@ for s in sessions:
              # left at the foot of an OCR'd page is a stray number, so a scanned protocol gives none.
              'printed_page': None if scanned else printed_page(page_lines[page]),
              'quote': quote_of(line[m['start']:]), 'scanned': scanned,
-             'outcome': outcome, 'result': result, 'passed': result == 'passed',
+             'outcome': outcome, 'result': result, 'passed': result == 'passed', 'opinion': opinion,
              'announced': dict(zip(KEYS, (read_count(g) for g in m['counts']))),
              'totals': {'for': tot[0], 'against': tot[1], 'abstain': tot[2]},
              'unclear': [k for k, g in zip(KEYS, m['counts']) if not g.isdigit()],

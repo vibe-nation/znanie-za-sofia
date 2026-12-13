@@ -28,7 +28,7 @@
       <dd class="votes-tile-number">{{ tiles()?.failed ?? '…' }}</dd>
     </div>
     <div class="votes-tile">
-      <dt>заседания с поименни гласувания</dt>
+      <dt>заседания с гласувания на страницата</dt>
       <dd class="votes-tile-number">{{ tiles()?.sessions ?? '…' }}</dd>
     </div>
   </dl>
@@ -103,6 +103,11 @@
       @if (failed()) {
         <p class="pg-empty votes-error" role="alert">Данните не се заредиха. Опитайте отново.</p>
       } @else if (d) {
+        @if (chosen().stale) {
+          <!-- A kept link whose id now names another vote, or none: a change of
+               the reading renumbered the votes of that sitting. -->
+          <p class="votes-member votes-stale" role="status">Връзката е към гласуване от по-стара версия на данните. Потърсете го в списъка по тема.</p>
+        }
         @if (memberName(); as name) {
           <p class="votes-member">
             <!-- No link back to all the votes here: „← всички съветници“ at

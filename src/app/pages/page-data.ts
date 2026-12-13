@@ -6,6 +6,8 @@ import type { CasesData } from '../services/chart/cases';
 import { type CompaniesData, type CompanyTable, companyTables } from '../services/chart/companies-data';
 import type { SourcedText } from '../models';
 import { RosterAccused, casesRoster } from '../services/page-rosters';
+import { decode, type VotesFile } from '../services/council-votes/model';
+import { type VotesSummary, summary } from '../services/council-votes/stats';
 
 /* The route resolvers of the pages: each hands its page what it prints, from
    the HTML the build wrote when there is one (see `CatalogService.pageData`). */
@@ -36,3 +38,9 @@ export const pageTextResolver = (page: 'companies'): ResolveFn<SourcedText> => {
 /* The tables under the companies' chart, for the same reason. */
 export const companyTablesResolver: ResolveFn<CompanyTable[]> = () =>
   inject(CatalogService).fileData<CompaniesData, CompanyTable[]>('companies', 'companies.json', (data) => companyTables(data));
+
+/* The numbers of the whole term for the page of the council's votes, some
+   16 KB of the 4 MB file: the build writes them into the HTML, and the page
+   shows them at once while the browser fetches the file itself. */
+export const votesSummaryResolver: ResolveFn<VotesSummary> = () =>
+  inject(CatalogService).fileData<VotesFile, VotesSummary>('votes', 'council-votes.json', (file) => summary(decode(file)));

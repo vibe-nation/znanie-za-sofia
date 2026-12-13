@@ -20,6 +20,8 @@ export const serverRoutes: ServerRoute[] = [
   { path: PATHS.councillors, renderMode: RenderMode.Prerender },
   { path: PATHS.companies, renderMode: RenderMode.Prerender },
   { path: PATHS.cases, renderMode: RenderMode.Prerender },
+  /* The title, the lead and the term's numbers; the votes themselves are listed in the browser. */
+  { path: PATHS.votes, renderMode: RenderMode.Prerender },
   {
     path: `${PATHS.event}/:slug`,
     renderMode: RenderMode.Prerender,

@@ -303,6 +303,91 @@ DAMAGED = """Точка 16 (шестнадесета)
      3. Радослав Александров: За
 """
 
+# A vote on the leading committee's negative opinion, called by the chairman, and its revote, which revotes the same
+# motion; a plain rejection of the report with the committee's supporting opinion (2026-11-05-71-6); a negation the
+# text layer garbled in an opinion vote and in a plain one; and motions: the call alone, and a space before a comma
+# (a speech between a roll call and the next call, as the motion is read from where the search for names stopped).
+OPINION = """Точка 1 (Първа)
+Доклад № СОА24-ВК66-20 от г-н Б. Бонев, относно
+първото.
+Постоянната комисия по икономика, като водеща, не подкрепя доклада.
+Господин Председател: Гласуваме негативното становище на водещата комисия. Режим на гласуване.
+Гласуване по основен въпрос:
+Окончателно гласуване:
+Резултат от гласуването: 'за' - 2, 'против' - 1 и 'въздържали се' - 0. Не се приема предложението на
+вносителя, съгласно становището на водещата Постоянна комисия по икономика.
+     1. Анна Стойкова: За
+     2. Борис Бонев: За
+     3. Радослав Александров: Против
+Господин Председател: Прегласуване, колеги.
+Прегласуване:
+Резултат от гласуването: 'за' - 2, 'против' - 0 и 'въздържали се' - 1. Не се приема предложението на
+вносителя, съгласно становището на водещата Постоянна комисия по икономика.
+     1. Анна Стойкова: За
+     2. Борис Бонев: За
+     3. Радослав Александров: Въздържал се
+
+Точка 2 (Втора)
+Доклад № СОА24-ВК66-21 от г-н Б. Бонев, относно
+второто.
+Господин Председател: Гласуваме със становището на Комисията по икономика, която приема новия проект за
+решение. Тук ни трябват 41 гласа. Режим на гласуване.
+Гласуване по основен въпрос:
+Окончателно гласуване:
+Резултат от гласуването: 'за' - 2, 'против' - 1 и 'въздържали се' - 0. Не се приема предложения нов
+проект за решение, съгласно становището на водещата Постоянна комисия по икономика.
+     1. Анна Стойкова: За
+     2. Борис Бонев: За
+     3. Радослав Александров: Против
+
+Точка 3 (Трета)
+Доклад № СОА24-ВК66-22 от г-н Б. Бонев, относно
+третото.
+Господин Председател: Колеги. Преминаваме към гласуване .
+Резултат от гласуването: 'за' - 2, 'против' - 1 и 'въздържали се' - 0. Jle се приема предложението на
+вносителя, съгласно становището на водещата Постоянната комисия по икономика, която не подкрепя доклада.
+     1. Анна Стойкова: За
+     2. Борис Бонев: За
+     3. Радослав Александров: Против
+Борис Бонев - Изказване - Благодаря.
+Това е важно.
+Моля да подкрепите.
+Благодаря.
+Господин Председател: Гласуваме , колеги.
+Резултат от гласуването: 'за' - 1, 'против' - 2 и 'въздържали се' - 0. Ие се приема предложението.
+     1. Анна Стойкова: За
+     2. Борис Бонев: Против
+     3. Радослав Александров: Против
+Борис Бонев - Изказване - Благодаря.
+Това е важно.
+Моля да подкрепите.
+Благодаря.
+Господин Председател: Подлагам на гласуване предложението на господин Бонев , направено в зала.
+Резултат от гласуването: 'за' - 3, 'против' - 0 и 'въздържали се' - 0. Приема се.
+     1. Анна Стойкова: За
+     2. Борис Бонев: За
+     3. Радослав Александров: За
+
+Точка 4 (Четвърта)
+Доклад № СОА24-ВК66-23 от г-н Б. Бонев, относно
+четвъртото.
+Господин Председател: Гласуваме становището на Комисията по финанси. Подкрепяме го. Режим на гласуване.
+Гласуване по основен въпрос:
+Окончателно гласуване:
+Резултат от гласуването: 'за' - 3, 'против' - 0 и 'въздържали се' - 0. Приема се становището на водещата
+Постоянна комисия по финанси и бюджет.
+     1. Анна Стойкова: За
+     2. Борис Бонев: За
+     3. Радослав Александров: За
+Господин Председател: Прегласуване, колеги.
+Прегласуване:
+Резултат от гласуването: 'за' - 2, 'против' - 0 и 'въздържали се' - 1. Приема се становището на водещата
+Постоянна комисия по финанси и бюджет.
+     1. Анна Стойкова: За
+     2. Борис Бонев: За
+     3. Радослав Александров: Въздържал се
+"""
+
 
 class Parse(unittest.TestCase):
     @classmethod
@@ -318,7 +403,8 @@ class Parse(unittest.TestCase):
                  {'id': '2024-03-01-05', 'no': 5, 'date': '2024-03-01'},
                  {'id': '2024-03-15-06', 'no': 6, 'date': '2024-03-15'},
                  {'id': '2024-03-29-07', 'no': 7, 'date': '2024-03-29'},
-                 {'id': '2024-04-12-08', 'no': 8, 'date': '2024-04-12'}]), encoding='utf-8')
+                 {'id': '2024-04-12-08', 'no': 8, 'date': '2024-04-12'},
+                 {'id': '2024-04-26-09', 'no': 9, 'date': '2024-04-26'}]), encoding='utf-8')
             (tmp / 'councillors.json').write_text(json.dumps({'councillors': [
                 {'name': n, 'term': '2023'} for n in ('Анна Стойкова', 'Борис Бонев', 'Радослав Александров')]},
                 ensure_ascii=False), encoding='utf-8')
@@ -334,6 +420,7 @@ class Parse(unittest.TestCase):
             (tmp / 'texts' / 'protokol-2024-03-15-06.layer.txt').write_text(HEADS, encoding='utf-8')
             (tmp / 'texts' / 'protokol-2024-03-29-07.layer.txt').write_text(UNDER, encoding='utf-8')
             (tmp / 'texts' / 'protokol-2024-04-12-08.ocr.txt').write_text(DAMAGED, encoding='utf-8')
+            (tmp / 'texts' / 'protokol-2024-04-26-09.layer.txt').write_text(OPINION, encoding='utf-8')
             run = subprocess.run([sys.executable, '-I', str(SCRIPT), tmp / 'sessions.json', tmp / 'texts',
                                   tmp / 'councillors.json', tmp / 'votes.json'], capture_output=True, text=True)
             if run.returncode:
@@ -517,6 +604,41 @@ class Parse(unittest.TestCase):
         self.assertEqual((unknown['item'], unknown['subject'], unknown['heading']),
                          (None, 'Неизвестното', 'Доклад № СОА24-ВК66-17 от г-н Б. Бонев, относно'))
         self.assertEqual((unknown['kind'], unknown['verified']), ('other', True))
+
+    def opinion(self):
+        return [v for v in self.votes if v['session_id'] == '2024-04-26-09']
+
+    def test_a_vote_on_the_committees_negative_opinion_is_unread_and_never_verified(self):
+        # the counts agree and the words read as a rejection, but "за" was a ballot against the report
+        first, revote = self.opinion()[:2]
+        self.assertEqual((first['result'], first['passed'], first['verified'], first['reasons']),
+                         ('unread', False, False, ['opinion-vote']))
+        self.assertEqual(first['motion'], 'Гласуваме негативното становище на водещата комисия.')
+        # the revote's own call says nothing of the opinion: it revotes the motion of the vote before it
+        self.assertEqual((revote['kind'], revote['result'], revote['reasons']), ('revote', 'unread', ['opinion-vote']))
+
+    def test_a_plain_rejection_in_line_with_a_supporting_opinion_stays_a_rejection(self):
+        plain = self.opinion()[2]
+        self.assertEqual((plain['item'], plain['result'], plain['verified'], plain['reasons']),
+                         (2, 'failed', True, []))
+
+    def test_a_garbled_negation_is_unread_with_its_own_reason_beside_the_opinion(self):
+        garbled_opinion, garbled = self.opinion()[3:5]
+        self.assertEqual((garbled_opinion['result'], garbled_opinion['reasons']),
+                         ('unread', ['outcome-unread', 'opinion-vote']))
+        self.assertEqual((garbled['result'], garbled['verified'], garbled['reasons']),
+                         ('unread', False, ['outcome-unread']))
+
+    def test_a_motion_of_the_call_alone_is_none_and_a_space_before_a_comma_is_mended(self):
+        self.assertEqual([v['motion'] for v in self.opinion()[3:6]],
+                         ['', '', 'Подлагам на гласуване предложението на господин Бонев, направено в зала.'])
+
+
+    def test_an_opinion_called_in_support_is_the_reports_vote_and_so_is_its_revote(self):
+        # the revote's own call is "Прегласуване, колеги.": the call of the vote it revotes says what was voted
+        supported, revote = self.opinion()[6:8]
+        self.assertEqual((supported['result'], supported['verified'], supported['reasons']), ('passed', True, []))
+        self.assertEqual((revote['kind'], revote['result'], revote['verified']), ('revote', 'passed', True))
 
 
 if __name__ == '__main__':

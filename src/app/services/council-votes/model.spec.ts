@@ -81,6 +81,13 @@ describe('decode', () => {
     expect(votes[1].reasons).toEqual(['count-mismatch']);
   });
 
+  it('never reads a vote on the leading committee’s opinion as verified, whatever its words', () => {
+    const [vote] = decode(makeFile([{ result: 'unread', reasons: ['opinion-vote'] }])).votes;
+    expect(vote.verified).toBeFalse();
+    expect(vote.contested).toBeFalse();
+    expect(vote.reasons).toEqual(['opinion-vote']);
+  });
+
   it('reads missing reasons, declared, notes and printed page as empty', () => {
     const [vote] = decode(makeFile([{}])).votes;
     expect(vote.reasons).toEqual([]);

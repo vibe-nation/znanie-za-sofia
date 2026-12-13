@@ -68,5 +68,53 @@ class State(unittest.TestCase):
             self.assertIn(f'--no-roll-call {wrong}: not a new protocol without a roll-call vote', done.stderr)
             self.assertEqual(self.state(), ['2024-02-08-02'])
 
+
+def roll(ballots):
+    """A numbered roll call of NAMES with these ballots, in order."""
+    return ''.join(f'     {i + 1}. {n}: {b}\n' for i, (n, b) in enumerate(zip(NAMES, ballots)))
+
+
+# Three votes: a plain adoption; an adoption the chairman announced with fewer „за“ than the rest, which the audit
+# lists for a person to read; and a vote on the leading committee's opinion, which the audit counts by its reason.
+AUDITED = ('Точка 1 (първа)\nДоклад относно първото.\n'
+           "Резултат от гласуването: 'за' - 20, 'против' - 0 и 'въздържали се' - 0. Приема се.\n"
+           + roll(['За'] * 20)
+           + 'Господин Председател: Благодаря.\nИзказване.\nИзказване.\nИзказване.\nИзказване.\n'
+           "Резултат от гласуването: 'за' - 9, 'против' - 10 и 'въздържали се' - 1. Г-н Член Гербов казва, че "
+           "не е успял да гласува и гласът му да се зачете „За“. Г-н Член Гербов казва, че не е успял да гласува "
+           'и гласът му да се зачете „За“. Приема се предложението.\n'
+           + roll(['За'] * 9 + ['Против'] * 10 + ['Въздържал се'])
+           + 'Господин Председател: Благодаря.\nИзказване.\nИзказване.\nИзказване.\nИзказване.\n'
+           "Резултат от гласуването: 'за' - 12, 'против' - 8 и 'въздържали се' - 0. Не се приема становището на "
+           'водещата Постоянна комисия по финанси.\n'
+           + roll(['За'] * 12 + ['Против'] * 8))
+
+
+class Audit(unittest.TestCase):
+    def test_the_audit_counts_opinion_votes_and_lists_adoptions_to_read(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = pathlib.Path(tmp)
+            data, roster = tmp / 'data', tmp / 'councillors.json'
+            (data / 'protocols-text').mkdir(parents=True)
+            roster.write_text(json.dumps({'councillors': [
+                {'name': n, 'fullName': n, 'party': 'gerb', 'term': '2023', 'value': ['2023-11-13', None]}
+                for n in NAMES]}, ensure_ascii=False), encoding='utf-8')
+            (data / 'sessions.json').write_text(json.dumps(
+                [{'id': '2024-02-08-02', 'no': 2, 'date': '2024-02-08', 'protocol': 'https://x/protokol-2'}]),
+                encoding='utf-8')
+            (data / 'protocols-text' / 'protokol-2024-02-08-02.layer.txt').write_text(AUDITED, encoding='utf-8')
+            done = build(data, roster)
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+            self.assertRegex(done.stdout, r'\n  opinion-vote +1\n')
+            self.assertRegex(done.stdout, r'\n  verified +2\n')
+            listed = done.stdout.split('for reading, never for deciding', 1)[1].splitlines()
+            self.assertIn('(1)', listed[0])
+            # the outcome's end, where the chairman's verdict stands, after the declarations that open it
+            line = listed[1].strip()
+            self.assertTrue(line.startswith('2024-02-08-02-2 p.1 9/10/1: '), line)
+            self.assertTrue(line.endswith('гласът му да се зачете „За“. Приема се предложението.'), line)
+            self.assertEqual(len(line) - len('2024-02-08-02-2 p.1 9/10/1: '), 120)
+
+
 if __name__ == '__main__':
     unittest.main()

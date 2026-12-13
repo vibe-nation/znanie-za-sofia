@@ -192,6 +192,107 @@ describe('VotesPageComponent', () => {
     expect(text(link ?? null)).toContain('Протокол № 15 от 11.07.2024 г., стр. 130');
   });
 
+  it('prints the chairman’s words in the card, whole and in quotes, above the place in the protocol', async () => {
+    const long = 'Г-н Б. Бонев казва, че не е успял да гласува и гласът му да се зачете „За“. '.repeat(6) + 'Ие се приема предложението.';
+    const el = await open('/glasuvaniya-sos?glasuvane=v2', of({ ...FILE, votes: [FILE.votes[0], { ...FILE.votes[1], outcome: long }] }));
+    const card = el.querySelector('app-votes-card')!;
+    const block = card.querySelector('.vc-words')!;
+    expect(text(block.querySelector('h3'))).toBe('Думите на председателя');
+    expect(text(block.querySelector('.vc-quote'))).toBe(`„${long.trim()}“`);
+    const blocks = [...card.querySelectorAll('.vc-block')];
+    expect(blocks.indexOf(block)).toBe(blocks.indexOf(card.querySelector('.vc-ref')!) - 1);
+  });
+
+  it('opens a vote from a link whose page is the vote’s, and writes the page into the address of a vote opened', async () => {
+    const el = await open('/glasuvaniya-sos?glasuvane=v2&str=130', of(FILE));
+    expect(el.querySelector('app-votes-card')).not.toBeNull();
+    expect(el.querySelector('.votes-stale')).toBeNull();
+    el.querySelectorAll<HTMLButtonElement>('.vl-row')[1].click();
+    await settle();
+    expect(TestBed.inject(Router).url).toContain('glasuvane=v1&str=129');
+  });
+
+  it('opens no vote from a link made from older data, and says so over the list', async () => {
+    const stale = 'Връзката е към гласуване от по-стара версия на данните. Потърсете го в списъка по тема.';
+    // v2 is now on page 130: a link to it with page 129 was made before the votes were renumbered
+    let el = await open('/glasuvaniya-sos?glasuvane=v2&str=129', of(FILE));
+    expect(el.querySelector('app-votes-card')).toBeNull();
+    expect(text(el.querySelector('.votes-stale'))).toBe(stale);
+    expect(el.querySelectorAll('.vl-row').length).toBe(2);
+    TestBed.resetTestingModule();
+    el = await open('/glasuvaniya-sos?glasuvane=v7&str=130', of(FILE));
+    expect(el.querySelector('app-votes-card')).toBeNull();
+    expect(text(el.querySelector('.votes-stale'))).toBe(stale);
+  });
+
+  it('moves the focus to the card’s heading when a row opens it, and back to the row when it closes', async () => {
+    const el = await open('/glasuvaniya-sos', of(FILE));
+    const row = () => el.querySelectorAll<HTMLButtonElement>('.vl-row')[1];
+    row().focus();
+    row().click();
+    await settle();
+    await settle();
+    const heading = el.querySelector<HTMLElement>('app-votes-card h2')!;
+    expect(heading.getAttribute('tabindex')).toBe('-1');
+    expect(document.activeElement).toBe(heading);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await settle();
+    await settle();
+    expect(el.querySelector('app-votes-card')).toBeNull();
+    expect(document.activeElement).toBe(row());
+    // The same with the panel's close button.
+    row().click();
+    await settle();
+    await settle();
+    el.querySelector<HTMLButtonElement>('.side-panel-close')!.click();
+    await settle();
+    await settle();
+    expect(document.activeElement).toBe(row());
+  });
+
+  it('explains the „?“ after a name in a line under the sides, only where some name has it', async () => {
+    let el = await open('/glasuvaniya-sos?glasuvane=v2', of(FILE));
+    expect(el.querySelector('.vc-unsure-note')).toBeNull();
+    TestBed.resetTestingModule();
+    const file: VotesFile = {
+      ...FILE,
+      sessions: [
+        {
+          ...FILE.sessions[0],
+          seats: [
+            [0, 0],
+            [1, 1, 1],
+            [2, 0],
+          ],
+        },
+      ],
+    };
+    el = await open('/glasuvaniya-sos?glasuvane=v2', of(file));
+    expect(text(el.querySelector('app-votes-card .vc-unsure-note'))).toBe('? Групата на това място не е потвърдена с датиран източник.');
+  });
+
+  it('counts in the last tile the sittings with a vote on the page', async () => {
+    const el = await open('/glasuvaniya-sos', NEVER);
+    expect([...el.querySelectorAll('.votes-tile dt')].map(text)[3]).toBe('заседания с гласувания на страницата');
+  });
+
+  it('labels a vote on the committee’s opinion so in its row and its card, in the quiet style of an unread outcome', async () => {
+    const file: VotesFile = {
+      ...FILE,
+      votes: [FILE.votes[0], { ...FILE.votes[1], result: 'unread', reasons: ['opinion-vote'], outcome: 'Не се приема становището на водещата комисия.' }],
+    };
+    const el = await open('/glasuvaniya-sos?glasuvane=v2', of(file));
+    const label = 'ГЛАСУВАНО Е СТАНОВИЩЕ НА КОМИСИЯ';
+    const row = el.querySelector('.vl-row .vl-result')!;
+    expect(text(row)).toBe(label);
+    expect(row.classList).not.toContain('is-passed');
+    expect(row.classList).not.toContain('is-failed');
+    const card = el.querySelector('app-votes-card .vc-result')!;
+    expect(text(card)).toBe(label);
+    expect(card.classList).not.toContain('is-passed');
+    expect(card.classList).not.toContain('is-failed');
+  });
+
   it('opens with nothing chosen when the address names nobody and no vote', async () => {
     const el = await open('/glasuvaniya-sos?savetnik=nobody&glasuvane=nothing', of(FILE));
     expect(el.querySelector('app-votes-card')).toBeNull();

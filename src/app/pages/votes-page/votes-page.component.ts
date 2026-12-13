@@ -1,5 +1,17 @@
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, afterNextRender, computed, inject, input, linkedSignal, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  Injector,
+  OnInit,
+  afterNextRender,
+  computed,
+  inject,
+  input,
+  linkedSignal,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, type Params, Router, RouterLink } from '@angular/router';
 import { FoldTextComponent } from '../../component/fold-text/fold-text.component';
@@ -14,7 +26,7 @@ import { VotesGroupTablesComponent } from '../../component/votes-group-tables/vo
 import { VotesListComponent } from '../../component/votes-list/votes-list.component';
 import type { PersonEntry, SourcedText } from '../../models';
 import { type GroupPick, pickLine } from '../../services/council-votes/councillor';
-import { filterVotes, monthSpan, NO_FILTER, readParams, seatOf } from '../../services/council-votes/list';
+import { filterVotes, listedCommittees, monthSpan, NO_FILTER, readParams, seatOf, voteParams } from '../../services/council-votes/list';
 import { methodTexts } from '../../services/council-votes/method';
 import { type Ballot, decode, type Vote, type Votes, type VotesFile } from '../../services/council-votes/model';
 import {
@@ -57,8 +69,14 @@ function yearsBetween(from: string, to: string): string[] {
  * the list says so and what the build wrote stays.
  *
  * What is chosen lives in the address, so that a link can be sent:
- * `?period=2025`, `?savetnik=<slug>`, `?komisiya=<id>`, `?glasuvane=<id>`.
- * A value that names nothing is read as nothing chosen (`readParams`).
+ * `?period=2025`, `?savetnik=<slug>`, `?komisiya=<id>`, `?glasuvane=<id>&str=<page>`.
+ * A value that names nothing is read as nothing chosen (`readParams`); a vote's
+ * link whose page is not the vote's any more opens none, and says so.
+ *
+ * A row that opens a card moves the focus to the card's heading, and closing
+ * the card (its button, Escape, a second press on the row) moves it back to
+ * the row, if the list still has it: the card stands after the list in the
+ * document, some fifty rows away for a keyboard.
  */
 @Component({
   selector: 'app-votes-page',
@@ -88,6 +106,7 @@ export class VotesPageComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly seo = inject(SeoService);
   private readonly document = inject(DOCUMENT);
+  private readonly injector = inject(Injector);
 
   protected readonly title = TITLE;
 
@@ -177,7 +196,7 @@ export class VotesPageComponent implements OnInit {
   /** What the address names, read against the file. */
   protected readonly chosen = computed(() => {
     const data = this.data();
-    return data ? readParams(data, this.params()) : { member: null, committee: null, vote: null };
+    return data ? readParams(data, this.params()) : { member: null, committee: null, vote: null, stale: false };
   });
 
   /* The councillor and the committee apart, as plain values: `chosen` is a
@@ -218,12 +237,10 @@ export class VotesPageComponent implements OnInit {
     return data && member !== null ? data.file.members[member].name : null;
   });
 
-  /** The committees that led a point with a vote, in the file's order, for the list's filter. */
+  /** The committees that led a point with a vote, in the file's order, for the list's filter (the address takes no other). */
   protected readonly committees = computed(() => {
     const data = this.data();
-    if (!data) return [];
-    const used = new Set(data.votes.map((v) => v.committee));
-    return data.file.committees.filter((c) => used.has(c.id));
+    return data ? listedCommittees(data) : [];
   });
 
   protected readonly text = signal('');
@@ -360,17 +377,17 @@ export class VotesPageComponent implements OnInit {
    * list) would throw the reader back up, away from what they pressed; where
    * a choice should move the page, its handler scrolls.
    */
-  private setParams(queryParams: Params): void {
-    void this.router.navigate([], { relativeTo: this.route, queryParams, queryParamsHandling: 'merge', replaceUrl: true, scroll: 'manual' });
+  private setParams(queryParams: Params): Promise<boolean> {
+    return this.router.navigate([], { relativeTo: this.route, queryParams, queryParamsHandling: 'merge', replaceUrl: true, scroll: 'manual' });
   }
 
   protected setPeriod(period: Period): void {
-    this.setParams({ period: period === ALL ? null : period });
+    void this.setParams({ period: period === ALL ? null : period });
   }
 
   /** The list's own select: a committee chosen there stays when going back to all the councillors. */
   protected setCommittee(id: string): void {
-    this.setParams({ komisiya: id || null });
+    void this.setParams({ komisiya: id || null });
     this.committeeFromView.set(false);
   }
 
@@ -388,16 +405,33 @@ export class VotesPageComponent implements OnInit {
     if (next) this.document.getElementById('votes-list')?.scrollIntoView({ block: 'start' });
   }
 
-  /** A second press on the open vote closes its card, as on the other pages. */
+  /**
+   * A row pressed: its card opens, and the focus goes to the card's heading;
+   * a second press on the open vote closes its card, as on the other pages,
+   * and the focus stays on the row.
+   */
   protected open(vote: Vote): void {
-    this.setParams({ glasuvane: this.chosen().vote?.id === vote.id ? null : vote.id });
+    if (this.chosen().vote?.id === vote.id) {
+      this.close();
+      return;
+    }
+    void this.setParams(voteParams(vote)).then(() =>
+      this.afterRender(() => {
+        /* The new card from its top, whatever the panel showed of the one before; the
+           focus then needs no scroll of its own, which would leave the heading at the
+           panel's very edge. */
+        const heading = this.document.getElementById('vc-title');
+        heading?.closest('.detail-panel-body')?.scrollTo({ top: 0 });
+        heading?.focus({ preventScroll: true });
+      })
+    );
   }
 
   /** A name in the card: that councillor's view, scrolled to its top, with the card closed. */
   protected showMember(member: number): void {
     const data = this.data();
     if (!data) return;
-    this.setParams({ savetnik: data.file.members[member].slug, glasuvane: null });
+    void this.setParams({ savetnik: data.file.members[member].slug, glasuvane: null, str: null });
     this.document.getElementById('votes-councillor')?.scrollIntoView({ block: 'start' });
   }
 
@@ -406,7 +440,7 @@ export class VotesPageComponent implements OnInit {
     if (patch.ballot !== undefined) this.ballot.set(patch.ballot);
     if (patch.pick !== undefined) this.pick.set(patch.pick);
     if (patch.committee !== undefined) {
-      this.setParams({ komisiya: patch.committee });
+      void this.setParams({ komisiya: patch.committee });
       this.committeeFromView.set(patch.committee !== null);
     }
   }
@@ -415,7 +449,18 @@ export class VotesPageComponent implements OnInit {
     this.ballot.set((value || null) as Ballot | null);
   }
 
+  /** Closes the card (its button, Escape, a second press on its row) and gives the focus back to the row, if it is still listed. */
   close(): void {
-    if (this.chosen().vote) this.setParams({ glasuvane: null });
+    const vote = this.chosen().vote;
+    if (!vote) return;
+    void this.setParams({ glasuvane: null, str: null }).then(() =>
+      this.afterRender(() => this.document.querySelector<HTMLElement>(`.vl-row[data-vote="${CSS.escape(vote.id)}"]`)?.focus())
+    );
+  }
+
+  /* Once the address has changed and the page has drawn it: the card, or the
+     row, is in the document only then. Nothing to focus, nothing done. */
+  private afterRender(then: () => void): void {
+    afterNextRender(then, { injector: this.injector });
   }
 }

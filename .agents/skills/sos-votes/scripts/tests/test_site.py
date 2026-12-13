@@ -220,7 +220,8 @@ class Site(unittest.TestCase):
     def test_audit(self):
         self.assertEqual(self.file['audit'], {
             'votes': 2, 'verified': 1,
-            'reasons': {'count-mismatch': 1, 'count-unread': 0, 'outcome-unread': 0, 'no-quorum': 0},
+            'reasons': {'count-mismatch': 1, 'count-unread': 0, 'outcome-unread': 0, 'opinion-vote': 0,
+                        'no-quorum': 0},
             'declared': 2, 'scanned': 0, 'missed': 2, 'checkedByHand': None})
 
     def test_it_prints_the_audit_and_the_largest_fields(self):

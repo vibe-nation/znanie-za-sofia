@@ -74,7 +74,7 @@ DESCRIPTION = ('Roll-call votes of the Sofia Municipal Council (Столичен
                'verified; only verified votes and sure seats count in `check`. Written by site.py of the sos-votes skill.')
 LETTER = {'За': 'f', 'Против': 'a', 'Въздържал се': 's'}
 STATS = {'f': 'for', 'a': 'against', 's': 'abstain'}
-REASONS = ('count-mismatch', 'count-unread', 'outcome-unread', 'no-quorum')
+REASONS = ('count-mismatch', 'count-unread', 'outcome-unread', 'opinion-vote', 'no-quorum')
 ROSTER_TERM = '2023'
 
 # The table of src/app/services/translit.ts (the Streamlined System), copied: the page builds the same addresses

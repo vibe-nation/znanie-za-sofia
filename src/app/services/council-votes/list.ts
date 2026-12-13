@@ -189,6 +189,18 @@ export function resultLabel(result: Result): string {
   return RESULT_LABELS[result];
 }
 
+/**
+ * The label a vote is shown with, in its row and its card. A vote on the
+ * leading committee's opinion (`opinion-vote`) has the result `unread` in the
+ * file, as „прието“ there does not say what became of the report; but its
+ * chairman's words read plainly, so „ИЗХОДЪТ НЕ Е РАЗЧЕТЕН“ would say less
+ * than the data: it is labelled by what was voted. Its other reasons, if
+ * any, are listed as for every vote (`reasonTexts`).
+ */
+export function voteResultLabel(vote: Vote): string {
+  return vote.reasons.includes('opinion-vote') ? 'ГЛАСУВАНО Е СТАНОВИЩЕ НА КОМИСИЯ' : resultLabel(vote.result);
+}
+
 /** Why a vote is not verified, a sentence a reason; none for a verified vote. */
 export function reasonTexts(vote: Vote): string[] {
   return vote.reasons.map((reason: Reason) => {
@@ -202,6 +214,8 @@ export function reasonTexts(vote: Vote): string[] {
         return 'обявеният сбор не се чете в протокола';
       case 'outcome-unread':
         return 'изходът не е разчетен от протокола';
+      case 'opinion-vote':
+        return 'гласувано е становището на водещата комисия, а не самият доклад: „за“ тук е глас за становището, не за доклада';
       case 'no-quorum':
         return 'няма взето решение: няма кворум';
     }
@@ -274,11 +288,28 @@ export function pointTitle(votes: Votes, vote: Vote): { title: string; heading?:
   return point.heading ? { title: `Точка ${point.no}`, heading: point.heading } : { title: `Точка ${point.no}` };
 }
 
+/* The point in the words of a row („т. 16“) or of the card („точка 16“). The
+   agenda and the procedure (point 0 of the file) in words: a reader knows no
+   „точка 0“. A point whose number did not read gives nothing. */
+function pointWords(votes: Votes, vote: Vote, short: boolean): string | null {
+  const no = votes.file.points[vote.point].no;
+  if (no === undefined) return null;
+  if (no === 0) return 'дневен ред и процедура';
+  return short ? `т. ${no}` : `точка ${no}`;
+}
+
 /** Where a vote stands in its sitting, as a row of the list says it: „11.07.2024 · Заседание № 15 · т. 16“, without „т. …“ for a point whose number did not read. */
 export function whereLabel(votes: Votes, vote: Vote): string {
   const session = votes.file.sessions[vote.session];
-  const no = votes.file.points[vote.point].no;
-  return `${dayLabel(vote.date)} · Заседание № ${session.no}${no === undefined ? '' : ` · т. ${no}`}`;
+  const point = pointWords(votes, vote, true);
+  return `${dayLabel(vote.date)} · Заседание № ${session.no}${point === null ? '' : ` · ${point}`}`;
+}
+
+/** The same, as the card's first line says it: „Заседание № 15 от 11.07.2024 г., точка 16“. */
+export function sittingLabel(votes: Votes, vote: Vote): string {
+  const session = votes.file.sessions[vote.session];
+  const point = pointWords(votes, vote, false);
+  return `Заседание № ${session.no} от ${dayLabel(vote.date)} г.${point === null ? '' : `, ${point}`}`;
 }
 
 /** The roll call as recorded: „31 за · 29 против · 0 въздържали се“. */
@@ -334,20 +365,44 @@ export function reference(votes: Votes, vote: Vote): Reference {
   };
 }
 
+/** The committees the list can be narrowed to: those that led a point with a vote, in the file's order. */
+export function listedCommittees(votes: Votes): { id: string; label: string }[] {
+  const used = new Set(votes.votes.map((v) => v.committee));
+  return votes.file.committees.filter((c) => used.has(c.id));
+}
+
 /**
- * The councillor (`?savetnik=` slug), the committee (`?komisiya=` id) and the
- * vote (`?glasuvane=` id) an address names. What names nothing is `null`: an
- * old or mistyped link opens the page with nothing chosen.
+ * The address of a vote: its id and its page (`?glasuvane=<id>&str=<page>`).
+ * An id is the sitting and the vote's place in it, which a change of the
+ * reading renumbers; the page lets a kept link tell that it now names
+ * another vote (`readParams`).
  */
-export function readParams(votes: Votes, params: ParamMap): { member: number | null; committee: string | null; vote: Vote | null } {
+export function voteParams(vote: Vote): { glasuvane: string; str: number } {
+  return { glasuvane: vote.id, str: vote.page };
+}
+
+/**
+ * The councillor (`?savetnik=` slug), the committee (`?komisiya=` id, one the
+ * list can show) and the vote (`?glasuvane=` id) an address names. What names
+ * nothing is `null`: an old or mistyped link opens the page with nothing
+ * chosen. A vote's address carries its page (`str`): where the id names no
+ * vote, or a vote on another page, the link was made from older data and
+ * would open the wrong vote, so it opens none and is `stale`. An address
+ * without the page opens the vote by its id alone.
+ */
+export function readParams(votes: Votes, params: ParamMap): { member: number | null; committee: string | null; vote: Vote | null; stale: boolean } {
   const slug = params.get('savetnik');
   const committee = params.get('komisiya');
   const id = params.get('glasuvane');
+  const page = params.get('str');
   const member = slug === null ? undefined : votes.memberBySlug.get(slug);
+  const found = (id === null ? undefined : indexOf(votes).byId.get(id)) ?? null;
+  const stale = id !== null && page !== null && (found === null || String(found.page) !== page);
   return {
     member: member ?? null,
-    committee: committee !== null && votes.file.committees.some((c) => c.id === committee) ? committee : null,
-    vote: (id === null ? undefined : indexOf(votes).byId.get(id)) ?? null,
+    committee: committee !== null && listedCommittees(votes).some((c) => c.id === committee) ? committee : null,
+    vote: stale ? null : found,
+    stale,
   };
 }
 

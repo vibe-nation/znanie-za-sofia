@@ -6,8 +6,9 @@ import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 
-from protocol import (clean_subject, declared, item_number, ordinal, paged_lines, printed_page,  # noqa: E402
-                      read_count, read_item, read_outcome, counts_line, read_result, revote_said, three_counts)
+from protocol import (clean_subject, declared, item_number, opinion_vote, ordinal, paged_lines,  # noqa: E402
+                      printed_page, read_count, read_item, read_outcome, counts_line, read_result, revote_said,
+                      three_counts)
 
 SEATS = ['Радослав Александров', 'Анна Стойкова']
 
@@ -120,19 +121,47 @@ class Outcome(unittest.TestCase):
         self.assertEqual(read_outcome('Не ес приема предложението на вносителя.'), 'unread')
         self.assertEqual(read_outcome('Предложението на господин Бонев е прието.'), 'passed')
 
-    def test_an_outcome_qualified_in_effect_is_unread(self):
-        # session 2024-07-11-15: the committee's opinion against the report was adopted, so in effect the report
-        # was not; which of the two "the motion" was is not for the parser to say
-        for text in ('Становището на водещата комисия е прието. Реално не подкрепяме доклада.',
-                     'Становището на водещата комисия е прието. Реално докладът е отхвърлен.',
-                     'Становището на водещата комисия е прието. Реално докладът не е приет.'):
+    def test_a_negation_the_text_damaged_is_unread(self):
+        # The publisher's text layer garbles "Не" at the head of the chairman's sentence ("Ие", "Пе", "Jle", Latin
+        # "He", "lie"): no rejection is found, and "се приема" would read as an adoption (2025-02-13-30-59,
+        # 2025-01-16-28-22, 2024-04-11-08-50, all printed "Не се приема" on the page). Never guessed to a rejection.
+        for text in ('Ие се приема предложението.',
+                     'Ие се приема предложението на господин Копаранов, направено в зала.',
+                     'Пе се приема становището на водещата Постоянна комисия по местно самоуправление и нормативна '
+                     'уредба, която не подкрепя доклада.',
+                     'Jle се приема предложението на вносителя, съгласно становището на водещата Постоянната комисия '
+                     'по икономика, собственост и дигитална трансформация, която не подкрепя доклада.',
+                     'He се приема предложението на вносителя.',
+                     'lie се приема предложението на г-н Саад Алуани, направено в зала.',
+                     'Г-жа Ек. Йорданова казва, че не е успяла да гласува и гласът й да се зачете „За“. Пе се приема '
+                     'предложението на вносителя.',
+                     'Г-н Б. Бонев казва, че не е успял да гласува и гласът му да се зачете „За“- Ие се приема.'):
             self.assertEqual(read_outcome(text), 'unread', text)
 
-    def test_an_outcome_qualified_the_same_way_in_effect_is_unread_too(self):
-        # session 2024-09-26-20: the 42 "За" were for the committee's opinion, that is against the report
-        self.assertEqual(read_outcome('Не се приема предложението на вносителя, съгласно становището на водещата '
-                                      'комисия, която не подкрепя доклада. Реално не подкрепяме доклада.'), 'unread')
-        self.assertEqual(read_outcome('Предложението се приема. Реално точка 17 отпада от дневния ред.'), 'unread')
+    def test_adoptions_and_plain_negations_still_read(self):
+        # The forms of an adoption in the texts: the verb first, or a noun of more than four letters before it;
+        # a short word before "се приема" that begins a sentence is in the texts only "Не" and its garbles (and
+        # "Тя", "Те" in speeches, never in a chairman's outcome). "Дневният\nред се приема" and "Точка 6 е
+        # приета" have the short word inside the sentence.
+        for text, want in (('Приема се.', 'passed'),
+                           ('Предложението се приема.', 'passed'),
+                           ('Дневният ред се приема с направените изменения.', 'passed'),
+                           ('Г-н Р. Александров казва, че не е успял да гласува и гласът му да се зачете „За“. '
+                            'Точка 6 е приета.', 'passed'),
+                           ('Не се приема.', 'failed'),
+                           ('НЕ СЕ ПРИЕМА.', 'failed'),
+                           ('Доклад с № СОА24-ВК66-1110/08.02.2024 г. не се приема.', 'failed'),
+                           ('Не е прието становището на Транспортна комисия.', 'failed')):
+            self.assertEqual(read_outcome(text), want, text)
+
+    def test_reality_after_the_outcome_is_left_to_the_opinion_vote(self):
+        # "Реално …" says the motion was the committee's opinion: opinion_vote settles that, and the words of the
+        # outcome are read as they are
+        for text, want in (('Становището на водещата комисия е прието. Реално докладът е отхвърлен.', 'passed'),
+                           ('Становището на водещата комисия е прието. Реално докладът не е приет.', 'passed'),
+                           ('Не се приема предложението на вносителя, съгласно становището на водещата комисия, която '
+                            'не подкрепя доклада. Реално не подкрепяме доклада.', 'failed')):
+            self.assertEqual(read_outcome(text), want, text)
 
     def test_reality_inside_a_speakers_sentence_qualifies_nothing(self):
         self.assertEqual(read_outcome('Предложението не е прието. Колеги, няма реално да подкрепим доклада.'),
@@ -140,6 +169,128 @@ class Outcome(unittest.TestCase):
 
     def test_outcome_across_a_line_break_and_case(self):
         self.assertEqual(read_outcome('Предложението\nсе ПРИЕМА.'), 'passed')
+
+
+class OpinionVote(unittest.TestCase):
+    """When the leading committee does not support a report, the chairman puts its opinion to the vote: „за“ is then
+    a ballot against the report. Read from the chairman's words, the outcome's and the call's, never the counts."""
+
+    def test_the_outcome_names_the_opinion_as_what_was_adopted_or_not(self):
+        for text in ('Не се приема становището на водещата Постоянната комисия по икономика, собственост и '
+                     'дигитална трансформация, която не подкрепя доклада.',
+                     'Не се приема становището на водещата Постоянната комисия по икономика, собственост и '
+                     'дигитална трансформация.',
+                     'Становището на водещата комисия не се приема.',
+                     'Становището на Комисията по икономика не е прието.',
+                     'Не е прието становището на Транспортна комисия.',
+                     'Становището на водещата комисия е прието.',
+                     'Приема се становището на водещата Постоянна комисия по устройство на територията.'):
+            self.assertTrue(opinion_vote(text, ''), text)
+
+    def test_the_outcome_names_a_negative_opinion(self):
+        for text in ('Не се приема отрицателното становище на водещата Постоянната комисия по устройство на '
+                     'територията, архитектура и жилищна политика.',
+                     'Негативното становище на водещата комисия не се приема.',
+                     'Не се приема негативното становище на Постоянната комисия по международно сътрудничество.'):
+            self.assertTrue(opinion_vote(text, ''), text)
+
+    def test_a_rejection_in_line_with_an_opinion_that_does_not_support_the_report(self):
+        for text in ('Не се приема предложението на вносителите, съгласно становището на водещата Постоянна комисия '
+                     'по финанси и бюджет, която не подкрепя доклада с предложения проект за решение.',
+                     'Не се приема предложения нов проект за решение, съгласно становището на водещата Постоянна '
+                     'комисия по икономика, собственост и дигитална трансформация, която не подкрепя доклада.'):
+            self.assertTrue(opinion_vote(text, ''), text)
+
+    def test_an_outcome_qualified_in_effect(self):
+        # session 2024-07-11-15 and 2024-09-26-20: what the ballots meant for the report is said apart
+        for text in ('Становището на водещата комисия е прието. Реално не подкрепяме доклада.',
+                     'Не се приема предложението на вносителя, съгласно становището на водещата комисия, която не '
+                     'подкрепя доклада. Реално не подкрепяме доклада.',
+                     'Предложението се приема. Реално точка 17 отпада от дневния ред.'):
+            self.assertTrue(opinion_vote(text, ''), text)
+        self.assertFalse(opinion_vote('Предложението не е прието. Колеги, няма реално да подкрепим доклада.', ''))
+
+    def test_the_chairman_calls_a_negative_opinion(self):
+        # 2025-02-13-30-45, 2025-10-09-49-45, 2024-12-19-26-69, 2025-01-16-28-25: the outcome says only "Не се
+        # приема предложението на вносителя, съгласно становището на водещата …"
+        rejected = ('Не се приема предложението на вносителя, съгласно становището на водещата Постоянна комисия по '
+                    'икономика, собственост и дигитална трансформация.')
+        for call in ('Няма заявени изказвания. Гласуваме негативното становище на водещата комисия. За да отхвърлим '
+                     'доклада, трябва да подкрепим негативното становище с 31 гласа; в противен случай ще гласуваме '
+                     'доклада в оригиналния му вид. Режим на гласуване.',
+                     'Колеги, гласуваме становището на водещата комисия, което е отрицателно. Режим на гласуване.',
+                     'Водещата комисия не подкрепя доклада, така че гласуваме становището на водещата Комисия по '
+                     'икономика. Ако искаме да подкрепим доклада, трябва да не подкрепим становището на водещата '
+                     'комисия. Режим на гласуване.',
+                     'Гласуваме с негативното становище на водещата комисия. Моля, режим на гласуване.',
+                     'Колеги, подлагам на гласуване становището на водещата комисия, която не подкрепя доклада. '
+                     'Моля да гласуваме.',
+                     'Подлагам на гласуване негативното становище.',
+                     'Сега, колеги, гласуваме отново становището на водещата Постоянна комисия по финанси и бюджет, '
+                     'която не подкрепя  56 доклада с предложения проект за решение.',
+                     'Колеги, гласуваме становището на водещата комисия. Тук, за да подкрепим доклада, трябва да '
+                     'отхвърлим становището на водещата комисия.'):
+            self.assertTrue(opinion_vote(rejected, call), call)
+
+    def test_a_plain_rejection_is_no_opinion_vote(self):
+        self.assertFalse(opinion_vote('Не се приема.', ''))
+        self.assertFalse(opinion_vote('Предложението на господин Борис Бонев не се приема.',
+                                      'Подлагам на гласуване предложението на господин Бонев.'))
+        # 2026-11-05-71-6: the report itself was put to the vote, with the committee's supporting opinion, and fell
+        # short of 41 votes; the outcome's "съгласно становището" is of the new draft, not of the rejection
+        self.assertFalse(opinion_vote(
+            'Не се приема предложения нов проект за решение, съгласно становището на водещата Постоянна комисия по '
+            'икономика, собственост и дигитална трансформация.',
+            'Гласуваме със становището на Комисията по икономика, която приема новия проект за решение. Тук ни '
+            'трябват 41 гласа. Няма заявени изказвания. Режим на гласуване.'))
+
+    def test_an_opinion_the_chairman_calls_in_support_is_the_reports_vote(self):
+        # 2026-05-14-61: the committee proposed to change the decision "в подкрепа на самото решение"; "Гласуваме
+        # становището на Комисията по финанси. Подкрепяме го." and then "Приема се становището на водещата …"
+        adopted = 'Приема се становището на водещата Постоянна комисия по финанси и бюджет.'
+        call = ('Водещата комисия предлага да променим решението и решението е в подкрепа на самото решение. Гласуваме '
+                'становището на Комисията по финанси. Подкрепяме го. Няма заявени изказвания. Режим на гласуване.')
+        self.assertFalse(opinion_vote(adopted, call))
+        self.assertFalse(opinion_vote(adopted, 'Гласуваме становището на водещата комисия, която подкрепя доклада.'))
+        # words of both kinds after the call leave it an opinion vote: what „за“ meant is then not plain
+        self.assertTrue(opinion_vote(adopted, 'Гласуваме становището на водещата комисия, която подкрепя доклада. '
+                                              'Комисията по транспорт не подкрепя доклада.'))
+        # a negative opinion named in the outcome's own sentence is one, whatever the call
+        self.assertTrue(opinion_vote('Не се приема негативното становище на водещата комисия.', call))
+
+    def test_the_last_call_is_the_votes_and_a_call_in_the_future_is_none(self):
+        # 2024-06-27-14-34: the opinion was voted under a head the parser does not read ("Гласували: …"), so its call
+        # stands in the same stretch of text; the last call puts the report itself
+        self.assertFalse(opinion_vote(
+            'Не се приема предложението на вносителя.',
+            'Колеги, гласуваме първо становището на водещата комисия, което е отрицателно. Гласували: за - 18, '
+            'против - 5 и въздържали се - 12. Становището на водещата комисия не е прието. Сега гласуваме доклада в '
+            'цялост. Гласуваме доклада в цялост, колеги, в първоначалния му вид. Режим на гласуване.'))
+        # "ще гласуваме доклада" and "трябва да гласуваме против" say what is to come, and call nothing
+        self.assertTrue(opinion_vote(
+            'Не се приема предложението на вносителя, съгласно становището на водещата Постоянна комисия.',
+            'Гласуваме негативното становище на водещата комисия. За да отхвърлим доклада, трябва да подкрепим '
+            'негативното становище с 31 гласа; в противен случай ще гласуваме доклада в оригиналния му вид. '
+            'Ако искаме доклада, трябва да гласуваме против. Режим на гласуване.'))
+
+    def test_a_report_with_the_committees_changes_is_no_opinion_vote(self):
+        # "със становището": the report as the committee changed it; an opinion that supports the report, put to
+        # the vote with changes, is the report too (2025-06-26-41-33, 2024-07-25-16-80); so is the confirmation of
+        # a returned decision whose committee does not support the reasons for returning it (2025-03-13-32-11)
+        for outcome, call in (
+                ('Приема се докладът със становището на Постоянната комисия по икономика.', ''),
+                ('Приема се предложения нов проект за решение, съгласно становището на водещата Постоянна комисия '
+                 'по здравеопазване и социална политика.', 'Гласуваме със становището на водещата комисия.'),
+                ('Приема се предложението на вносителите, изменено и допълнено от водещата Постоянна комисия по '
+                 'образование.', 'Подлагам на гласуване становището на водещата Комисия по образование с '
+                                 'направените предложения за изменение от господин Борисов в зала. Режим на гласуване.'),
+                ('Не се приема предложението на вносителите, изменено и допълнено от водещата Постоянна комисия по '
+                 'икономика.', 'Както казах, гласуваме становището на водещата комисия, която подкрепя доклада. '
+                               'Режим на гласуване.'),
+                ('Приеме се повторно Решение № 91 по Протокол № 30.', 'Колеги, гласуваме становището на водещата '
+                 'комисия, която не подкрепя мотивите за връщането и потвърждава Решение № 91. Гласуваме '
+                 'становището на водещата комисия. Режим на гласуване.')):
+            self.assertFalse(opinion_vote(outcome, call), outcome)
 
 
 class Declared(unittest.TestCase):

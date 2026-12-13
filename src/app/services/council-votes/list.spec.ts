@@ -8,6 +8,7 @@ import {
   filterVotes,
   groupPosition,
   kindLabel,
+  listedCommittees,
   type ListFilter,
   monthSpan,
   NO_FILTER,
@@ -17,8 +18,11 @@ import {
   reasonTexts,
   reference,
   resultLabel,
+  voteResultLabel,
   SCANNED_NOTE,
   seatOf,
+  sittingLabel,
+  voteParams,
 } from './list';
 import { profile } from './stats';
 
@@ -245,6 +249,23 @@ describe('council votes: the list', () => {
     expect(reasonTexts(other)).toEqual(['обявеният сбор не се чете в протокола', 'изходът не е разчетен от протокола', 'няма взето решение: няма кворум']);
   });
 
+  it('says of a vote on the leading committee’s opinion that „за“ there is no support for the report', () => {
+    const opinion = { ...votes.votes[3], reasons: ['opinion-vote'] as const };
+    expect(reasonTexts(opinion)).toEqual(['гласувано е становището на водещата комисия, а не самият доклад: „за“ тук е глас за становището, не за доклада']);
+  });
+
+  it('labels a vote on the committee’s opinion as such, not as an outcome unread, whatever else it carries', () => {
+    const opinion = { ...votes.votes[3], result: 'unread' as const, reasons: ['opinion-vote'] as const };
+    expect(voteResultLabel(opinion)).toBe('ГЛАСУВАНО Е СТАНОВИЩЕ НА КОМИСИЯ');
+    const both = { ...opinion, reasons: ['outcome-unread', 'opinion-vote'] as const };
+    expect(voteResultLabel(both)).toBe('ГЛАСУВАНО Е СТАНОВИЩЕ НА КОМИСИЯ');
+    expect(reasonTexts(both).length).toBe(2);
+    // A plainly unread vote, and any other, keeps the label of its result.
+    expect(voteResultLabel({ ...votes.votes[3], result: 'unread', reasons: ['outcome-unread'] })).toBe('ИЗХОДЪТ НЕ Е РАЗЧЕТЕН');
+    expect(voteResultLabel(votes.votes[3])).toBe('НЕПРИЕТО');
+    expect(voteResultLabel(votes.votes[2])).toBe('ПРИЕТО');
+  });
+
   it('names a ballot, a declared and a corrected one too', () => {
     const c1 = votes.votes[4];
     expect(ballotLabel(c1, seatOf(votes, c1, 0))).toBe('Заявено след гласуването: За');
@@ -312,10 +333,11 @@ describe('council votes: the list', () => {
   });
 
   it('reads the councillor, the committee and the vote from the address', () => {
-    expect(readParams(votes, convertToParamMap({ savetnik: 'm3', komisiya: 'transport', glasuvane: 'b1' }))).toEqual({
+    expect(readParams(votes, convertToParamMap({ savetnik: 'm3', komisiya: 'transport', glasuvane: 'b1', str: '130' }))).toEqual({
       member: 3,
       committee: 'transport',
       vote: votes.votes[2],
+      stale: false,
     });
   });
 
@@ -324,14 +346,50 @@ describe('council votes: the list', () => {
       member: null,
       committee: null,
       vote: null,
+      stale: false,
     });
-    expect(readParams(votes, convertToParamMap({}))).toEqual({ member: null, committee: null, vote: null });
+    expect(readParams(votes, convertToParamMap({}))).toEqual({ member: null, committee: null, vote: null, stale: false });
+  });
+
+  it('writes the page of a vote into its address beside the id', () => {
+    expect(voteParams(votes.votes[2])).toEqual({ glasuvane: 'b1', str: 130 });
+  });
+
+  it('opens a vote whose page is the one its address gives, and no other: a parser change renumbers votes', () => {
+    const read = (glasuvane: string, str?: string) => readParams(votes, convertToParamMap(str === undefined ? { glasuvane } : { glasuvane, str }));
+    expect(read('b1', '130')).toEqual(jasmine.objectContaining({ vote: votes.votes[2], stale: false }));
+    // The id now names a vote on another page, or no vote at all: the link was made from older data.
+    expect(read('b1', '129')).toEqual(jasmine.objectContaining({ vote: null, stale: true }));
+    expect(read('b9', '130')).toEqual(jasmine.objectContaining({ vote: null, stale: true }));
+    // Without the page (no such link is public yet) the id alone opens the vote, as before.
+    expect(read('b1')).toEqual(jasmine.objectContaining({ vote: votes.votes[2], stale: false }));
+  });
+
+  it('accepts from the address only a committee the list can show: one that led a point with a vote', () => {
+    const file = makeFile();
+    file.committees.push({ id: 'ethics', label: 'Етика' });
+    const withEthics = decode(file);
+    expect(listedCommittees(withEthics).map((c) => c.id)).toEqual(['economy', 'transport']);
+    expect(readParams(withEthics, convertToParamMap({ komisiya: 'ethics' })).committee).toBeNull();
+    expect(readParams(withEthics, convertToParamMap({ komisiya: 'economy' })).committee).toBe('economy');
   });
 
   it('titles a vote by its subject, or by the point and its heading', () => {
     expect(pointTitle(votes, votes.votes[2])).toEqual({ title: 'Избор на надзорен съвет на „Топлофикация София“ ЕАД' });
     expect(pointTitle(votes, votes.votes[4])).toEqual({ title: 'Точка 17', heading: 'СОА24-ВК66-12345/11.07.2024 г.' });
     expect(countsLabel(votes.votes[2])).toBe('2 за · 4 против · 0 въздържали се');
+  });
+
+  it('names the agenda and the procedure, point 0, in words, never „т. 0“', () => {
+    const file = makeFile();
+    file.points[0].no = 0;
+    const agenda = decode(file);
+    expect(whereLabel(agenda, agenda.votes[0])).toBe('08.02.2024 · Заседание № 14 · дневен ред и процедура');
+    expect(sittingLabel(agenda, agenda.votes[0])).toBe('Заседание № 14 от 08.02.2024 г., дневен ред и процедура');
+    expect(sittingLabel(votes, votes.votes[4])).toBe('Заседание № 15 от 11.07.2024 г., точка 17');
+    delete file.points[2].no;
+    const unnumbered = decode(file);
+    expect(sittingLabel(unnumbered, unnumbered.votes[4])).toBe('Заседание № 15 от 11.07.2024 г.');
   });
 
   it('gives a point whose number did not read no „т. …“, and its heading for a title', () => {

@@ -7,6 +7,7 @@
         <button
           type="button"
           class="vl-row"
+          [attr.data-vote]="row.vote.id"
           [class.is-open]="row.vote.id === selected()"
           [attr.aria-current]="row.vote.id === selected() ? 'true' : null"
           (click)="picked.emit(row.vote)">

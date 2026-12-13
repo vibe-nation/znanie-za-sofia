@@ -7,14 +7,14 @@ const REAL: MethodInput = {
   protocols: 72,
   audit: {
     votes: 3090,
-    verified: 2934,
-    reasons: { 'count-mismatch': 28, 'count-unread': 93, 'outcome-unread': 32, 'no-quorum': 4 },
+    verified: 2853,
+    reasons: { 'count-mismatch': 28, 'count-unread': 93, 'outcome-unread': 31, 'opinion-vote': 90, 'no-quorum': 4 },
     declared: 1222,
     scanned: 1013,
     missed: 9,
-    checkedByHand: { date: '2026-12-13', votes: 50, protocols: 12 },
+    checkedByHand: { date: '2026-12-13', votes: 49, protocols: 11 },
   },
-  tiles: { votes: 3090, verified: 2934, contested: 571, failed: 310, sessions: 64 },
+  tiles: { votes: 3090, verified: 2853, contested: 490, failed: 236, sessions: 64 },
   roster: [
     { kind: 'group', heading: 'ГЕРБ–СДС', group: 0, members: [{ name: 'Анна Стойкова', slug: 'anna-stoykova' }] },
     { kind: 'substitute', heading: 'Временно заместващ', members: [{ name: 'Антон Бранков', slug: 'anton-brankov' }] },
@@ -54,7 +54,7 @@ describe('methodTexts', () => {
 
   it('says how many votes are verified, and that only they are counted', () => {
     const text = all(REAL);
-    expect(text).toContain('От 3090 гласувания 2934 са сверени.');
+    expect(text).toContain('От 3090 гласувания 2853 са сверени.');
     expect(text).toContain('несверено');
   });
 
@@ -62,15 +62,24 @@ describe('methodTexts', () => {
     const text = all(REAL);
     expect(text).toContain('(28)');
     expect(text).toContain('(93)');
-    expect(text).toContain('(32)');
+    expect(text).toContain('(31)');
     expect(text).toContain('(4)');
-    // 157 reasons on 156 unverified votes: one vote has two.
-    expect(text).toContain('сборът им (157) е по-голям от броя на несверените (156)');
+    expect(text).toContain('гласувано е становището на водещата комисия, а не докладът (90)');
+    // 246 reasons on 237 unverified votes: some votes have two.
+    expect(text).toContain('сборът им (246) е по-голям от броя на несверените (237)');
+  });
+
+  it('says why a vote on the leading committee’s opinion is in the list and in no number', () => {
+    const [, , , , , , , reports] = methodTexts(REAL);
+    expect(reports).toContain(
+      'Когато съветът гласува становището на водещата комисия, а не самия доклад (най-често защото комисията не го подкрепя), гласуването е в списъка, но не в числата: „за“ в него е глас за становището, не за доклада.'
+    );
   });
 
   it('leaves out a reason no vote has, and the sum when the reasons add up', () => {
     const text = all({ ...REAL, audit: { ...REAL.audit, verified: 2934, reasons: { 'count-mismatch': 156 } } });
     expect(text).toContain('(156)');
+    expect(text).not.toContain('становището на водещата комисия, а не докладът (');
     expect(text).not.toContain('кворум (');
     expect(text).not.toContain('сборът им');
   });
@@ -95,7 +104,7 @@ describe('methodTexts', () => {
 
   it('says what was checked by hand, and when', () => {
     expect(methodTexts(REAL)).toContain(
-      'До 13.12.2026 г. на ръка са сравнени 50 сверени гласувания от 12 протокола със страниците на протоколите: страницата, обявените числа, изходът, по пет гласа от поименния списък, заявените след гласуването гласове и точката от дневния ред.'
+      'До 13.12.2026 г. на ръка са сравнени 49 сверени гласувания от 11 протокола със страниците на протоколите: страницата, обявените числа, изходът, по пет гласа от поименния списък, заявените след гласуването гласове и точката от дневния ред.'
     );
   });
 
@@ -109,20 +118,28 @@ describe('methodTexts', () => {
     expect(methodTexts(OTHER).length).toBe(methodTexts(REAL).length - 1);
   });
 
-  it('says how many printed votes the page does not have', () => {
-    expect(all(REAL)).toContain('9 гласувания');
-    expect(all(REAL)).toContain('Намерени са 9 гласувания, които протоколите отпечатват с поименен списък, а на страницата ги няма');
-    /* The two causes are examples, not the whole account: the search finds such votes, it does not say why each was missed. */
-    expect(all(REAL)).toContain(
-      'резултатът им е отпечатан във вид, който автоматичното четене не разпознава (например под друго заглавие, или с повреден при машинното разчитане ред).'
+  it('opens with what the page does not have, of which the votes found by a search are one kind', () => {
+    const [, , , , , missing] = methodTexts(REAL);
+    expect(missing.startsWith('На страницата няма: гласуванията без поименен списък или с по-малко от 20 разчетени имена в него; ')).toBeTrue();
+    expect(missing).toContain('проверките на кворума, които не са гласувания по предложение; ');
+    expect(missing).toContain(
+      'гласуване, след което съветът е прегласувал (на страницата е само последното, а ако то е отпечатано без поименен списък, няма нито едното); '
     );
-    expect(all(OTHER)).toContain('Намерено е 1 гласуване, което протоколът отпечатва с поименен списък, а на страницата го няма');
+    /* The two causes are examples, not the whole account: the search finds such votes, it does not say why each was missed. */
+    expect(missing).toContain(
+      'и гласуванията, чийто резултат е отпечатан във вид, който автоматичното четене не разпознава (например под друго заглавие, или с повреден при машинното разчитане ред). '
+    );
+    // The 9 are what a search found of the last kind, not the sum of what is missing.
+    expect(missing).toContain('Търсене в текста на протоколите е намерило 9 гласувания от последния вид, отпечатани с поименен списък.');
+    expect(missing).not.toMatch(/^Намерен/);
+    expect(all(OTHER)).toContain('Търсене в текста на протоколите е намерило 1 гласуване от последния вид, отпечатано с поименен списък.');
     expect(all(REAL)).toContain('от ноември 2023 до януари 2024 г.');
   });
 
   it('says nothing of missed votes the file does not count', () => {
     const text = all({ ...REAL, audit: { ...REAL.audit, missed: undefined } });
-    expect(text).not.toContain('Намерен');
+    expect(text).not.toContain('търсене в текста');
+    expect(text).toContain('На страницата няма: ');
     expect(text).toContain('от ноември 2023 до януари 2024 г.');
   });
 

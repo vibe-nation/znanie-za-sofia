@@ -7,6 +7,7 @@ import {
   pageTextResolver,
   personListResolver,
   personPageResolver,
+  votesSummaryResolver,
 } from './pages/page-data';
 import { PATHS } from './site';
 
@@ -49,6 +50,11 @@ export const routes: Routes = [
     path: PATHS.cases,
     loadComponent: () => import('./pages/cases-page/cases-page.component').then((m) => m.CasesPageComponent),
     resolve: { roster: casesRosterResolver },
+  },
+  {
+    path: PATHS.votes,
+    loadComponent: () => import('./pages/votes-page/votes-page.component').then((m) => m.VotesPageComponent),
+    resolve: { votes: votesSummaryResolver },
   },
   /* The list's address before it moved to `content`, kept for links already out
      there. The build writes no page for it, so GitHub Pages answers it with the

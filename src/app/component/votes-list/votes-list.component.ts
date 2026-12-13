@@ -8,7 +8,7 @@ import {
   pointTitle,
   positionLabel,
   reasonTexts,
-  resultLabel,
+  voteResultLabel,
   seatOf,
   whereLabel,
 } from '../../services/council-votes/list';
@@ -103,7 +103,7 @@ export class VotesListComponent {
       ...(heading ? { heading } : {}),
       kind: kindLabel(vote.kind),
       counts: countsLabel(vote),
-      result: resultLabel(vote.result),
+      result: voteResultLabel(vote),
       reasons: reasonTexts(vote),
     };
     if (member !== null) {

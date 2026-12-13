@@ -14,8 +14,12 @@ export type Ballot = 'for' | 'against' | 'abstain' | 'none' | 'declared' | 'corr
 /** The chair's own word on the outcome; `no-quorum` is a sitting that took no decision for want of one. */
 export type Result = 'passed' | 'failed' | 'unread' | 'no-quorum';
 
-/** Why a vote is not verified: the file leaves a verified vote with none. */
-export type Reason = 'count-mismatch' | 'count-unread' | 'outcome-unread' | 'no-quorum';
+/**
+ * Why a vote is not verified: the file leaves a verified vote with none.
+ * `opinion-vote`: the leading committee's opinion against the report was put
+ * to the vote, not the report, so „за“ was a ballot against the report.
+ */
+export type Reason = 'count-mismatch' | 'count-unread' | 'outcome-unread' | 'opinion-vote' | 'no-quorum';
 
 /** The letter of a ballot the file gives for a councillor's own declaration. */
 type Letter = 'f' | 'a' | 's';

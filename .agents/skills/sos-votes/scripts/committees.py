@@ -14,7 +14,8 @@ A report that came before the council at two sittings is counted at each. Questi
 procedural points have no such paragraph and are not counted. The reports a committee put off before the
 sitting are listed under the draft agenda, before point 1, and are not counted either.
 
-The report printed at the end is the check: read it before the file is used.
+The report printed at the end is the check: read it before the file is used. When more than 1% of the
+reports have „като водеща“ with no committee recognised before it, the script stops before writing the file.
 """
 import collections, json, pathlib, re, sys
 
@@ -63,7 +64,6 @@ counted = {
 # The description first, then the counts, then what is kept by hand.
 kept = {key: value for key, value in previous.items() if key not in counted and key != 'description'}
 head = {'description': previous['description']} if 'description' in previous else {}
-out.write_text(json.dumps({**head, **counted, **kept}, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
 
 print(f'{len(texts)} protocols, {months[0]} to {months[-1]}; {total} reports with a leading committee')
 before = previous.get('committees', {})
@@ -81,5 +81,7 @@ for name, n in unknown.most_common(10):
 print('a sample to read against the protocols:')
 for session, number, key, words in examples[::max(1, len(examples) // 12)][:12]:
     print(f'   {session} т. {number} -> {key}: …{words}')
+# The stop comes before the write: a file counted with too many leaders lost must never reach the page.
 if len(unnamed) > total / 100:
-    sys.exit('too many leading committees not recognised: look at the lines above')
+    sys.exit('too many leading committees not recognised: look at the lines above (the file was not written)')
+out.write_text(json.dumps({**head, **counted, **kept}, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
