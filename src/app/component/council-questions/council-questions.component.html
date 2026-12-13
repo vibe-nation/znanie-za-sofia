@@ -1,0 +1,98 @@
+<!-- Without questions, nothing: not even the heading. -->
+@if (shown(); as current) {
+  <section class="cq" role="region" aria-labelledby="cq-title">
+    <h2 class="pg-section" id="cq-title">Познаваш ли СОС</h2>
+
+    <!-- The card: the question, the button that asks for the answer, the
+         answer once asked for, and the arrows to the other questions. It
+         takes the focus when the strip sends the reader back to it. -->
+    <div #card class="cq-card" tabindex="-1" [class.is-open]="open()">
+      <!-- Made anew on each change of question, so that it comes in with the
+           transition; the first question, as the page opens, does not. -->
+      <div class="cq-question-box" [class.is-turned]="turned()">
+        @for (question of shownList(); track question.id) {
+          <p class="cq-question">{{ question.question }}</p>
+        }
+      </div>
+
+      <!-- The arrows and the count; with one question there is nowhere to go. -->
+      @if (count() > 1) {
+        <div class="cq-nav">
+          <button type="button" class="cq-arrow" aria-label="Предишен въпрос" (click)="turn(-1)">‹</button>
+          <span class="cq-counter">{{ position() + 1 }} / {{ count() }}</span>
+          <button type="button" class="cq-arrow" aria-label="Следващ въпрос" (click)="turn(1)">›</button>
+        </div>
+      }
+
+      <div class="cq-actions">
+        <button
+          #toggle
+          type="button"
+          class="cq-pill"
+          [attr.aria-expanded]="open()"
+          [attr.aria-controls]="open() ? 'cq-answer' : null"
+          (click)="toggleAnswer(current)">
+          {{ open() ? 'Скрий' : 'Виж отговора' }}
+        </button>
+      </div>
+
+      @if (open()) {
+        <div #answer class="cq-answer" id="cq-answer">
+          <p class="cq-text">
+            <ng-container *ngTemplateOutlet="answerText; context: { $implicit: current }" />
+            <ng-container *ngTemplateOutlet="refs; context: { $implicit: chipsOf(current) }" />
+          </p>
+          @if (canReveal()) {
+            <button type="button" class="cq-pill cq-reveal" (click)="reveal.emit()">Покажи в графиките ↓</button>
+          }
+        </div>
+      }
+    </div>
+
+    <!-- A change the reader made, said to a screen reader; one the section
+         made by itself is not. -->
+    <p class="cq-status" aria-live="polite">{{ announcement() }}</p>
+
+    <!-- While an answer lights the charts and its card is off the screen: at
+         the top of the window, what is lit, the way back to the question and
+         the way to let it go. Inside the section, so the charts take a press
+         on it for one of the section's. -->
+    @if (stripShown() && litQuestion(); as litAnswer) {
+      <div class="cq-strip" role="region" aria-label="Отговорът, който свети в графиките">
+        <p class="cq-strip-text"><ng-container *ngTemplateOutlet="answerText; context: { $implicit: litAnswer }" /></p>
+        <button type="button" class="cq-pill cq-strip-back" (click)="toQuestion()">↑ Към въпроса</button>
+        <button type="button" class="cq-strip-close" aria-label="Скрий отговора" title="Скрий отговора" (click)="releaseFromStrip()">✕</button>
+      </div>
+    }
+  </section>
+}
+
+<!-- An answer's words. A clause that lights its own part is a button in the
+     running text, pressed while it is lit; one that opens a card is one too.
+     A clause that reports a source is a link to it, as its chip would be.
+     Kept tight: the parts carry their own spaces, and the template's own
+     would come between them. -->
+<ng-template #answerText let-question>
+  @if (question.parts) {
+    @for (part of question.parts; track $index) {
+      @if (part.card || isLink(part)) {<button
+          type="button"
+          class="cq-link"
+          [class.is-picked]="!part.card && lit() === part.id"
+          [attr.aria-pressed]="part.card ? null : lit() === part.id"
+          [title]="part.card ? 'Отвори картата' : 'Покажи в графиките'"
+          (click)="pickPart(question, part)"><span class="cq-link-name">{{ part.text }}</span></button>} @else if (sourceOf(question, part); as source) {<a class="cq-source-link" [href]="source.href" target="_blank" rel="noopener" [appTip]="source.tip ?? source.label">{{ part.text }}</a>} @else if (part.strong) {<strong>{{ part.text }}</strong>} @else {<ng-container>{{ part.text }}</ng-container>}
+    }
+  } @else {
+    {{ question.text }}
+  }
+</ng-template>
+
+<!-- The sources after the answer: the numbered chips of the retrospective's
+     and the committees' cards, the passage on hover, the document on a press.
+     The word joiner keeps the first chip on the line of the last word. -->
+<ng-template #refs let-refs>
+  @if (refs.length) {
+    <span class="cq-refs">&#8288;@for (ref of refs; track ref.no) {<a class="cq-ref" [href]="ref.href" target="_blank" rel="noopener" [appTip]="ref.tip ?? ref.label" [attr.aria-label]="'Източник ' + ref.no + ': ' + ref.label">{{ ref.no }}</a>}</span>
+  }
+</ng-template>

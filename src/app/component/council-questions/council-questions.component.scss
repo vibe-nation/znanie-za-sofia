@@ -1,0 +1,415 @@
+:host {
+  display: block;
+  font-family: 'Sofia Sans', sans-serif;
+  color: var(--ink);
+}
+
+/* The card, dressed as the timeline's statements (`.gov-retro-card`) and the
+   committees' cards are: white on the page, a hairline rim, a soft shadow.
+   The question takes the width and the arrows its top right corner; the
+   button sits under them on the right, as the sketch has it, and the answer
+   under all of it. No wider than a line is easy to read. */
+.cq-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'question nav'
+    'actions actions'
+    'answer answer';
+  column-gap: 1rem;
+  max-width: 48rem;
+  margin-top: 0.9rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+
+  /* While its answer lights the charts: the ink rim of the timeline's chosen
+     statement, so the card says it is the reason the charts are dimmed. */
+  &.is-open {
+    border-color: var(--ink);
+    box-shadow: 0 0 0 1px var(--ink);
+  }
+
+  /* Reached from the strip: a ring for the keyboard, none for the mouse. */
+  &:focus {
+    outline: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+}
+
+.cq-question-box {
+  grid-area: question;
+}
+
+.cq-question {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--ink);
+}
+
+/* A question that comes in: faded up from a hair lower, quickly, once the
+   reader or the rotation has moved from the first. */
+.cq-question-box.is-turned .cq-question {
+  animation: cq-in 0.2s ease-out;
+}
+
+@keyframes cq-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.25rem);
+  }
+}
+
+.cq-nav {
+  grid-area: nav;
+  align-self: start;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.cq-counter {
+  min-width: 2.75rem;
+  color: var(--ink-3);
+  font-size: 0.85rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* The arrows: small round buttons with the rim of the pills beside them. */
+.cq-arrow {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0 0 0.1rem;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+
+  &:hover {
+    border-color: var(--ink);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+}
+
+.cq-actions {
+  grid-area: actions;
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 0.6rem;
+}
+
+/* The section's buttons: the small pill of the retrospective's way to the
+   vote (`.gov-retro-vote`), dark while the answer it asked for is out. */
+.cq-pill {
+  min-height: 1.75rem;
+  padding: 0.2rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+
+  &:hover {
+    border-color: var(--ink);
+  }
+
+  &[aria-expanded='true'] {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--surface);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+}
+
+/* The answer, under a rule as the committees' cards put their chair. The way
+   down to the charts after the words, at the right. */
+.cq-answer {
+  grid-area: answer;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 0.6rem 1rem;
+  margin-top: 0.8rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--border-soft);
+}
+
+.cq-text {
+  flex: 1 1 20rem;
+  margin: 0;
+  color: var(--ink);
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+
+/* A clause that lights its own part, or opens a card: a button in running
+   text, with the dashed rule of the band's bodies (`.gov-body-link`), solid
+   on hover and while it is lit, when it takes a faint grey wash too. The
+   room for the wash is there all along, taken back by the margin, so the
+   words around it do not move when it lights. */
+.cq-link {
+  margin: 0 -0.2rem;
+  padding: 0 0.2rem;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+
+  &:hover .cq-link-name,
+  &.is-picked .cq-link-name {
+    border-bottom-style: solid;
+    border-bottom-color: var(--ink);
+  }
+
+  &.is-picked {
+    background: rgba(15, 17, 21, 0.07);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 1px;
+  }
+}
+
+.cq-link-name {
+  border-bottom: 1px dashed var(--ink-5);
+}
+
+/* A clause that reports a source: a link out, with the solid underline of
+   the band's other links (`.gov-council-link`). */
+.cq-source-link {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--ink-5);
+  text-underline-offset: 0.2em;
+
+  &:hover {
+    text-decoration-color: var(--ink);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+    border-radius: 3px;
+  }
+}
+
+/* The sources: the chips of the timeline's cards (`.gov-ref`). */
+.cq-refs {
+  margin-left: 0.3rem;
+  white-space: nowrap;
+}
+
+.cq-ref {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.15rem;
+  height: 1.15rem;
+  padding: 0 0.25rem;
+  border-radius: 999px;
+  background: var(--surface-3);
+  box-shadow: inset 0 0 0 1px var(--border);
+  color: var(--ink-3);
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1;
+  text-decoration: none;
+  vertical-align: 0.1em;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+
+  & + & {
+    margin-left: 0.2rem;
+  }
+
+  /* A small thing to hit with a finger: the link reaches a little past it. */
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -0.35rem -0.1rem;
+  }
+
+  &:hover,
+  &:focus-visible {
+    background: var(--ink);
+    box-shadow: none;
+    color: var(--surface);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+}
+
+/* For a screen reader alone. */
+.cq-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The strip at the top of the window. The site's header scrolls away with the
+   page, so nothing is over it; the side panels (`.detail-panel`, z-index 200)
+   are, so that it never covers a panel's ✕. Its words in the column of the
+   page's own (`page-container` in styles.scss). */
+.cq-strip {
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 150;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem clamp(1.25rem, 3vw, 2.25rem);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+}
+
+/* With a side panel open on a wide screen, the strip stops at its edge, so
+   its ✕ stays in sight. Narrower, the panel takes nearly the whole width and
+   the strip under it would be a sliver: there it lies under the panel. */
+@media (min-width: 1000px) {
+  :host-context(body:has(.detail-panel.open)) .cq-strip {
+    right: var(--reading-panel-w);
+  }
+}
+
+/* The answer's words, two lines at most: the strip says what is lit, the
+   card says all of it. Its links work as in the card. */
+.cq-strip-text {
+  display: -webkit-box;
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 0.9rem;
+  line-height: 1.4;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.cq-strip-back {
+  flex: none;
+}
+
+/* The ✕ of the side panels (`.side-panel-close`). */
+.cq-strip-close {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 0.4rem;
+  background: transparent;
+  color: var(--ink-5);
+  font-size: 0.95rem;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    color 0.15s,
+    background-color 0.15s,
+    border-color 0.15s;
+
+  &:hover {
+    border-color: var(--border);
+    background-color: var(--surface-3);
+    color: var(--ink);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+}
+
+/* A phone: the card the width of the page, and the arrows with the count
+   under the question, beside the button. */
+@media (max-width: 640px) {
+  .cq-card {
+    grid-template-areas:
+      'question question'
+      'nav actions'
+      'answer answer';
+  }
+
+  .cq-nav {
+    align-self: center;
+    margin-top: 0.6rem;
+  }
+
+  .cq-strip {
+    gap: 0.5rem;
+    padding-inline: 1rem 0.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cq-question-box.is-turned .cq-question {
+    animation: none;
+  }
+
+  .cq-card,
+  .cq-arrow,
+  .cq-pill,
+  .cq-ref,
+  .cq-strip-close {
+    transition: none;
+  }
+}
