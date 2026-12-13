@@ -87,7 +87,8 @@ describe('councillorPhoto', () => {
     toPersonRoster([
       { name: 'Николай Милчев Николов', photo: 'assets/councillors/nikolay-milchev-nikolov.jpg' },
       { name: 'Александър Атанасов Александров', photo: 'assets/councillors/aleksandar-aleksandrov.jpg' },
-      { name: 'Александър Александров', photo: 'assets/persons/aleksandar-aleksandrov.jpg' },
+      { name: 'Александър Александров', fullName: 'Александър Славчев Александров', photo: 'assets/persons/aleksandar-aleksandrov.jpg' },
+      { name: 'Димитър Вучев', photo: 'assets/persons/dimitar-vuchev.jpg' },
     ])
   );
 
@@ -96,13 +97,18 @@ describe('councillorPhoto', () => {
     expect(councillorPhoto(index, { name: 'Николай Николов', fullName: 'Николай Симеонов Николов' })).toBeUndefined();
   });
 
-  it('takes the three names before the short one, which falls back', () => {
+  it('takes the three names before the short one, which falls back on the same three names', () => {
     expect(councillorPhoto(index, { name: 'Александър Александров', fullName: 'Александър Атанасов Александров' })).toBe(
       'assets/councillors/aleksandar-aleksandrov.jpg'
     );
-    expect(councillorPhoto(index, { name: 'Александър Александров', fullName: 'Александър Друг Александров' })).toBe(
+    expect(councillorPhoto(index, { name: 'Александър Александров', fullName: 'Александър Славчев Александров' })).toBe(
       'assets/persons/aleksandar-aleksandrov.jpg'
     );
+    expect(councillorPhoto(index, { name: 'Александър Александров', fullName: 'Александър Друг Александров' })).toBeUndefined();
+  });
+
+  it('takes nothing by the short name from an entry without three names, which may be anyone of that name', () => {
+    expect(councillorPhoto(index, { name: 'Димитър Вучев', fullName: 'Димитър Бойков Вучев' })).toBeUndefined();
   });
 });
 

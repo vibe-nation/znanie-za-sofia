@@ -1,6 +1,12 @@
 [
   {
-    "name": "Александър Иванов",
+    "name": "Александър Георгиев Лазаров",
+    "photo": "assets/company-people/aleksandar-lazarov.jpg",
+    "photoSource": "https://img.capital.bg/shimg/zx952y526_2982156.jpg",
+    "photoPage": "https://www.capital.bg/biznes/intervjuta_i_komentari/2017/06/02/2982155_mejdu_geodezisti_i_programisti/"
+  },
+  {
+    "name": "Александър Цветанов Иванов",
     "photo": "assets/company-people/aleksandar-ivanov.jpg",
     "photoSource": "https://m.netinfo.bg/media/images/50996/50996048/orig-orig-aleksandyr-ivanov-kmet-iskyr.jpg",
     "photoPage": "https://dariknews.bg/regioni/sofiia/sos-izbra-vremenno-izpylniavasht-dlyzhnostta-kmet-na-rajon-iskyr-2404681"
@@ -42,7 +48,7 @@
     "photoPage": "https://offnews.bg/izbori/s-kakvo-da-streliat-granicharite-ni-s-davki-li-577212.html"
   },
   {
-    "name": "Габриел Вълков",
+    "name": "Габриел Георгиев Вълков",
     "photo": "assets/company-people/gabriel-valkov.jpg",
     "photoSource": "https://cdn4.focus.bg/fakti/photos/16x9/aff/gabriel-valkov-1.webp",
     "photoPage": "https://fakti.bg/bulgaria/1051415-gabriel-valkov"
@@ -52,6 +58,12 @@
     "photo": "assets/company-people/galina-bezhanska.jpg",
     "photoSource": "https://cdn4.focus.bg/fakti/photos/big/bbc/shefkata-na-kulturata-v-sofia-poema-upravlenieto-na-pazara-za-knigi-slaveikov-1.jpg",
     "photoPage": "https://fakti.bg/kultura-art/194226-shefkata-na-kulturata-v-sofia-poema-upravlenieto-na-pazara-za-knigi-slaveikov"
+  },
+  {
+    "name": "Георги Танев Гемеджиев",
+    "photo": "assets/company-people/georgi-gemedzhiev.jpg",
+    "photoSource": "https://cache1.24chasa.bg/Images/Cache/477/IMAGE_480477_0_0.jpg",
+    "photoPage": "https://www.24chasa.bg/novini/article/480474"
   },
   {
     "name": "Деляна Антонова Панайотова",
@@ -72,6 +84,12 @@
     "photoPage": "https://www.bgdnes.bg/bulgaria/article/13525307"
   },
   {
+    "name": "Дияна Георгиева Томова",
+    "photo": "assets/company-people/diyana-tomova.jpg",
+    "photoSource": "https://is-bg.net/upload/3156/diyana-tomova.jpg",
+    "photoPage": "https://is-bg.net/bg/about/team/d.tomova"
+  },
+  {
     "name": "Добромир Личев Бориславов",
     "photo": "assets/company-people/dobromir-borislavov.jpg",
     "photoSource": "https://webnews.bg/uploads/images/37/2337/542337/320x320.jpg?_=1628397468",
@@ -88,6 +106,12 @@
     "photo": "assets/company-people/zdravko-zdravkov.jpg",
     "photoSource": "https://www.segabg.com/sites/default/files/_sega/styles/flexslider_full/public/2020/06/20200602102045_img_3095.jpg.webp",
     "photoPage": "https://www.segabg.com/hot/category-bulgaria/bivshiyat-glaven-arhitekt-na-sofiya-oglavi-rdnsk-stolicata"
+  },
+  {
+    "name": "Зорница Иванова Иванова",
+    "photo": "assets/company-people/zornitsa-ivanova.jpg",
+    "photoSource": "https://www.registryagency.bg/media/filer_public/2018/04/18/zornica_daskalova.jpg",
+    "photoPage": "https://www.registryagency.bg/bg/prestsentar/novini/nov-izplnitelen-direktor-agenciya-po-vpisvaniya/"
   },
   {
     "name": "Йовелина Нейчева Тихова",
@@ -112,6 +136,12 @@
     "photo": "assets/company-people/margarita-aleksandrova-manova.jpg",
     "photoSource": "https://abcnews.bg/pic/posts/2021-07/16258304881640/gals/IMG-20210709-WA0002.webp",
     "photoPage": "https://abcnews.bg/bg/news/16258304881640/vnuchkata-na-lichniya-lekar-na-tsar-boris-iii-e-kandidat-za-deputat-ot-gerb-"
+  },
+  {
+    "name": "Марчело Трифонов Доковски",
+    "photo": "assets/company-people/marchelo-dokovski.jpg",
+    "photoSource": "https://static.dir.bg/uploads/images/2011/07/01/923091/orig.jpg?_=1526795708",
+    "photoPage": "https://dnes.dir.bg/gallery/razsledvane-pozhar-marchelo-dokovski-versii-8964969"
   },
   {
     "name": "Николай Найденов Найденов",

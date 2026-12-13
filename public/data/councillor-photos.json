@@ -10,9 +10,19 @@
     "photoSource": "https://council.sofia.bg/documents/d/guest/aleksand-r-aleksandrov"
   },
   {
+    "name": "Александър Иванов Хаджийски",
+    "photo": "assets/councillors/aleksandar-hadzhiyski.jpg",
+    "photoSource": "https://www.nsi.bg/file/29746/NSI_145.pdf#page=83"
+  },
+  {
     "name": "Александър Стайков Марков",
     "photo": "assets/councillors/aleksandar-markov.jpg",
     "photoSource": "https://council.sofia.bg/documents/d/guest/aleksand-r-markov"
+  },
+  {
+    "name": "Александър Христов Пиндиков",
+    "photo": "assets/councillors/aleksandar-pindikov.jpg",
+    "photoSource": "https://78su.net/uploads/2017/09/pindikov-small.jpg"
   },
   {
     "name": "Альоша Маков Даков",
@@ -28,6 +38,11 @@
     "name": "Анатоли Благоев Илиев",
     "photo": "assets/councillors/anatoli-iliev.jpg",
     "photoSource": "https://council.sofia.bg/documents/20182/22176/%D0%90%D0%BD%D0%B0%D1%82%D0%BE%D0%BB%D0%B8+%D0%91%D0%BB%D0%B0%D0%B3%D0%BE%D0%B5%D0%B2+%D0%98%D0%BB%D0%B8%D0%B5%D0%B2/a20b3f79-36ec-43b8-bfad-ec1b39c47a3b"
+  },
+  {
+    "name": "Ангел Любенов Ахрянов",
+    "photo": "assets/councillors/angel-ahryanov.jpg",
+    "photoSource": "https://sbh.bg/files/pages/Block/158/images/21855/01%20Angel_Akhryanov-SBH-web.jpg"
   },
   {
     "name": "Ангел Чавдаров Джамбазки",
@@ -325,6 +340,11 @@
     "photoSource": "https://web.archive.org/web/20071011033157/http://www.sofiacouncil.bg/content/images/counsellors/photos/58e8820f078584cf900bb699c30dff971878320726.jpg"
   },
   {
+    "name": "Георги Кирилов Георев",
+    "photo": "assets/councillors/georgi-georev.jpg",
+    "photoSource": "https://noviiskar.eu/wp-content/uploads/2026/08/kmetGeorev78w.jpg"
+  },
+  {
     "name": "Георги Любенов Хубенов",
     "photo": "assets/councillors/georgi-hubenov.jpg",
     "photoSource": "https://www.parliament.bg/images/Assembly/324.jpg"
@@ -358,6 +378,11 @@
     "name": "Гълъбин Пепов Боевски",
     "photo": "assets/councillors/galabin-boevski.jpg",
     "photoSource": "https://dnes.dir.bg/obshtestvo/kokain-brazilia-galabin-boevski-15334926"
+  },
+  {
+    "name": "Данаил Димитров Кирилов",
+    "photo": "assets/councillors/danail-kirilov.jpg",
+    "photoSource": "https://commons.wikimedia.org/wiki/File:Danail_Kirilov_(42NS).png"
   },
   {
     "name": "Даниела Руменова Райчева",
@@ -570,6 +595,11 @@
     "photoSource": "https://commons.wikimedia.org/wiki/File:Ivanova_in_2025.jpg"
   },
   {
+    "name": "Илия Янков Илиев",
+    "photo": "assets/councillors/iliya-iliev.jpg",
+    "photoSource": "https://upload.wikimedia.org/wikipedia/commons/4/42/Iliya_Iliev_%2843NS%29.png"
+  },
+  {
     "name": "Ирена Тодорова Анастасова",
     "photo": "assets/councillors/irena-anastasova.jpg",
     "photoSource": "https://council.sofia.bg/documents/20182/22176/%D0%98%D1%80%D0%B5%D0%BD%D0%B0+%D0%A2%D0%BE%D0%B4%D0%BE%D1%80%D0%BE%D0%B2%D0%B0+%D0%90%D0%BD%D0%B0%D1%81%D1%82%D0%B0%D1%81%D0%BE%D0%B2%D0%B0/ec15db60-1fcb-4287-a0ec-33163879e583"
@@ -640,6 +670,11 @@
     "photoSource": "https://council.sofia.bg/documents/20182/1651781/%D0%9A%D1%80%D0%B0%D1%81%D0%B8%D0%BC%D0%B8%D1%80+%D0%93%D1%8A%D0%BB%D1%8A%D0%B1%D0%BE%D0%B2.jpg/ef384c00-35f7-c225-de4e-cb81cc883d4c"
   },
   {
+    "name": "Красимир Стоянов Пандев",
+    "photo": "assets/councillors/krasimir-pandev.jpg",
+    "photoSource": "https://m.netinfo.bg/media/images/28949/28949910/640-420-dr-krasimir-pandev-za-nas-pacientyt-e-bolen-chovek-a.jpg"
+  },
+  {
     "name": "Кръстина Борисова Галова",
     "photo": "assets/councillors/krastina-galova.jpg",
     "photoSource": "https://web.archive.org/web/20130317025948/http://sofiacouncil.bg/content/images/counsellors/photos/c_f23691.jpg"
@@ -703,6 +738,11 @@
     "name": "Мария Георгиева Димитрова",
     "photo": "assets/councillors/mariya-dimitrova.jpg",
     "photoSource": "https://web.archive.org/web/20150706105844/http://sofiacouncil.bg/content/images/counsellors/photos/c_f23694.jpg"
+  },
+  {
+    "name": "Мария Георгиева Харбова",
+    "photo": "assets/councillors/mariya-harbova.jpg",
+    "photoSource": "https://mimiharbova.wordpress.com/wp-content/uploads/2007/10/img_9705_ret.jpg"
   },
   {
     "name": "Мария Иванова Спасова-Стоянова",
@@ -815,6 +855,11 @@
     "photoSource": "https://council.sofia.bg/documents/20182/803131/%D0%9D%D0%B8%D0%BA%D0%BE%D0%BB%D0%B0%D0%B9+%D0%9C%D0%B8%D0%BB%D1%87%D0%B5%D0%B2+%D0%9D%D0%B8%D0%BA%D0%BE%D0%BB%D0%BE%D0%B2.jpg/09895fbc-7f0c-4fee-a76e-c1da1925bece"
   },
   {
+    "name": "Николай Петров Гацев",
+    "photo": "assets/councillors/nikolay-gatsev.jpg",
+    "photoSource": "https://i.id24.bg/i/845305.jpg"
+  },
+  {
     "name": "Николай Симеонов Николов",
     "photo": "assets/councillors/nikolay-simeonov-nikolov.jpg",
     "photoSource": "https://www.parliament.bg/images/Assembly/662.jpg"
@@ -908,6 +953,11 @@
     "name": "Пламена Стаменова Терзирадева-Велкова",
     "photo": "assets/councillors/plamena-terziradeva-velkova.jpg",
     "photoSource": "https://council.sofia.bg/documents/20182/1650397/%D0%9F%D0%BB%D0%B0%D0%BC%D0%B5%D0%BD%D0%B0+%D0%A2%D0%B5%D1%80%D0%B7%D0%B8%D1%80%D0%B0%D0%B4%D0%B5%D0%B2%D0%B0.jpg/2bb45cc5-1f47-026b-2645-c2b5ab4fc7d5"
+  },
+  {
+    "name": "Поля Николова Станчева",
+    "photo": "assets/councillors/polya-stancheva.jpg",
+    "photoSource": "https://www.segabg.com/sites/default/files/_sega/2026/09/d2f0a6c4-e383-483a-8813-cacdbdee28f6.jpg"
   },
   {
     "name": "Прошко Начев Прошков",

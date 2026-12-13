@@ -108,14 +108,17 @@ export function indexPeople(people: readonly PersonPhoto[]): PersonIndex {
  * A councillor's portrait. Their three names are tried first: councillors share
  * the short ones with each other and with the people of the timeline, so a
  * portrait kept under `fullName` (`councillor-photos.json`) is surely theirs.
- * One found by the short name is left out where its own three names differ.
+ * One found by the short name is taken only where the entry gives the same
+ * three names: an entry without them may be anyone of that name, and
+ * persons.json once held, under the short names of three councillors, the
+ * portraits of men killed in the gang wars of the 1990s.
  */
 export function councillorPhoto(index: PersonIndex, councillor: { name: string; fullName: string }): string | undefined {
   const own = index.get(exactNameKey(councillor.fullName));
   if (own) return own.photo;
   const namesake = index.get(exactNameKey(councillor.name));
-  const another = namesake?.fullName && exactNameKey(namesake.fullName) !== exactNameKey(councillor.fullName);
-  return another ? undefined : namesake?.photo;
+  const same = namesake?.fullName && exactNameKey(namesake.fullName) === exactNameKey(councillor.fullName);
+  return same ? namesake.photo : undefined;
 }
 
 /** Monogram shown in place of a portrait for people we have no photo of. */

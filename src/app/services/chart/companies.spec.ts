@@ -315,7 +315,7 @@ describe('companyPortrait', () => {
   const photos = indexPeople(
     toPersonRoster([
       { name: 'А Б Иванов', photo: 'full.jpg' },
-      { name: 'В Петров', photo: 'short.jpg' },
+      { name: 'В Петров', fullName: 'В Г Петров', photo: 'short.jpg' },
     ])
   );
 
@@ -473,7 +473,7 @@ describe('companiesChart', () => {
   it('gives a person the portrait kept under their three names, and one kept under two only where the timeline has them', () => {
     const people = toPersonRoster([
       { name: 'Николай Найденов Найденов', photo: 'three.jpg' },
-      { name: 'Петър Петров', photo: 'two.jpg' },
+      { name: 'Петър Петров', fullName: 'Петър Руменов Петров', photo: 'two.jpg' },
     ]);
     const heat = data(
       [
