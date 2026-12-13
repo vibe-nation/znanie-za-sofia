@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { provideEchartsCore } from 'ngx-echarts';
 import * as echarts from 'echarts/core';
@@ -9,10 +9,12 @@ import { catchError, forkJoin, map, of } from 'rxjs';
 import { NavigationComponent } from '../../component/navigation/navigation.component';
 import { CouncillorsChartComponent } from '../../component/councillors-chart/councillors-chart.component';
 import { CommitteesChartComponent } from '../../component/committees-chart/committees-chart.component';
+import { CouncilQuestionsComponent } from '../../component/council-questions/council-questions.component';
 import { DetailCardBodyComponent } from '../../component/detail-card-body/detail-card-body.component';
 import type { PersonEntry } from '../../models';
 import { councillorOfBar } from '../../services/chart/bar-person';
 import type { GanttContent } from '../../services/chart/content';
+import { type CardTarget, type CouncilQuestion, findLights, questionOf } from '../../services/council-questions';
 import { DataService } from '../../services/data.service';
 import { toPersonRoster } from '../../services/person-photo';
 import { SeoService } from '../../services/seo.service';
@@ -22,6 +24,10 @@ import { breadcrumbs } from '../event-page/event-page.component';
 /* What the councillors' chart draws: its bars and stripes (custom series), the
    councils' first sittings (markLine), the tooltip and the drag to pan. */
 echarts.use([CustomChart, GridComponent, TooltipComponent, MarkLineComponent, DataZoomComponent, CanvasRenderer]);
+
+/* No voter is marked: one set for every card, so the card's input does not
+   change while nothing is marked. */
+const NO_VOTERS: ReadonlySet<string> = new Set();
 
 const DESCRIPTION =
   'Всички общински съветници в Столичния общински съвет от 1995 г. насам: по един ред за всяко място в съвета, в цвета на листата, от която е избран съветникът. Ръководствата и членовете на постоянните комисии от 2011 г. насам.';
@@ -33,14 +39,19 @@ const DESCRIPTION =
  * headings to HTML; the charts are drawn in the browser only (`@defer`), which
  * also keeps ECharts out of the page's first download. A pressed bar opens its card in the same side
  * panel as on the timeline.
+ *
+ * Over the charts, „Познаваш ли СОС“ (`CouncilQuestionsComponent`), whose
+ * questions the build writes into the HTML too (`councilQuestionsResolver`).
+ * The page holds which question or clause is lit and hands what it lights to
+ * both charts; either chart lets it go when the reader takes over there.
  */
 @Component({
   selector: 'app-councillors-page',
-  imports: [NavigationComponent, CouncillorsChartComponent, CommitteesChartComponent, DetailCardBodyComponent],
+  imports: [NavigationComponent, CouncilQuestionsComponent, CouncillorsChartComponent, CommitteesChartComponent, DetailCardBodyComponent],
   providers: [provideEchartsCore({ echarts })],
   styleUrl: './councillors-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(document:keydown.escape)': 'close()' },
+  host: { '(document:keydown.escape)': 'onEscape()' },
   template: `
     <app-navigation />
     <main class="pg pg--full">
@@ -48,11 +59,37 @@ const DESCRIPTION =
            stand over them, the legend and the search. -->
       <div class="council-text">
         <h1 class="pg-title">Столичен общински съвет</h1>
+        <!-- Outside the @defer, so the build writes the first question into
+             the HTML; without questions there is no section at all. -->
+        @if (questions().length) {
+          <app-council-questions
+            [questions]="questions()"
+            [lit]="lit()"
+            [canReveal]="canReveal()"
+            (litChange)="lit.set($event)"
+            (reveal)="reveal()"
+            (card)="openCard($event)"
+          />
+        }
         <h2 class="pg-section">Общински съветници 1995–2026</h2>
       </div>
       @defer (on idle) {
-        <app-councillors-chart [people]="people()" [open]="openCouncillor()" (picked)="open($event)" />
-        <app-committees-chart [people]="people()" [selected]="content()?.id ?? null" (picked)="open($event)" />
+        <app-councillors-chart
+          #councillorsChart
+          [people]="people()"
+          [open]="openCouncillor()"
+          [question]="lights()"
+          (picked)="open($event)"
+          (released)="lit.set(null)"
+        />
+        <app-committees-chart
+          #committeesChart
+          [people]="people()"
+          [selected]="content()?.id ?? null"
+          [question]="lights()"
+          (picked)="open($event)"
+          (released)="lit.set(null)"
+        />
       } @placeholder {
         <p class="council-text pg-lead">Столичен общински съвет от 1995 г. насам.</p>
       }
@@ -62,7 +99,7 @@ const DESCRIPTION =
       @if (content(); as c) {
         <button class="side-panel-close side-panel-close--floating" (click)="close()" aria-label="Затвори">✕</button>
         <div class="detail-panel-body">
-          <app-detail-card-body [content]="c" [people]="people()" />
+          <app-detail-card-body [content]="c" [people]="people()" [markedVoters]="markedVoters()" />
         </div>
       }
     </div>
@@ -78,11 +115,42 @@ export class CouncillorsPageComponent {
     { initialValue: [] }
   );
 
+  /** The questions of „Познаваш ли СОС“, from the route (`councilQuestionsResolver`). */
+  readonly questions = input<CouncilQuestion[]>([]);
+  /** The id lit, a question's or a clause's; null for none. */
+  readonly lit = signal<string | null>(null);
+  /** What it lights, for both charts: each lights what of it is its own and
+      leaves itself as it is where there is nothing. */
+  protected readonly lights = computed(() => findLights(this.questions(), this.lit()));
+
+  /* Undefined until the charts are loaded (`@defer`), and so is all they say.
+     Found by their names in the template, not by class: a class named here,
+     outside the @defer block, would put the charts and their builders back
+     into the page's first download. */
+  private readonly councillorsChart = viewChild<CouncillorsChartComponent>('councillorsChart');
+  private readonly committeesChart = viewChild<CommitteesChartComponent>('committeesChart');
+  /** Whether either chart has a bar lit: the way down to them is offered only then. */
+  protected readonly canReveal = computed(() => !!this.councillorsChart()?.hasLit() || !!this.committeesChart()?.hasLit());
+
+  /* The names of the lit question's roll call, by its decision; made anew
+     only when what is lit changes, so the card's input stays the same set
+     while it does not. */
+  private readonly litBallots = computed(() => {
+    const ballots = questionOf(this.questions(), this.lit())?.ballots;
+    return ballots ? { election: ballots.election, names: new Set(ballots.names) as ReadonlySet<string> } : null;
+  });
+
   /** The pressed bar's card; `null` while the panel is closed. */
   readonly content = signal<GanttContent | null>(null);
   /** Whose card is open, by the three names, for the councillors' chart to
       light all their bars, whichever chart the card was opened from. */
   readonly openCouncillor = computed(() => councillorOfBar(this.content()?.id));
+  /** The voters the lit question speaks of, marked in the „Избор“ of the open
+      card while that card is of the very decision; none otherwise. */
+  protected readonly markedVoters = computed(() => {
+    const ballots = this.litBallots();
+    return ballots && this.content()?.election?.key === ballots.election ? ballots.names : NO_VOTERS;
+  });
 
   constructor() {
     inject(SeoService).set({
@@ -117,5 +185,28 @@ export class CouncillorsPageComponent {
 
   close(): void {
     this.content.set(null);
+  }
+
+  /* Escape takes back the last thing over the page: the open card first, then
+     the lit question. The name search of the councillors' chart keeps its own
+     Escape (it stops it there) while it has a list or a query to clear. */
+  protected onEscape(): void {
+    if (this.content()) this.close();
+    else this.lit.set(null);
+  }
+
+  /* To the first chart with a lit bar, from the top: the councillors', then
+     the committees'. The section asks once the charts have the question (a
+     clause's lights a render after it is pressed). */
+  protected reveal(): void {
+    if (!this.councillorsChart()?.reveal()) this.committeesChart()?.reveal();
+  }
+
+  /* A clause's card opens as its bar's would, but is not shut by a second
+     press: the clause says „open“. Before the charts are loaded there is no
+     card to open. */
+  protected openCard(target: CardTarget): void {
+    const content = this.committeesChart()?.cardOf(target);
+    if (content) this.content.set(content);
   }
 }

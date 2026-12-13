@@ -1,5 +1,13 @@
 import { Routes } from '@angular/router';
-import { companyTablesResolver, eventListResolver, eventPageResolver, pageTextResolver, personListResolver, personPageResolver } from './pages/page-data';
+import {
+  companyTablesResolver,
+  councilQuestionsResolver,
+  eventListResolver,
+  eventPageResolver,
+  pageTextResolver,
+  personListResolver,
+  personPageResolver,
+} from './pages/page-data';
 import { PATHS } from './site';
 
 /* The timeline at `/`, and the pages the build writes to HTML for search
@@ -31,6 +39,7 @@ export const routes: Routes = [
   {
     path: PATHS.councillors,
     loadComponent: () => import('./pages/councillors-page/councillors-page.component').then((m) => m.CouncillorsPageComponent),
+    resolve: { questions: councilQuestionsResolver },
   },
   {
     path: PATHS.companies,

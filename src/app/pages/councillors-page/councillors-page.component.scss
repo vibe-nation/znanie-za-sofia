@@ -11,3 +11,14 @@
 .pg-title + .pg-section {
   margin-top: 1.25rem;
 }
+
+/* „Познаваш ли СОС“ between the page's heading and the councillors' section,
+   as near the heading as that section is, and set off from the section under
+   it as a section is from the next. */
+.pg-title + app-council-questions {
+  margin-top: 1.25rem;
+}
+
+app-council-questions + .pg-section {
+  margin-top: 2.25rem;
+}
