@@ -150,6 +150,9 @@ export interface DetailContent {
 /** How someone came to a post: the council's decision and, where the council
     publishes its roll calls, who voted how. */
 export interface ElectionCard {
+  /** The decision's key in committees.json's `elections`, by which a question
+      of „Познаваш ли СОС“ names the roll call it speaks of. */
+  key?: string;
   /** „Решение № 340 от 11 юли 2024 г.“, where it is known. */
   decision?: string;
   link?: string;

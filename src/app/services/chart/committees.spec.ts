@@ -2,6 +2,7 @@ import { councillorOfBar, personOfBar } from './bar-person';
 import { humanDate } from '../utils';
 import {
   CommitteesData,
+  CommitteesView,
   CommitteePost,
   MayorRole,
   barLabel,
@@ -20,6 +21,8 @@ import {
   postStretches,
 } from './committees';
 import { CouncillorsData, CouncilMandate, GROUP_FOCUS_PREFIX, INDEPENDENT_FOCUS, fade } from './councillors';
+import { postMatcher } from './question-lights';
+import type { QuestionLights } from '../council-questions';
 
 const day = (iso: string) => Date.parse(iso);
 const person = (fullName: string, party: string, term: string, value: [string, string | null], more: Partial<CouncilMandate> = {}): CouncilMandate => ({
@@ -888,5 +891,148 @@ describe('committeesChart', () => {
 
   it('gives a phone taller rows, for the names over the bars', () => {
     expect(committeesLayout(data([]), council, { narrow: true }).height).toBeGreaterThan(committeesLayout(data([]), council).height);
+  });
+});
+
+describe('a question’s lights', () => {
+  atDay('2026-06-01');
+  const MANDATE = { value: ['2023-11-13', '2027-11-20'] as [string, string], comment: 'Краят е прогноза.' };
+  const roles = ROLES.map((role) => (role.name === 'Кмет на София' ? { ...role, mandate: [MANDATE] } : role));
+  const posts = [
+    post('Димитър Бойков Вучев', 'chair', ['2020-02-08', '2021-01-01']),
+    post('Димитър Бойков Вучев', 'chair', ['2024-02-08', null]),
+    post('Росица Юри Николова', 'vice', ['2024-02-08', null]),
+    post('Стефан Марчев Марков', 'chair', ['2024-02-08', null], { committee: 'arch' }),
+    post('Севделина Георгиева Петрова', 'member', ['2024-02-08', null]),
+  ];
+  const d = { ...data(posts), mayorParties: MAYORS };
+  /* The reader's own choices, each of which lights or dims something else: a
+     group pressed, a card of a bar open, a committee's card pressed. */
+  const vice = postsSeries(committeesChart(d, council, { roles })).data.find((b: any) => b.name === 'Росица Николова').content.id;
+  const readers: CommitteesView[] = [
+    { roles, focus: 'ppdb' },
+    { roles, selected: vice },
+    { roles, committee: 'arch', open: new Set(['arch']) },
+  ];
+  const lights = (lit: QuestionLights) => postMatcher(lit);
+  const chair = lights({ posts: [{ committee: 'fin', fullName: 'Димитър Бойков Вучев', from: '2024-01-01', to: null }] });
+  const nobody = lights({ posts: [{ fullName: 'Никой Никой' }] });
+  /* What the chart draws of a bar, on a canvas of a thousand px. */
+  const drawn = (options: any, dataIndex: number) => {
+    const start = options.xAxis.min.getTime();
+    const x = (t: number) => ((t - start) / (options.xAxis.max.getTime() - start)) * 1000;
+    return postsSeries(options).renderItem(
+      { dataIndex, coordSys: { x: 0, y: 0, width: 1000, height: 1000 } },
+      { coord: ([t]: number[]) => [x(t), 0], visual: () => '#2563eb' }
+    );
+  };
+  /* The options and what the chart draws of each bar: the dimming is the render function's. */
+  const plain = (options: any) => JSON.parse(JSON.stringify({ options, drawn: postsSeries(options).all.map((_: unknown, i: number) => drawn(options, i)) }));
+  const colors = (bars: any[]) => bars.map((b: any) => [b.name, b.itemStyle.color]);
+
+  it('keeps the colour of the stretch it holds and fades the rest and the mayors, whatever the reader chose', () => {
+    for (const reader of readers) {
+      const options = committeesChart(d, council, { ...reader, question: chair });
+      expect(colors(postsSeries(options).data)).toEqual([
+        ['Йорданка Фандъкова', fade('#2563eb')],
+        ['Васил Терзиев', fade('#6d28d9')],
+        ['Димитър Вучев', fade('#2563eb')],
+        ['Димитър Вучев', '#2563eb'],
+        ['Росица Николова', fade('#6d28d9')],
+        ['Росица Николова', fade('#F4B42B')],
+        ['Стефан Марков', fade('#2563eb')],
+      ]);
+      /* No open card or pressed committee dims a bar over it. */
+      const lit = postsSeries(options).data.findIndex((b: any) => b.itemStyle.color === '#2563eb');
+      expect(drawn(options, lit).children.every((c: any) => c.style.opacity === undefined)).toBe(true);
+    }
+  });
+
+  it('never lights a mayor, even where it would hold the bar', () => {
+    const options = committeesChart(d, council, { roles, question: () => true });
+    expect(colors(postsSeries(options).data.slice(0, 2))).toEqual([
+      ['Йорданка Фандъкова', fade('#2563eb')],
+      ['Васил Терзиев', fade('#6d28d9')],
+    ]);
+  });
+
+  it('keeps the rest of the term past a lit post that still runs lit with it', () => {
+    const { terms } = postsSeries(committeesChart(d, council, { roles, question: chair }));
+    expect(terms.map((t: any) => [personOfBar(t.content.id), t.itemStyle.color])).toEqual([
+      ['Васил Александров Терзиев', fade('#6d28d9')],
+      ['Димитър Бойков Вучев', '#2563eb'],
+      ['Росица Юри Николова', fade('#F4B42B')],
+      ['Стефан Марчев Марков', fade('#2563eb')],
+    ]);
+  });
+
+  it('lights the members it holds where their committee is open', () => {
+    const members = lights({ posts: [{ committee: 'fin', role: 'member' }] });
+    const { data: bars } = postsSeries(committeesChart(d, council, { roles, open: new Set(['fin']), question: members }));
+    /* She was elected from her list's, already independent. */
+    expect(colors(bars).filter(([name]: string[]) => name === 'Севделина Петрова')).toEqual([['Севделина Петрова', '#8a919b']]);
+    expect(colors(bars).filter(([name]: string[]) => name === 'Димитър Вучев')).toEqual([
+      ['Димитър Вучев', fade('#2563eb')],
+      ['Димитър Вучев', fade('#2563eb')],
+    ]);
+  });
+
+  it('changes nothing when it holds no bar of the chart', () => {
+    for (const reader of readers) {
+      expect(plain(committeesChart(d, council, { ...reader, question: nobody }))).toEqual(plain(committeesChart(d, council, reader)));
+    }
+    /* A member's post is no bar while its committee is shut. */
+    const members = lights({ posts: [{ committee: 'fin', role: 'member' }] });
+    expect(plain(committeesChart(d, council, { roles, question: members }))).toEqual(plain(committeesChart(d, council, { roles })));
+  });
+
+  it('leaves the reader’s choices as they were once it is let go', () => {
+    for (const reader of readers) {
+      const before = plain(committeesChart(d, council, reader));
+      expect(plain(committeesChart(d, council, { ...reader, question: chair }))).not.toEqual(before);
+      expect(plain(committeesChart(d, council, { ...reader, question: null }))).toEqual(before);
+    }
+  });
+
+  it('widens the window to hold a lit stretch out of view, in both the slider and the wheel', () => {
+    const early = lights({ posts: [{ committee: 'fin', fullName: 'Димитър Бойков Вучев', to: '2022-01-01' }] });
+    const options = committeesChart(d, council, { roles, window: { start: 90, end: 100 }, question: early });
+    const [min, max] = [options.xAxis.min.getTime(), options.xAxis.max.getTime()];
+    const percent = (t: number) => ((t - min) / (max - min)) * 100;
+    for (const zoom of options.dataZoom) {
+      expect(zoom.start).toBeCloseTo(percent(day('2020-02-08')));
+      expect(zoom.end).toBe(100);
+    }
+    /* A post that still runs ends today, which this window already holds,
+       and not at the end of the term, which it does not. */
+    const today = { start: 40, end: percent(Date.now()) + 0.01 };
+    expect(committeesChart(d, council, { roles, window: today, question: chair }).dataZoom[0]).toEqual(jasmine.objectContaining(today));
+  });
+
+  it('widens the window a phone opens on, the last two terms', () => {
+    const T0: [string, string] = ['2015-11-10', '2019-11-12'];
+    const three: CouncillorsData = {
+      ...council,
+      terms: [{ id: '2015', name: '2015 – 2019', election: '2015-10-25', value: T0 }, ...council.terms],
+      councillors: [person('Димитър Бойков Вучев', 'gerb', '2015', T0), ...council.councillors],
+    };
+    const older = { ...d, posts: [post('Димитър Бойков Вучев', 'chair', ['2016-01-01', '2017-01-01']), ...d.posts] };
+    const early = lights({ posts: [{ committee: 'fin', fullName: 'Димитър Бойков Вучев', to: '2018-01-01' }] });
+    const opening = committeesChart(older, three, { roles, narrow: true }).dataZoom[0];
+    const widened = committeesChart(older, three, { roles, narrow: true, question: early }).dataZoom[0];
+    expect(opening.start).toBeGreaterThan(0);
+    expect(widened.start).toBeLessThan(opening.start);
+    expect(widened.end).toBe(100);
+  });
+});
+
+describe('electionOf and the key', () => {
+  it('is the key of the decision in the file’s elections', () => {
+    const voted: CommitteesData = {
+      ...data([]),
+      sources: { r7: { name: 'Решение № 4', link: ['x'], date: '2024-02-08' } },
+      elections: { r7: { decision: 'Решение № 4', link: 'x', notes: [], ballots: [['Анна', 'За', 'ГЕРБ']] } },
+    };
+    expect(electionOf(voted, post('Димитър Бойков Вучев', 'chair', ['2024-02-08', null], { sources: ['r7'] }))?.key).toBe('r7');
   });
 });

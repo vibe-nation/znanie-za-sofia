@@ -26,10 +26,14 @@ import {
   committeesChart,
   committeesLayout,
   currentChairs,
+  memberStretches,
+  postStretches,
   shortDuration,
   withPartyOrder,
 } from '../../services/chart/committees';
 import type { GanttContent } from '../../services/chart/content';
+import { memberCommittees, postMatcher } from '../../services/chart/question-lights';
+import type { CardTarget, QuestionLights } from '../../services/council-questions';
 import type { CouncillorsData, ZoomWindow } from '../../services/chart/councillors';
 import { SIDE_PX } from '../../services/chart/councillors-layout';
 import { escapeHtml, timeRangeLabel } from '../../services/chart/series';
@@ -43,15 +47,20 @@ const NARROW_PX = 640;
 /* The longest money note that is kept on one line in the work's table. */
 const SHORT_NOTE = 45;
 
-/* A chair's bar, as its tooltip reads it: the card's content and the bar's colour. */
-interface ChairBar {
+/* A chair's or a vice-chair's bar, as its tooltip reads it: the card's content and the bar's colour. */
+interface PostBar {
   content: GanttContent;
   itemStyle?: { color: string };
 }
 
-/* What a press may land on without letting go of the pressed group or card. */
+/* What a press may land on without letting go of the pressed group or card:
+   the controls that work beside the chart, the card of a pressed bar, and the
+   questions of „Познаваш ли СОС“ with their strip, whose lights take over
+   from the group and the card without erasing them. The click that lights a
+   question reaches this chart before the question does, so it has to be told
+   apart by where it lands. */
 const KEEPS_FOCUS =
-  '.committees-card, .committees-legend button, .committees-all, .hover-dim-switch, .committees-canvas, .committees-name, .committees-tenures button, .committees-work a, .detail-panel';
+  '.committees-card, .committees-legend button, .committees-all, .hover-dim-switch, .committees-canvas, .committees-name, .committees-tenures button, .committees-work a, .detail-panel, app-council-questions';
 
 /* What a group's share says under the mouse, as a card: the group and the
    committee, the time in full, then a line a chair with the years and the time
@@ -106,6 +115,9 @@ function chipTipHtml({ color, name, chairs, vices, dark }: CommitteeChip & { dar
     </div>`;
 }
 
+/* A post's bar by committee, role and person. */
+const barKey = ({ committee, role, fullName }: { committee: string; role: string; fullName: string }) => `${committee}|${role}|${fullName}`;
+
 /* A share's bar, in per cent of its track: one of a report or two
    keeps a sliver, and none has no bar. */
 function barWidth(share: number): number {
@@ -140,6 +152,14 @@ export class CommitteesChartComponent {
   readonly selected = input<string | null>(null);
   /** A pressed bar's content, for the page's detail card. */
   readonly picked = output<GanttContent>();
+  /** What the question of „Познаваш ли СОС“ shown on the page lights. While
+      it holds any bar here, its posts alone stay lit, over the pressed group,
+      the open card's person and the pressed committee, none of which it
+      clears, and the committees of the members it lights are shown open. */
+  readonly question = input<QuestionLights | null>(null);
+  /** A group or a committee's card pressed while the question lights this
+      chart: the reader takes over, and the page lets the question go. */
+  readonly released = output<void>();
 
   protected readonly SIDE_PX = SIDE_PX;
   /** What the headings of the work's table say under the mouse. */
@@ -181,6 +201,21 @@ export class CommitteesChartComponent {
   });
   /** The timeline's offices, for the mayors' row; without them the chart has none. */
   private readonly roles = toSignal(this.dataService.getData<MayorRole[]>('roles.json').pipe(catchError(() => of(null))), { initialValue: null });
+
+  /* What the question lights here, and the stretches it holds: a question
+     that names nothing in this chart leaves it as it is, and is not let go by
+     what the reader does in it. The members count, though their committee is
+     shut: the question opens it. */
+  private readonly matcher = computed(() => postMatcher(this.question()));
+  private readonly litStretches = computed(() => {
+    const matcher = this.matcher();
+    const data = this.data();
+    const council = this.council();
+    if (!matcher || !data || !council) return [];
+    return [...postStretches(data, council), ...memberStretches(data, council)].filter(matcher);
+  });
+  /** Whether the question lights any bar of this chart. */
+  readonly hasLit = computed(() => this.litStretches().length > 0);
 
   /** The group whose bars stay lit, the rest faded; `null` shows all. */
   readonly focus = signal<string | null>(null);
@@ -300,6 +335,15 @@ export class CommitteesChartComponent {
   /** The committees whose members are shown, by id. */
   readonly open = signal<ReadonlySet<string>>(new Set());
 
+  /* Those the reader opened, and while the question lights the chart those of
+     the members it lights, as a press on their cards would: `open` is left as
+     the reader set it, and is all there is once the question is let go. */
+  private readonly shownOpen = computed<ReadonlySet<string>>(() => {
+    const open = this.open();
+    const lit = this.hasLit() ? memberCommittees(this.question()) : [];
+    return lit.every((id) => open.has(id)) ? open : new Set([...open, ...lit]);
+  });
+
   /** The committee whose card is pressed, by id: its bars stay lit and the rest are dimmed. */
   protected readonly pickedCard = signal<string | null>(null);
 
@@ -314,7 +358,7 @@ export class CommitteesChartComponent {
   protected readonly layout = computed(() => {
     const data = this.data();
     const council = this.council();
-    return data && council ? committeesLayout(data, council, { narrow: this.narrow(), roles: this.roles(), open: this.open() }) : { rows: [], height: 0 };
+    return data && council ? committeesLayout(data, council, { narrow: this.narrow(), roles: this.roles(), open: this.shownOpen() }) : { rows: [], height: 0 };
   });
 
   /** Every committee that has members is open. */
@@ -336,6 +380,9 @@ export class CommitteesChartComponent {
     const council = this.council();
     if (!data || !council) return null;
     const narrow = this.narrow();
+    /* The window is widened to the question's bars by the builder, on top of
+       the one read off the chart: the next rebuild reads the widened one
+       back, so it stays. */
     this.keepWindow();
     if (this.windowNarrow !== narrow) this.window = null;
     this.windowNarrow = narrow;
@@ -345,10 +392,11 @@ export class CommitteesChartComponent {
       window: this.window,
       narrow,
       roles: this.roles(),
-      open: this.open(),
+      open: this.shownOpen(),
       selected: this.selected(),
       committee: this.pickedCard(),
       hoverDim: this.hoverDim(),
+      question: this.matcher(),
     });
   });
 
@@ -368,6 +416,7 @@ export class CommitteesChartComponent {
   }
 
   protected toggle(id: string): void {
+    if (this.hasLit()) this.released.emit();
     this.focus.update((current) => (current === id ? null : id));
   }
 
@@ -411,6 +460,7 @@ export class CommitteesChartComponent {
      other committees; a press on another moves to it, and a second one on the
      same puts the chart back. */
   protected pickCard(id: string): void {
+    if (this.hasLit()) this.released.emit();
     const was = this.pickedCard();
     this.leaveRow();
     this.open.update((open) => {
@@ -424,16 +474,18 @@ export class CommitteesChartComponent {
 
   /** A card fades while a group is pressed that does not chair its committee
       today: an independent is of the independents, as in the chart, and not of
-      the list they were elected on. */
+      the list they were elected on. Not while a question lights the chart,
+      which the group no longer does. */
   protected isCardDim(chair: CurrentChair | undefined): boolean {
-    return this.focus() !== null && chair?.bodies[0].id !== this.focus();
+    return !this.hasLit() && this.focus() !== null && chair?.bodies[0].id !== this.focus();
   }
 
   /** The row's name fades while another's is under the mouse, where the hover
-      dims, or another's card is pressed. */
+      dims, or another's card is pressed, while no question lights the chart. */
   protected isDim({ id, row }: CommitteesRow): boolean {
     const hovered = this.hoverDim() ? this.hoveredRow() : null;
-    return hovered !== null ? hovered !== row : this.pickedCard() !== null && this.pickedCard() !== id;
+    if (hovered !== null) return hovered !== row;
+    return !this.hasLit() && this.pickedCard() !== null && this.pickedCard() !== id;
   }
 
   protected toggleAll(): void {
@@ -442,31 +494,52 @@ export class CommitteesChartComponent {
     this.dropShutCard();
   }
 
-  /* The bars of the chairs, by committee and person: of a post in two parts,
-     or of two in two terms, the last. */
-  private readonly chairBars = computed(() => {
-    const bars = new Map<string, ChairBar>();
+  /* The bars of the chairs and the vice-chairs, by committee, role and
+     person: of a post in two parts, or of two in two terms, the last. */
+  private readonly postBars = computed(() => {
+    const bars = new Map<string, PostBar>();
     const series = this.options()?.series.find((s: { id: string }) => s.id === POSTS_SERIES_ID);
-    for (const { content, itemStyle } of (series?.data ?? []) as Partial<ChairBar>[]) {
+    for (const { content, itemStyle } of (series?.data ?? []) as Partial<PostBar>[]) {
       const [, committee, role, fullName] = content?.id?.split('|') ?? [];
-      if (content && role === 'chair') bars.set(`${committee}|${fullName}`, { content, itemStyle });
+      if (content && (role === 'chair' || role === 'vice')) bars.set(barKey({ committee, role, fullName }), { content, itemStyle });
     }
     return bars;
   });
 
+  /** The card of a chair's or a vice-chair's post, as a press on its last bar
+      hands it out; none where the chart has no such post. */
+  cardOf(target: CardTarget): GanttContent | null {
+    return this.postBars().get(barKey(target))?.content ?? null;
+  }
+
   protected isChairOpen(committee: string, { fullName }: CurrentChair): boolean {
-    const id = this.chairBars().get(`${committee}|${fullName}`)?.content.id;
+    const id = this.cardOf({ committee, role: 'chair', fullName })?.id;
     return id !== undefined && id === this.selected();
   }
 
   protected pickChair(committee: string, { fullName }: CurrentChair): void {
-    const bar = this.chairBars().get(`${committee}|${fullName}`);
-    if (bar) this.picked.emit(bar.content);
+    const content = this.cardOf({ committee, role: 'chair', fullName });
+    if (content) this.picked.emit(content);
   }
 
   /* The tooltip of the chair's bar, for their portrait and name in the card. */
   private chairTip(committee: string, chair: CurrentChair | undefined): string {
-    return timeRangeLabel({ data: this.chairBars().get(`${committee}|${chair?.fullName}`) });
+    return timeRangeLabel({ data: chair && this.postBars().get(barKey({ committee, role: 'chair', fullName: chair.fullName })) });
+  }
+
+  /** Brings the row of the question's first bar into view, and says whether
+      it lights any: the page shows the way down to the charts only then.
+      Left alone when the row is already on screen. */
+  reveal(): boolean {
+    const lit = this.litStretches();
+    if (!lit.length) return false;
+    const rows = new Set(lit.map((s) => s.row));
+    const row = this.layout().rows.find((r) => rows.has(r.row));
+    const el = this.canvas()?.nativeElement;
+    if (!row || !el || typeof window === 'undefined') return true;
+    const y = el.getBoundingClientRect().top + row.top;
+    if (y <= 80 || y >= window.innerHeight - 80) window.scrollTo({ top: window.scrollY + y - window.innerHeight / 3, behavior: 'smooth' });
+    return true;
   }
 
   protected onChartInit(chart: EChartsType): void {
@@ -488,8 +561,10 @@ export class CommitteesChartComponent {
     this.pressedOutside = this.isOutside(event);
   }
 
+  /* Not while a question lights the chart: the group and the card are out
+     of sight under it, and are to be back as they were once it is let go. */
   protected onPageClick(event: Event): void {
-    if (this.pressedOutside && this.isOutside(event)) {
+    if (!this.hasLit() && this.pressedOutside && this.isOutside(event)) {
       this.focus.set(null);
       this.pickedCard.set(null);
     }

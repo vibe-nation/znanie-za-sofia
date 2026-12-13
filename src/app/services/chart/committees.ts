@@ -5,10 +5,21 @@ import { partyLogo } from '../party-logos';
 import { councillorPhoto, indexPeople, type PersonPhoto } from '../person-photo';
 import { type DurationParts, humanDate, sumDurations } from '../utils';
 import { personOfBar } from './bar-person';
-import { GROUP_FOCUS_PREFIX, INDEPENDENT_FOCUS, INDEPENDENT_STRIPE, fade, mayorPartyText, mayorTenures, runningCouncilTerm, stripes } from './councillors';
+import {
+  GROUP_FOCUS_PREFIX,
+  INDEPENDENT_FOCUS,
+  INDEPENDENT_STRIPE,
+  fade,
+  mayorPartyText,
+  mayorTenures,
+  runningCouncilTerm,
+  stripes,
+  windowHolding,
+} from './councillors';
 import type { CouncilMandate, CouncillorsData, Term, ZoomWindow } from './councillors';
 import { SIDE_PX } from './councillors-layout';
 import type { ElectionCard, GanttContent } from './content';
+import type { PostMatcher } from './question-lights';
 import { buildCurrentDateRule, mandateHatch, runningTerm, timeRangeLabel } from './series';
 import { needsDarkText } from './utils';
 
@@ -400,6 +411,8 @@ export function mayorStretches(data: Pick<CommitteesData, 'mayorParties'>, counc
 /** The rest of the term a post is of, from today to the day that is to end. */
 interface RestOfTerm extends PostStretch {
   term: Term;
+  /** The stretch it carries on: its period lies past today, where no question's can. */
+  of: PostStretch;
 }
 
 /* The posts that still run carried on past today, to the end of the mayor's or
@@ -409,7 +422,7 @@ function restsOfTerm(stretches: readonly PostStretch[], council: CouncillorsData
   const sitting = runningCouncilTerm(council);
   return stretches.flatMap((s) => {
     const term = s.row === MAYOR_ROW ? mayor : sitting;
-    return s.ongoing && term ? [{ ...s, from: s.to, to: ms(term.value[1]), ongoing: false, term }] : [];
+    return s.ongoing && term ? [{ ...s, from: s.to, to: ms(term.value[1]), ongoing: false, term, of: s }] : [];
   });
 }
 
@@ -427,7 +440,7 @@ export function electionOf(data: CommitteesData, post: CommitteePost): ElectionC
   let card = cards.get(election);
   if (!card) {
     const { ballots = [], inForce: _, ...rest } = election;
-    card = { ...rest, sides: voteSides({ votes: ballots.map(([name, vote, party]) => ({ name, vote, party })), colors: data.voteColors }) };
+    card = { ...rest, key, sides: voteSides({ votes: ballots.map(([name, vote, party]) => ({ name, vote, party })), colors: data.voteColors }) };
     cards.set(election, card);
   }
   return card;
@@ -576,6 +589,8 @@ export interface CommitteesView {
   committee?: string | null;
   /** Whether the hover dims the rest, as it does unless told not to. */
   hoverDim?: boolean;
+  /** What a question of „Познаваш ли СОС“ lights; nothing without it. */
+  question?: PostMatcher | null;
 }
 
 /** A row of the chart: where it stands, in px from the canvas' top, and where
@@ -700,7 +715,7 @@ function laneBox({ barsTop: top, open }: CommitteesRow, lane: number): { y: numb
  * page's to write, where `committeesLayout` says.
  */
 export function committeesChart(data: CommitteesData, council: CouncillorsData, view: CommitteesView = {}): any {
-  const { people = [], focus = null, window = null, narrow = false, roles = null, open, selected = null, committee: chosen = null, hoverDim = true } = view;
+  const { people = [], focus = null, window = null, narrow = false, roles = null, open, selected = null, hoverDim = true, question = null } = view;
   const posts = postStretches(data, council);
   const gaps = data.gaps ?? [];
   const gapLanes = lanesOf([...data.posts, ...gaps]).slice(data.posts.length);
@@ -726,8 +741,23 @@ export function committeesChart(data: CommitteesData, council: CouncillorsData, 
   /* Each person's bars, by number: the ones a hover on any of them keeps lit. */
   const barsOf = new Map<string, number[]>();
   stretches.forEach((s, i) => barsOf.set(s.post.fullName, [...(barsOf.get(s.post.fullName) ?? []), i]));
-  const person = personOfBar(selected);
-  const lit = (s: PostStretch) => focus === null || s.body.id === focus;
+  /* A question that lights any post drawn here takes over from the pressed
+     group, the open card's person and the pressed committee, and lights its
+     posts alone; the reader's choices are not touched, and are back as they
+     were once it is let go. The mayors fade, as the question speaks of the
+     committees, even where a matcher with no committee would hold their bars.
+     A question that holds no bar of this chart is no question to it: the
+     chart stays as it is. */
+  const asked = question && [...posts, ...members].some(question) ? question : null;
+  /* The rest of a term lies past today, where no question's period reaches:
+     it is lit with the post it carries on. */
+  const asks = (s: PostStretch | RestOfTerm) => !!asked && s.row !== MAYOR_ROW && asked('term' in s ? s.of : s);
+  /* While a question lights the chart, the open card's bar keeps its ring,
+     which says whose card it is, but its person and a pressed committee dim
+     nothing. */
+  const person = asked ? null : personOfBar(selected);
+  const chosen = asked ? null : (view.committee ?? null);
+  const lit = (s: PostStretch | RestOfTerm) => (asked ? asks(s) : focus === null || s.body.id === focus);
 
   const bars = stretches.map((s) => {
     const { post, body, mandate, from, to } = s;
@@ -789,7 +819,13 @@ export function committeesChart(data: CommitteesData, council: CouncillorsData, 
   const max = new Date(Math.max(Date.now(), ...terms.map((t) => ms(t.value[1])), ...stretches.map((s) => s.to)));
   const span = max.getTime() - min.getTime();
   const lastTwo = ms(terms.at(-2)?.value[0] ?? null) - DAY_MS;
-  const zoom = window ?? { start: narrow && terms.length > 2 ? ((lastTwo - min.getTime()) / span) * 100 : 0, end: 100 };
+  const opening = window ?? { start: narrow && terms.length > 2 ? ((lastTwo - min.getTime()) / span) * 100 : 0, end: 100 };
+  /* A question's posts out of view widen it, from the earliest start to the
+     latest end, a post that still runs ending today. */
+  const shown = held.filter(asks);
+  const zoom = shown.length
+    ? windowHolding(opening, min.getTime(), max.getTime(), Math.min(...shown.map((s) => s.from)), Math.max(...shown.map((s) => s.to)))
+    : opening;
 
   const left = narrow ? SIDE_PX / 2 : SIDE_PX + NAMES_PX + NAMES_GAP_PX;
   const right = narrow ? SIDE_PX / 2 : SIDE_PX;
