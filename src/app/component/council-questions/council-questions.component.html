@@ -7,9 +7,19 @@
          answer once asked for, and the arrows to the other questions. It
          takes the focus when the strip sends the reader back to it. -->
     <div #card class="cq-card" tabindex="-1" [class.is-open]="open()">
-      <!-- Made anew on each change of question, so that it comes in with the
-           transition; the first question, as the page opens, does not. -->
+      <!-- Every question, laid unseen in the one cell the question shown is
+           in, so that the box is as tall as the tallest and nothing under
+           the card moves when the questions turn. Their words are drawn from
+           an attribute, not written in: the saved HTML holds the first
+           question alone as text, and neither a search engine nor a screen
+           reader reads the others (hidden, `aria-hidden`, nothing in them to
+           reach by Tab). -->
       <div class="cq-question-box" [class.is-turned]="turned()">
+        @for (question of questions(); track question.id) {
+          <p class="cq-question-sizer" aria-hidden="true" [attr.data-question]="question.question"></p>
+        }
+        <!-- Made anew on each change of question, so that it comes in with
+             the transition; the first question, as the page opens, does not. -->
         @for (question of shownList(); track question.id) {
           <p class="cq-question">{{ question.question }}</p>
         }
@@ -73,16 +83,19 @@
      cards: Chrome lays a <button> out as a box whatever its `display`, and a
      clause longer than the rest of its line would jump to the next one, or
      wrap in a box of its own, apart from the sentence it is in.
+     A clause with `strong` is bold whether it is a link or not: a name is
+     set in bold, and some names are links.
      A clause that reports a source is a link to it, as its chip would be.
      Kept tight: the parts carry their own spaces, and the template's own
      would come between them. -->
 <ng-template #answerText let-question>
   @if (question.parts) {
     @for (part of question.parts; track $index) {
-      @if (part.card || isLink(part)) {<span
+      @if (isLink(part)) {<span
           role="button"
           tabindex="0"
           class="cq-link"
+          [class.is-strong]="part.strong"
           [class.is-picked]="!part.card && lit() === part.id"
           [attr.aria-pressed]="part.card ? null : lit() === part.id"
           [title]="part.card ? 'Отвори картата' : 'Покажи в графиките'"

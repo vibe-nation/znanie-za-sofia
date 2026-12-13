@@ -37,9 +37,11 @@ const TEXT_FIELDS = 'input, textarea, select, [contenteditable]:not([contentedit
    The questions turn by themselves, to show there is more than one, but only
    until the reader does anything in the section: from the first press on,
    the order is theirs. They hold still while the pointer or the focus is in
-   the section (the reader is reading), while the tab is hidden (nobody is),
-   while something is lit (the charts speak of the question shown), and never
-   start under `prefers-reduced-motion`. All of that is the browser's: on the
+   the section (the reader is reading), while the tab is hidden or the card is
+   scrolled out of sight (nobody is), while something is lit (the charts speak
+   of the question shown), and never start under `prefers-reduced-motion`. A
+   turn moves nothing on the page: the card keeps the height of the tallest
+   question (see the template). All of that is the browser's: on the
    server, where the page is prerendered, nothing is started, and the first
    question is what the saved HTML holds. */
 @Component({
@@ -123,7 +125,8 @@ export class CouncilQuestionsComponent {
       this.count() > 1 &&
       !this.pointerInside() &&
       !this.focusInside() &&
-      !this.tabHidden()
+      !this.tabHidden() &&
+      this.cardInView()
   );
 
   protected readonly isLink = isLink;
@@ -153,8 +156,8 @@ export class CouncilQuestionsComponent {
       if (lit) untracked(() => this.index.set(this.questions().indexOf(lit)));
     });
 
-    /* Whether the card is on the screen, for the strip. The card comes and
-       goes with the questions, so the observer follows it. */
+    /* Whether the card is on the screen, for the strip and the rotation. The
+       card comes and goes with the questions, so the observer follows it. */
     effect((onCleanup) => {
       const card = this.cardBox()?.nativeElement;
       if (!this.browser() || !card) return;

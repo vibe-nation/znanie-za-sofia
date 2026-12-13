@@ -16,7 +16,7 @@ describe('CouncilQuestionsComponent', () => {
     parts: [
       { text: 'Иван Иванов', strong: true },
       { text: ' е ' },
-      { text: 'независим', id: 'q1-link', councillors: [{ fullName: 'Иван Петров Иванов' }] },
+      { text: 'независим', id: 'q1-link', strong: true, councillors: [{ fullName: 'Иван Петров Иванов' }] },
       { text: ' и ' },
       { text: 'гласува', id: 'q1-card', card: { committee: 'finance', role: 'chair', fullName: 'Димитър Бойков Вучев' } },
       { text: ' според ' },
@@ -131,6 +131,14 @@ describe('CouncilQuestionsComponent', () => {
       tick(Math.min(ROTATE_MS / 4, left));
       rendered.render();
     }
+  };
+
+  /* The card leaves the screen, or with `inView` comes back, as the observer would say. */
+  const cardLeaves = (rendered: Rendered, inView = false) => {
+    const observer = observers.find((candidate) => !candidate.disconnected)!;
+    expect(observer).withContext('an observer on the card').toBeTruthy();
+    observer.callback([{ isIntersecting: inView } as IntersectionObserverEntry], {} as IntersectionObserver);
+    rendered.render();
   };
 
   /* A clause that plays a button in the running text, by its words. */
@@ -259,6 +267,64 @@ describe('CouncilQuestionsComponent', () => {
     passTime(rendered, 3 * ROTATE_MS);
     expect(questionText(rendered.host)).toBe('Първи въпрос?');
     rendered.fixture.destroy();
+  }));
+
+  it('waits while the card is out of view, and goes on once it is back', fakeAsync(() => {
+    const rendered = create();
+    cardLeaves(rendered);
+    /* Two turns' time, not three, which would come round to the first again. */
+    passTime(rendered, 2 * ROTATE_MS);
+    expect(questionText(rendered.host)).toBe('Първи въпрос?');
+    cardLeaves(rendered, true);
+    passTime(rendered, ROTATE_MS);
+    expect(questionText(rendered.host)).toBe('Втори въпрос?');
+    rendered.fixture.destroy();
+  }));
+
+  it('keeps the height of the tallest question, so that a turn moves nothing under the card', fakeAsync(() => {
+    /* A narrow card, where the long question takes several lines and the short ones one. */
+    const long: CouncilQuestion = { ...SECOND, question: `Втори въпрос, ${'много дълъг, '.repeat(12)}?` };
+    const rendered = create([FIRST, long, THIRD]);
+    const frame = document.createElement('div');
+    frame.style.width = '320px';
+    frame.append(rendered.host);
+    document.body.append(frame);
+    rendered.render();
+    const card = rendered.host.querySelector<HTMLElement>('.cq-card')!;
+    const shownHeight = () => rendered.host.querySelector('.cq-question')!.getBoundingClientRect().height;
+    const height = card.getBoundingClientRect().height;
+    const short = shownHeight();
+    passTime(rendered, ROTATE_MS);
+    expect(questionText(rendered.host)).toContain('много дълъг');
+    /* The test means something only if the long question is the taller. */
+    expect(shownHeight()).toBeGreaterThan(1.5 * short);
+    expect(card.getBoundingClientRect().height).toBe(height);
+    passTime(rendered, ROTATE_MS);
+    expect(questionText(rendered.host)).toBe('Трети въпрос?');
+    expect(card.getBoundingClientRect().height).toBe(height);
+    rendered.fixture.destroy();
+    frame.remove();
+  }));
+
+  it('holds the questions not shown out of the text, the reading order and the tab order', fakeAsync(() => {
+    const rendered = create();
+    document.body.append(rendered.host);
+    rendered.render();
+    const sizers = Array.from(rendered.host.querySelectorAll<HTMLElement>('.cq-question-sizer'));
+    expect(sizers.map((sizer) => sizer.dataset['question'])).toEqual(ALL.map(({ question }) => question));
+    for (const sizer of sizers) {
+      expect(sizer.getAttribute('aria-hidden')).toBe('true');
+      expect(getComputedStyle(sizer).visibility).toBe('hidden');
+      expect(sizer.textContent).toBe('');
+      expect(sizer.querySelector('a, button, [tabindex]')).toBeNull();
+    }
+    /* The only question in the section's text is the one shown. */
+    const text = rendered.host.querySelector('.cq-card')!.textContent ?? '';
+    expect(text).toContain('Първи въпрос?');
+    expect(text).not.toContain('Втори въпрос?');
+    expect(text).not.toContain('Трети въпрос?');
+    rendered.fixture.destroy();
+    rendered.host.remove();
   }));
 
   it('has no arrows, no counter and no rotation with one question', fakeAsync(() => {
@@ -401,6 +467,18 @@ describe('CouncilQuestionsComponent', () => {
     rendered.fixture.destroy();
   }));
 
+  it('sets a clause with `strong` in bold, in the card and in the strip, and leaves the others as they are', fakeAsync(() => {
+    const rendered = create();
+    document.body.append(rendered.host);
+    rendered.set('lit', 'q1');
+    const weights = (within: Element) => ['независим', 'гласува'].map((words) => getComputedStyle(clause(within, words)!).fontWeight);
+    expect(weights(rendered.host.querySelector('.cq-card')!)).toEqual(['700', '400']);
+    cardLeaves(rendered);
+    expect(weights(rendered.host.querySelector('.cq-strip')!)).toEqual(['700', '400']);
+    rendered.fixture.destroy();
+    rendered.host.remove();
+  }));
+
   it('flows the clauses with their sentence, as the retrospective does: spans that play a button, reached by Tab', fakeAsync(() => {
     const rendered = create();
     rendered.set('lit', 'q1');
@@ -433,12 +511,6 @@ describe('CouncilQuestionsComponent', () => {
 
   describe('the strip', () => {
     const strip = (host: HTMLElement) => host.querySelector('.cq-strip');
-    const cardLeaves = (rendered: Rendered, inView = false) => {
-      const observer = observers.find((candidate) => !candidate.disconnected)!;
-      expect(observer).withContext('an observer on the card').toBeTruthy();
-      observer.callback([{ isIntersecting: inView } as IntersectionObserverEntry], {} as IntersectionObserver);
-      rendered.render();
-    };
 
     it('stands at the top while something is lit and the card is out of view', fakeAsync(() => {
       const rendered = create();

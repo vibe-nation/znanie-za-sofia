@@ -46,16 +46,34 @@
   }
 }
 
+/* The question shown and every question unseen, one over the other in a
+   single cell: the cell is as tall as the tallest of them, at any width, so
+   a turn of the questions never moves what is under the card. */
 .cq-question-box {
   grid-area: question;
+  display: grid;
 }
 
-.cq-question {
+.cq-question,
+.cq-question-sizer {
+  grid-area: 1 / 1;
+  /* Each as tall as its own lines, not stretched to the cell's. */
+  align-self: start;
   margin: 0;
   font-size: 1.15rem;
   font-weight: 700;
   line-height: 1.35;
   color: var(--ink);
+}
+
+/* Takes the room of its question and shows none of it; the words come from
+   the attribute, so they are not text of the page. */
+.cq-question-sizer {
+  visibility: hidden;
+
+  &::before {
+    content: attr(data-question);
+  }
 }
 
 /* A question that comes in: faded up from a hair lower, quickly, once the
@@ -201,6 +219,11 @@
 
   &.is-picked {
     background: rgba(15, 17, 21, 0.07);
+  }
+
+  /* A name that is a link is bold as the names around it are. */
+  &.is-strong {
+    font-weight: 700;
   }
 
   &:focus-visible {
