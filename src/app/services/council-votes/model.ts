@@ -122,6 +122,12 @@ export interface VotesFile {
     reasons: Partial<Record<Reason, number>>;
     declared: number;
     scanned: number;
+    /**
+     * Votes the protocols print with a numbered roll call under a result line
+     * the reading does not recognise, which the file therefore does not have.
+     * Optional: `site.py` has written it since December 2026.
+     */
+    missed?: number;
     /** A sample checked against the PDF files: the day, how many votes, how many protocols. */
     checkedByHand: { date: string; votes: number; protocols: number } | null;
   };

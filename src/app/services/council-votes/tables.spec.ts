@@ -1,0 +1,167 @@
+import { agreementTable, committeeTable, INK, INK_SOFT, tint, unityRows } from './tables';
+
+const GROUPS = [
+  { name: 'ГЕРБ–СДС', color: '#2563eb' },
+  { name: 'ПП–ДБ', color: '#6d28d9' },
+  { name: 'БСП', color: '#dc2626' },
+  { name: 'Независими', color: '#6b7280' },
+];
+
+/* WCAG's contrast of two colours, from `#rrggbb` or `rgb(r, g, b)`. */
+function luminance(color: string): number {
+  const parts = color.startsWith('#') ? [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16)) : (color.match(/\d+/g) ?? []).map(Number);
+  const [r, g, b] = parts.map((v) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contrast(a: string, b: string): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+describe('tint', () => {
+  it('reads in both inks at the lightest and the darkest share', () => {
+    for (const share of [0, 1]) {
+      expect(contrast(INK, tint(share))).toBeGreaterThanOrEqual(7);
+      expect(contrast(INK_SOFT, tint(share))).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('darkens as the share grows', () => {
+    expect(luminance(tint(0.9))).toBeLessThan(luminance(tint(0.4)));
+  });
+});
+
+describe('agreementTable', () => {
+  const table = agreementTable(GROUPS, {
+    shown: [0, 2, 1],
+    agreement: [
+      { a: 0, b: 2, share: 0.61, votes: 120 },
+      { a: 1, b: 2, share: 0.405, votes: 37 },
+    ],
+  });
+
+  it('has a row and a column for each shown group, in the order given, and no other', () => {
+    expect(table.heads.map((h) => h.name)).toEqual(['ГЕРБ–СДС', 'БСП', 'ПП–ДБ']);
+    expect(table.rows.map((r) => r.name)).toEqual(['ГЕРБ–СДС', 'БСП', 'ПП–ДБ']);
+    expect(table.rows.every((r) => r.cells.length === 3)).toBeTrue();
+  });
+
+  it('gives a pair its share with the count it is of, the same both ways', () => {
+    const [gerb, bsp] = table.rows;
+    expect(gerb.cells[1]).toEqual(jasmine.objectContaining({ label: '61%', of: 'от 120', title: null }));
+    expect(bsp.cells[0]).toEqual(jasmine.objectContaining({ label: '61%', of: 'от 120' }));
+    expect(bsp.cells[2]).toEqual(jasmine.objectContaining({ label: '41%', of: 'от 37' }));
+    expect(gerb.cells[1].tint).toBe(tint(0.61));
+  });
+
+  it('leaves the diagonal empty', () => {
+    expect(table.rows[0].cells[0]).toEqual(jasmine.objectContaining({ diagonal: true, label: '', of: null, tint: null }));
+  });
+
+  it('marks a pair with fewer than ten votes in common „–“, and says why', () => {
+    expect(table.rows[0].cells[2]).toEqual(jasmine.objectContaining({ diagonal: false, label: '–', of: null, tint: null, title: 'под 10 общи гласувания' }));
+  });
+});
+
+describe('unityRows', () => {
+  it('gives each group its share and the ballots it is of, in the order given', () => {
+    const rows = unityRows(GROUPS, [
+      { group: 2, share: 0.97, ballots: 1834 },
+      { group: 0, share: 0.931, ballots: 1 },
+    ]);
+    expect(rows.map((r) => [r.name, r.label, r.of])).toEqual([
+      ['БСП', '97%', 'от 1834 гласа'],
+      ['ГЕРБ–СДС', '93%', 'от 1 глас'],
+    ]);
+    expect(rows[0].color).toBe('#dc2626');
+  });
+});
+
+describe('committeeTable', () => {
+  const table = committeeTable(
+    GROUPS,
+    [0, 2],
+    [
+      {
+        id: 'economy',
+        label: 'Икономика и собственост',
+        reports: 962,
+        passed: 904,
+        groups: [
+          { group: 0, supported: 880, of: 950 },
+          { group: 2, supported: 3, of: 4 },
+        ],
+      },
+      {
+        id: 'health',
+        label: 'Здравеопазване',
+        reports: 1,
+        passed: 0,
+        groups: [
+          { group: 0, supported: 0, of: 1 },
+          { group: 2, supported: 0, of: 0 },
+        ],
+      },
+    ]
+  );
+
+  it('heads a column for each shown group', () => {
+    expect(table.heads.map((h) => h.name)).toEqual(['ГЕРБ–СДС', 'БСП']);
+  });
+
+  it('gives the reports and those adopted, with their share', () => {
+    expect(table.rows.map((r) => [r.label, r.reports, r.passed])).toEqual([
+      ['Икономика и собственост', 962, '904 · 94%'],
+      ['Здравеопазване', 1, '0 · 0%'],
+    ]);
+  });
+
+  it("gives a group's support with the reports it is of", () => {
+    expect(table.rows[0].cells[0]).toEqual(jasmine.objectContaining({ pale: false, main: '93%', of: 'от 950', tint: tint(880 / 950) }));
+  });
+
+  it('pales a cell under five reports and gives its count, with no share', () => {
+    expect(table.rows[0].cells[1]).toEqual(
+      jasmine.objectContaining({
+        pale: true,
+        main: '4 доклада',
+        of: null,
+        tint: null,
+        title: 'под 5 доклада, по които са гласували поне двама членове на групата',
+      })
+    );
+    expect(table.rows[1].cells[0].main).toBe('1 доклад');
+    expect(table.rows[1].cells[1].main).toBe('0 доклада');
+  });
+});
+
+describe('committeeTable, cells by the shown groups', () => {
+  it('puts each cell under its own group, whatever the order of the row, and a group the row lacks as none', () => {
+    const table = committeeTable(
+      GROUPS,
+      [2, 1, 0],
+      [
+        {
+          id: 'economy',
+          label: 'Икономика и собственост',
+          reports: 10,
+          passed: 9,
+          groups: [
+            { group: 0, supported: 10, of: 10 },
+            { group: 2, supported: 5, of: 10 },
+          ],
+        },
+      ]
+    );
+    expect(table.heads.map((h) => h.group)).toEqual([2, 1, 0]);
+    expect(table.rows[0].cells.map((c) => [c.group, c.main])).toEqual([
+      [2, '50%'],
+      [1, '0 доклада'],
+      [0, '100%'],
+    ]);
+  });
+});

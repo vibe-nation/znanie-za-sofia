@@ -2,18 +2,32 @@ import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, afterNextRender, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, type Params, Router, RouterLink } from '@angular/router';
+import { FoldTextComponent } from '../../component/fold-text/fold-text.component';
 import { NavigationComponent } from '../../component/navigation/navigation.component';
 import { type SegmentedOption, SegmentedComponent } from '../../component/segmented/segmented.component';
 import { catchError, forkJoin, of as just } from 'rxjs';
 import { VotesCardComponent } from '../../component/votes-card/votes-card.component';
+import { VotesCommitteeTableComponent } from '../../component/votes-committee-table/votes-committee-table.component';
 import { VotesCouncillorPickerComponent } from '../../component/votes-councillor-picker/votes-councillor-picker.component';
 import { type CouncillorFilter, VotesCouncillorViewComponent } from '../../component/votes-councillor-view/votes-councillor-view.component';
+import { VotesGroupTablesComponent } from '../../component/votes-group-tables/votes-group-tables.component';
 import { VotesListComponent } from '../../component/votes-list/votes-list.component';
-import type { PersonEntry } from '../../models';
+import type { PersonEntry, SourcedText } from '../../models';
 import { type GroupPick, pickLine } from '../../services/council-votes/councillor';
 import { filterVotes, monthSpan, NO_FILTER, readParams, seatOf } from '../../services/council-votes/list';
+import { methodTexts } from '../../services/council-votes/method';
 import { type Ballot, decode, type Vote, type Votes, type VotesFile } from '../../services/council-votes/model';
-import { inPeriod, type Period, tiles, type VotesSummary } from '../../services/council-votes/stats';
+import {
+  type CommitteeRow,
+  committeeRows,
+  type GroupTables,
+  groupTables,
+  inPeriod,
+  type Period,
+  shownGroups,
+  tiles,
+  type VotesSummary,
+} from '../../services/council-votes/stats';
 import { DataService } from '../../services/data.service';
 import { type PersonIndex, indexPeople, toPersonRoster } from '../../services/person-photo';
 import { SeoService } from '../../services/seo.service';
@@ -56,6 +70,9 @@ function yearsBetween(from: string, to: string): string[] {
     VotesCardComponent,
     VotesCouncillorPickerComponent,
     VotesCouncillorViewComponent,
+    VotesGroupTablesComponent,
+    VotesCommitteeTableComponent,
+    FoldTextComponent,
   ],
   templateUrl: './votes-page.component.html',
   styleUrl: './votes-page.component.scss',
@@ -121,6 +138,40 @@ export class VotesPageComponent implements OnInit {
     const of = this.ofPeriod();
     if (of) return tiles(of);
     return this.period() === ALL ? (this.votes()?.tiles ?? null) : null;
+  });
+
+  /** The file's groups, by index: the summary has the same, for the moment before the file is here. */
+  protected readonly groups = computed(() => this.data()?.file.groups ?? this.votes()?.groups ?? []);
+
+  /**
+   * „Групите в съвета“ of the period, from the file; until it is here (and
+   * in the prerendered page) the summary's, which are of the whole term
+   * only, so none for a year asked for before the file has come.
+   */
+  protected readonly groupTables = computed((): GroupTables | null => {
+    const data = this.data();
+    const of = this.ofPeriod();
+    if (data && of) return groupTables(data, of);
+    const summary = this.votes();
+    return summary && this.period() === ALL ? { shown: summary.shown, cohesion: summary.cohesion, agreement: summary.agreement } : null;
+  });
+
+  /** „само с разделен съвет“ of the table by committee: needs the file, the summary having all the reports only. */
+  protected readonly reportsContested = signal(false);
+
+  /** „По комисии“ of the period, as `groupTables`: from the file, else from the summary for the whole term and all the reports. */
+  protected readonly committeeTable = computed((): { shown: number[]; rows: CommitteeRow[] } | null => {
+    const data = this.data();
+    const of = this.ofPeriod();
+    if (data && of) return { shown: shownGroups(data, of), rows: committeeRows(data, of, this.reportsContested()) };
+    const summary = this.votes();
+    return summary && this.period() === ALL && !this.reportsContested() ? { shown: summary.shown, rows: summary.committees } : null;
+  });
+
+  /** „Как са изчислени числата“: from the summary, so that the build writes it; it is of the whole term whatever the period. */
+  protected readonly method = computed((): SourcedText[] => {
+    const summary = this.votes();
+    return summary ? methodTexts(summary).map((text) => ({ text, sources: [] })) : [];
   });
 
   /** What the address names, read against the file. */
@@ -301,9 +352,16 @@ export class VotesPageComponent implements OnInit {
     });
   }
 
-  /** Keeps a choice in the address, in place of the current entry: the back button leaves the page, not the last filter. */
+  /**
+   * Keeps a choice in the address, in place of the current entry: the back
+   * button leaves the page, not the last filter. `scroll: 'manual'`: the
+   * router scrolls to the top on every navigation (`withInMemoryScrolling`),
+   * and a choice made down the page (a committee of its table, a vote of the
+   * list) would throw the reader back up, away from what they pressed; where
+   * a choice should move the page, its handler scrolls.
+   */
   private setParams(queryParams: Params): void {
-    void this.router.navigate([], { relativeTo: this.route, queryParams, queryParamsHandling: 'merge', replaceUrl: true });
+    void this.router.navigate([], { relativeTo: this.route, queryParams, queryParamsHandling: 'merge', replaceUrl: true, scroll: 'manual' });
   }
 
   protected setPeriod(period: Period): void {
@@ -314,6 +372,20 @@ export class VotesPageComponent implements OnInit {
   protected setCommittee(id: string): void {
     this.setParams({ komisiya: id || null });
     this.committeeFromView.set(false);
+  }
+
+  /**
+   * A committee pressed in „По комисии“: the list shows its votes, and the
+   * page scrolls to it; a second press lets go. Set as the list's own select
+   * sets it, so the two never disagree. While the table shows only the
+   * reports with a divided council, the list is set to the same kind of
+   * votes, so that the two show alike.
+   */
+  protected pickCommittee({ committee }: { committee: string }): void {
+    const next = this.chosen().committee === committee ? null : committee;
+    this.setCommittee(next ?? '');
+    if (next && this.reportsContested()) this.contestedOnly.set(true);
+    if (next) this.document.getElementById('votes-list')?.scrollIntoView({ block: 'start' });
   }
 
   /** A second press on the open vote closes its card, as on the other pages. */

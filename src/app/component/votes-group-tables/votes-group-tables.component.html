@@ -1,0 +1,96 @@
+<h2 class="pg-h2" id="vgt-title">Групите в съвета</h2>
+
+@let table = agreement();
+@let bars = unity();
+@if (!table || !bars) {
+  <p class="pg-empty">Таблиците се зареждат…</p>
+} @else {
+  <div class="vgt-parts">
+    <section class="vgt-part" aria-labelledby="vgt-together-title">
+      <h3 class="vgt-h3" id="vgt-together-title">Кои групи гласуват заедно</h3>
+      @if (table.rows.length > 1) {
+        <!-- Wider than a phone: it scrolls sideways in its own box, the
+             groups' names held in place, and the page does not. Focusable,
+             so that the keyboard can scroll it too. -->
+        <div class="vgt-scroll" tabindex="0" role="region" aria-labelledby="vgt-together-title">
+          <table class="vgt-table">
+            <caption class="vgt-caption">Дял на гласуванията с разделен съвет, в които мнозинствата на двете групи гласуват еднакво.</caption>
+            <thead>
+              <tr>
+                <td class="vgt-corner"></td>
+                @for (head of table.heads; track head.group) {
+                  <th scope="col" class="vgt-col">
+                    <span class="vgt-swatch" [style.background]="head.color" aria-hidden="true"></span>
+                    {{ head.name }}
+                  </th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of table.rows; track row.group) {
+                <tr>
+                  <th scope="row" class="vgt-row">
+                    <span class="vgt-swatch" [style.background]="row.color" aria-hidden="true"></span>
+                    {{ row.name }}
+                  </th>
+                  @for (cell of row.cells; track cell.group) {
+                    <td
+                      class="vgt-cell"
+                      [class.is-diagonal]="cell.diagonal"
+                      [class.is-none]="!cell.diagonal && !cell.of"
+                      [style.background]="cell.tint"
+                      [attr.title]="cell.title">
+                      @if (cell.of) {
+                        <span class="vgt-share">{{ cell.label }}</span>
+                        <span class="vgt-of"> {{ cell.of }}</span>
+                      } @else {
+                        {{ cell.label }}
+                      }
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        @if (table.dashes) {
+          <!-- The title of a „–“ reaches neither a finger nor every screen reader. -->
+          <p class="vgt-text vgt-dash">„–“: двете групи имат под 10 общи гласувания.</p>
+        }
+      } @else {
+        <p class="pg-empty">В този период няма две групи за сравнение.</p>
+      }
+    </section>
+
+    <section class="vgt-part" aria-labelledby="vgt-unity-title">
+      <h3 class="vgt-h3" id="vgt-unity-title">Колко единна е всяка група</h3>
+      @if (bars.length) {
+        <p class="vgt-text vgt-unity-text">
+          Дял на гласовете на членовете, които съвпадат с мнозинството на групата, в гласуванията с разделен съвет.
+        </p>
+        <ul class="vgt-unity">
+          @for (row of bars; track row.group) {
+            <li class="vgt-unity-row">
+              <span class="vgt-unity-name">
+                <span class="vgt-swatch" [style.background]="row.color" aria-hidden="true"></span>
+                {{ row.name }}
+              </span>
+              <span class="vgt-bar" aria-hidden="true">
+                <span class="vgt-bar-fill" [style.width.%]="100 * row.share" [style.background]="row.color"></span>
+              </span>
+              <span class="vgt-unity-share">
+                <strong>{{ row.label }}</strong>
+                <span class="vgt-unity-of"> {{ row.of }}</span>
+              </span>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="pg-empty">В този период няма гласувания с разделен съвет, в които да гласуват поне двама членове на група.</p>
+      }
+    </section>
+  </div>
+  <p class="vgt-text vgt-note">
+    „Независими“ не са група и нямат обща позиция, а група с един съветник няма с кого да я образува. Затова не са в таблиците.
+  </p>
+}

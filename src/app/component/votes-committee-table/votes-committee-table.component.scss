@@ -1,0 +1,216 @@
+/* „По комисии“: a table of the committees, in the look of the group tables
+   (`votes-group-tables`) and the councillor's view: the same swatches, tints
+   and rules. Its widths follow the box it has, not the window: a vote's card
+   open beside the page takes some 580 px of a laptop. */
+
+:host {
+  display: block;
+  container-type: inline-size;
+  margin-top: 2rem;
+}
+
+/* The heading and the switch on one line, the rule of `.pg-h2` under both,
+   as the picker's heading and its search. */
+.vct-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1.25rem;
+  margin: 2.25rem 0 0.6rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid var(--pg-rule);
+}
+
+.vct-title {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.vct-text,
+.vct-caption {
+  max-width: 52rem;
+  margin: 0.4rem 0 0;
+  color: var(--pg-ink-2);
+  font-size: 0.85rem;
+  line-height: 1.45;
+  text-align: left;
+}
+
+/* A caption is as wide as its table, which is wider than its box on a
+   phone: held to the box's width and in place, its words stay in view
+   while the table scrolls under them. */
+.vct-caption {
+  position: sticky;
+  left: 0;
+  max-width: 100cqi;
+  caption-side: top;
+  padding-bottom: 0.6rem;
+}
+
+.vct-swatch {
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  margin-right: 0.35rem;
+  border-radius: 2px;
+  vertical-align: -0.05em;
+}
+
+/* The table scrolls sideways in its own box; the page never does. */
+.vct-scroll {
+  max-width: 100%;
+  margin-top: 0.6rem;
+  overflow-x: auto;
+
+  &:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+}
+
+.vct-table {
+  border-collapse: separate;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.vct-name-head,
+.vct-num-head,
+.vct-group-head {
+  padding: 0.35rem 0.5rem;
+  border-bottom: 1px solid var(--pg-rule);
+  color: var(--pg-ink);
+  font-size: 0.82rem;
+  font-weight: 650;
+  line-height: 1.25;
+  vertical-align: bottom;
+}
+
+.vct-name-head {
+  text-align: left;
+  padding-left: 0;
+}
+
+.vct-num-head {
+  text-align: right;
+}
+
+.vct-group-head {
+  min-width: 5.5rem;
+  max-width: 8rem;
+  text-align: center;
+}
+
+/* The first column stays in place while the rest scrolls under it. */
+.vct-name-head,
+.vct-name {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--surface);
+}
+
+.vct-name {
+  min-width: 14rem;
+  max-width: 20rem;
+  padding: 0;
+  border-bottom: 1px solid var(--pg-rule);
+  font-weight: 600;
+  text-align: left;
+
+  @container (max-width: 40rem) {
+    min-width: 9rem;
+    max-width: 11rem;
+  }
+}
+
+/* The committee's name: a button, as the councillor's rows by committee. */
+.vct-pick {
+  appearance: none;
+  display: block;
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.35rem 0.75rem 0.35rem 0.5rem;
+  border: 0;
+  background: transparent;
+  color: var(--pg-accent);
+  font: inherit;
+  font-size: 0.9rem;
+  line-height: 1.3;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-underline-offset: 2px;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--surface-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: -2px;
+  }
+
+  &[aria-pressed='true'] {
+    background: var(--surface-3);
+    box-shadow: inset 3px 0 0 var(--ink);
+    color: var(--pg-ink);
+    text-decoration: none;
+  }
+}
+
+.vct-num {
+  padding: 0.25rem 0.6rem;
+  border-bottom: 1px solid var(--pg-rule);
+  color: var(--pg-ink);
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* The row of the committee the list shows. */
+tr.is-picked .vct-num {
+  background: var(--surface-3);
+}
+
+/* The share in the darkest ink, the count under it in a softer one: both
+   read on the darkest tint (`INK`, `INK_SOFT` of tables.ts, held in its spec). */
+.vct-cell {
+  min-width: 5.5rem;
+  height: 3rem;
+  padding: 0.25rem 0.4rem;
+  border-bottom: 1px solid var(--surface);
+  border-left: 1px solid var(--surface);
+  color: #0f172a;
+  text-align: center;
+  vertical-align: middle;
+}
+
+/* Too few reports for a share: the count alone, pale, on no tint. */
+.vct-cell.is-pale {
+  border-bottom-color: var(--pg-rule);
+  color: #475569;
+  font-size: 0.8rem;
+  cursor: help;
+
+  .vct-share {
+    font-size: inherit;
+    font-weight: 500;
+  }
+}
+
+.vct-share {
+  display: block;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.vct-of {
+  display: block;
+  color: #334155;
+  font-size: 0.75rem;
+  line-height: 1.2;
+}

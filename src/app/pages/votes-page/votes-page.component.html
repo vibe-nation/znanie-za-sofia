@@ -63,12 +63,36 @@
     }
   </section>
 
-  <!-- Task 11: the tables of the groups (app-votes-group-tables) and of the
-       committees (app-votes-committee-table) go here, before the list, as in
-       the design's sketch. -->
+  <!-- The groups and the committees, of the period: not in a councillor's
+       view, which has its own groups and committees and runs on into that
+       councillor's list. The build writes them for the whole term, from the
+       summary. -->
+  @if (m === null && !waiting()) {
+    <!-- A year asked for while the votes failed to load has nothing to
+         draw from: the sections stay out, and the list's error says why. -->
+    @if (groupTables() || !failed()) {
+      <section class="votes-groups" aria-labelledby="vgt-title">
+        <app-votes-group-tables [groups]="groups()" [tables]="groupTables()" />
+      </section>
+    }
+    @let ct = committeeTable();
+    @if (ct || !failed()) {
+      <section class="votes-committees" aria-labelledby="vct-title">
+        <app-votes-committee-table
+          [groups]="groups()"
+          [shown]="ct?.shown ?? []"
+          [rows]="ct?.rows ?? null"
+          [contestedOnly]="reportsContested()"
+          [switchable]="!!d"
+          [selected]="chosen().committee"
+          (contestedChange)="reportsContested.set($event)"
+          (picked)="pickCommittee($event)" />
+      </section>
+    }
+  }
 
   @if (m === null || memberSeated()) {
-    <section class="votes-list" aria-labelledby="votes-list-title">
+    <section class="votes-list" id="votes-list" aria-labelledby="votes-list-title">
       <h2 class="pg-h2" id="votes-list-title">
         {{ listTitle() }}
         @if (data()) {
@@ -151,8 +175,11 @@
     </section>
   }
 
-  <!-- Task 11: „Как са изчислени числата“ (app-fold-text) goes here, at the
-       foot, under everything. -->
+  <!-- How the numbers were counted, folded, at the foot: the build writes it
+       too, hidden until the heading is pressed. -->
+  @if (method().length) {
+    <app-fold-text class="votes-method" title="Как са изчислени числата" name="votes-method" [level]="2" [texts]="method()" />
+  }
 </main>
 
 <div class="detail-panel" [class.open]="!!chosen().vote">

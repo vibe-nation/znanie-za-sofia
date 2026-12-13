@@ -205,3 +205,10 @@ select.votes-input {
     outline-offset: 2px;
   }
 }
+
+/* How the numbers were counted: at the foot, apart from the list above it. */
+.votes-method {
+  margin-top: 3rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--pg-rule);
+}
