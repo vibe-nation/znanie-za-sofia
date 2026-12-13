@@ -249,6 +249,60 @@ UNDER = """Точка 1 (Първа)
      3. Радослав Александров: Въздържал се
 """
 
+# A heading whose words are a slip ("Точка 17 (Десета)" after point 16, 2024-06-27-14), a heading whose digit OCR
+# damaged ("Точка 21) (двадесета)", 2025-12-18-53 p.69, point 20 on the page), the real point 21 after it, and a
+# heading whose digits and words are both unreadable: a point of unknown number.
+DAMAGED = """Точка 16 (шестнадесета)
+Доклад № СОА24-ВК66-18 от г-н Б. Бонев, относно
+шестнадесетото.
+Резултат от гласуването: 'за' - 3, 'против' - 0 и 'въздържали се' - 0. Приема се.
+     1. Анна Стойкова: За
+     2. Борис Бонев: За
+     3. Радослав Александров: За
+
+Точка 17 (Десета)
+Доклад № СОА24-ВК66-19 от г-н Б. Бонев, относно
+седемнадесетото.
+Резултат от гласуването: 'за' - 3, 'против' - 0 и 'въздържали се' - 0. Приема се.
+     1. Анна Стойкова: За
+     2. Борис Бонев: За
+     3. Радослав Александров: За
+
+Точка 19 (деветнадесета)
+Доклад № СОА24-ВК66-14 от г-н Б. Бонев, относно
+деветнадесетото.
+Постоянната комисия по транспорт, като водеща, подкрепя доклада.
+Резултат от гласуването: 'за' - 3, 'против' - 0 и 'въздържали се' - 0. Приема се.
+     1. Анна Стойкова: За
+     2. Борис Бонев: За
+     3. Радослав Александров: За
+
+Точка 21) (двадесета)
+Доклад № СОА24-ВК66-15 от г-н Б. Бонев, относно
+двадесетото.
+Постоянната комисия по финанси, като водеща, подкрепя доклада.
+Резултат от гласуването: 'за' - 2, 'против' - 1 и 'въздържали се' - 0. Приема се.
+     1. Анна Стойкова: За
+     2. Борис Бонев: За
+     3. Радослав Александров: Против
+
+Точка 21 (двадесет и първа)
+Доклад № СОА24-ВК66-16 от г-н Б. Бонев, относно
+двадесет и първото.
+Резултат от гласуването: 'за' - 1, 'против' - 2 и 'въздържали се' - 0. Не се приема.
+     1. Анна Стойкова: За
+     2. Борис Бонев: Против
+     3. Радослав Александров: Против
+
+Точка 2О (двадссета)
+Доклад № СОА24-ВК66-17 от г-н Б. Бонев, относно
+неизвестното.
+Резултат от гласуването: 'за' - 3, 'против' - 0 и 'въздържали се' - 0. Приема се.
+     1. Анна Стойкова: За
+     2. Борис Бонев: За
+     3. Радослав Александров: За
+"""
+
 
 class Parse(unittest.TestCase):
     @classmethod
@@ -263,7 +317,8 @@ class Parse(unittest.TestCase):
                  {'id': '2024-02-12-04', 'no': 4, 'date': '2024-02-12'},
                  {'id': '2024-03-01-05', 'no': 5, 'date': '2024-03-01'},
                  {'id': '2024-03-15-06', 'no': 6, 'date': '2024-03-15'},
-                 {'id': '2024-03-29-07', 'no': 7, 'date': '2024-03-29'}]), encoding='utf-8')
+                 {'id': '2024-03-29-07', 'no': 7, 'date': '2024-03-29'},
+                 {'id': '2024-04-12-08', 'no': 8, 'date': '2024-04-12'}]), encoding='utf-8')
             (tmp / 'councillors.json').write_text(json.dumps({'councillors': [
                 {'name': n, 'term': '2023'} for n in ('Анна Стойкова', 'Борис Бонев', 'Радослав Александров')]},
                 ensure_ascii=False), encoding='utf-8')
@@ -278,6 +333,7 @@ class Parse(unittest.TestCase):
             (tmp / 'texts' / 'protokol-2024-03-01-05.layer.txt').write_text(UNREAD, encoding='utf-8')
             (tmp / 'texts' / 'protokol-2024-03-15-06.layer.txt').write_text(HEADS, encoding='utf-8')
             (tmp / 'texts' / 'protokol-2024-03-29-07.layer.txt').write_text(UNDER, encoding='utf-8')
+            (tmp / 'texts' / 'protokol-2024-04-12-08.ocr.txt').write_text(DAMAGED, encoding='utf-8')
             run = subprocess.run([sys.executable, '-I', str(SCRIPT), tmp / 'sessions.json', tmp / 'texts',
                                   tmp / 'councillors.json', tmp / 'votes.json'], capture_output=True, text=True)
             if run.returncode:
@@ -395,11 +451,12 @@ class Parse(unittest.TestCase):
         self.assertEqual(self.unread()[9]['kind'], 'other')
 
     def test_the_first_vote_of_an_item_is_no_revote(self):
-        # "Точка 3 Трета)": OCR lost the bracket, so the parser counts it in point 2; the vote revoted one that
-        # the protocol does not print, and the vote before it is of another point. Point 4's first vote, under
+        # "Точка 3 Трета)": OCR lost the opening bracket, and the words still say point 3; the vote revoted one
+        # that the protocol does not print, and the vote before it is of another point. Point 4's first vote, under
         # "Прегласуване:", has no vote before it in the point either.
         third, fourth = self.unread()[10:12]
-        self.assertEqual((third['item'], third['kind']), (2, 'other'))
+        self.assertEqual((third['item'], third['kind']), (3, 'other'))
+        self.assertTrue(third['subject'].startswith('Третото'))
         self.assertEqual((fourth['item'], fourth['kind']), (4, 'other'))
 
     def test_a_revote_called_in_the_item_before_is_none(self):
@@ -444,6 +501,22 @@ class Parse(unittest.TestCase):
                           if m['session_id'] == '2024-03-29-07'],
                          [(1, 3, "Гласували:"), (1, 3, '06 ск съве'), (1, 3, "'за'. 2, '")])
         self.assertTrue(self.missed[0]['line'].startswith('Гласували:'))
+
+
+    def damaged(self):
+        return [v for v in self.votes if v['session_id'] == '2024-04-12-08']
+
+    def test_a_disagreeing_heading_takes_the_number_that_continues_the_sequence(self):
+        self.assertEqual([(v['item'], v['subject']) for v in self.damaged()[:5]],
+                         [(16, 'Шестнадесетото'), (17, 'Седемнадесетото'), (19, 'Деветнадесетото'),
+                          (20, 'Двадесетото'), (21, 'Двадесет и първото')])
+        self.assertEqual(self.damaged()[3]['heading'], 'Доклад № СОА24-ВК66-15 от г-н Б. Бонев, относно')
+
+    def test_a_heading_of_unknown_number_starts_a_point_of_its_own(self):
+        unknown = self.damaged()[5]
+        self.assertEqual((unknown['item'], unknown['subject'], unknown['heading']),
+                         (None, 'Неизвестното', 'Доклад № СОА24-ВК66-17 от г-н Б. Бонев, относно'))
+        self.assertEqual((unknown['kind'], unknown['verified']), ('other', True))
 
 
 if __name__ == '__main__':

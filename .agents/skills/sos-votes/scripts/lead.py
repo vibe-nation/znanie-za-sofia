@@ -7,9 +7,18 @@ paragraph gave an opinion. Questions to the mayor and procedural points have no 
 not points with opinions. A point the council came back to has its heading twice: the first with opinions
 counts. A leading committee is recorded only where the name is recognised, never guessed.
 
+The headings are read by protocol.read_item and numbered by protocol.item_number, as parse.py does it, so
+that a vote and its committee are under one number. A heading whose number cannot be told ends the point
+before it and is no point here: its committee goes to no number.
+
 committees.py counts from this, and the votes page quotes it.
 """
+import pathlib
 import re
+import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).parent))  # -I keeps the script's folder out of the path
+from protocol import item_number, read_item  # noqa: E402
 
 # What tells a committee by its name, through the renamings and the OCR: a word or two that no other has.
 NAMES = {
@@ -29,7 +38,6 @@ NAMES = {
     'international': r'международно\s+сътрудничество',
     'ethics': r'етика',
 }
-ITEM = re.compile(r"^\s*Точка\s+(\d+)\s*\)?\s*[({]([^)]*)\)\s*$")
 # Where the opinions end: the first speaker, or the vote.
 SPEAKER = re.compile(r"(?:Господин|Госпожа|Г-н|Г-жа)\s[^:]{3,90}:|Общинският\s+съвет\s+гласува|Резултат\s+от\s+гласуването")
 COMMITTEE = re.compile(r"(?:остоя\w{1,4}т[ае]|остоянно\s+действаща(?:та)?)\s+комиси[яи]|(?<=\sи\s)[Кк]омисия(?:та)?\s+(?=по\s|за\s)", re.I)
@@ -69,14 +77,15 @@ def mentions(paragraph):
 
 def points(text):
     """The agenda points of a protocol, each once: its number and the paragraph of the opinions."""
-    lines, seen, current = text.split('\n'), set(), None
+    lines, seen, current, previous = text.split('\n'), set(), None, None
     for line in lines + ['Точка 0 (край)']:
-        m = ITEM.match(line)
+        m = read_item(line)
         if not m:
             if current is not None:
                 current[1].append(line)
             continue
-        if current is not None:
+        # A heading of unknown number gathers its lines like any other, so that they go to no point.
+        if current is not None and current[0] is not None:
             number, body = current
             block = re.sub(r'\s+', ' ', ' '.join(body))
             cut = SPEAKER.search(block)
@@ -85,7 +94,8 @@ def points(text):
             if number not in seen and (COMMITTEE.search(paragraph) or LEADS.search(paragraph)):
                 seen.add(number)
                 yield number, paragraph
-        current = (int(m.group(1)), [])
+        previous = item_number(m[0], m[1], previous)
+        current = (previous, [])
 
 
 def shorten(quote):

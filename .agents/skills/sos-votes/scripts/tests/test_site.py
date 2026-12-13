@@ -78,20 +78,20 @@ def write_csv(path, header, rows):
         w.writerows(rows)
 
 
-def fixture(tmp, seats=SEATS, colors=None, declared=DECLARED):
+def fixture(tmp, seats=SEATS, colors=None, declared=DECLARED, decisions=DECISIONS, votes=VOTES):
     """The data folder, committees.json and councillors.json (with supervisory-board-vote.json beside it) in tmp."""
     data = tmp / 'data'
     (data / 'protocols-text').mkdir(parents=True)
     head = ['vote_id', 'session', 'session_id', 'date', 'year', 'item', 'subject', 'kind', 'motion', 'outcome',
             'passed', 'for', 'against', 'abstain', 'contested', 'protocol', 'result', 'verified', 'reasons', 'page']
-    write_csv(data / 'decisions.csv', head, [[d.get(k, '') for k in head] for d in DECISIONS])
+    write_csv(data / 'decisions.csv', head, [[d.get(k, '') for k in head] for d in decisions])
     write_csv(data / 'ballots.csv', ['vote_id', 'name', 'vote', 'group', 'unsure'],
               [(v, n, x, dict((s[0], s[1]) for s in seats)[n], dict((s[0], s[2]) for s in seats)[n])
                for v, n, x in BALLOTS])
     write_csv(data / 'seats.csv', ['session_id', 'name', 'group', 'unsure'], [(SESSION, *s) for s in seats])
     write_csv(data / 'declared.csv', ['vote_id', 'name', 'vote', 'was', 'group', 'unsure', 'quote', 'read'],
               [(v, n, x, was, 'ГЕРБ–СДС', '', q, read) for v, n, x, was, q, read in declared])
-    (data / 'votes-mandate.json').write_text(json.dumps(VOTES, ensure_ascii=False), encoding='utf-8')
+    (data / 'votes-mandate.json').write_text(json.dumps(votes, ensure_ascii=False), encoding='utf-8')
     # two results the protocols print, each with a roll call, that no vote of the file has
     (data / 'missed-results.json').write_text(json.dumps([
         {'session_id': SESSION, 'page': 90, 'line': "Гласували: 'за' - 30, …", 'names': 47},
@@ -236,6 +236,37 @@ class Recorded(unittest.TestCase):
         # the sides of the card add up to the roll call once the c seats go by what was recorded
         sides = [vote['ballots'].count(x) + sum(d.get('recorded') == x for d in vote['declared']) for x in 'fas']
         self.assertEqual(sides, vote['counted'])
+
+
+def unknown_point(seq, item, subject):
+    """A vote under a heading whose number was not read (item None in votes-mandate.json, '' in decisions.csv)."""
+    decision = {'vote_id': f'{SESSION}-{seq}', 'session_id': SESSION, 'date': '2024-07-11',
+                'item': '' if item is None else str(item), 'kind': 'other', 'result': 'passed', 'verified': '0',
+                'reasons': 'count-mismatch', 'page': '140', 'for': '0', 'against': '0', 'abstain': '0'}
+    return decision, mandate_vote(seq, item, subject, f'Доклад {subject}', '', {'for': 1, 'against': 0, 'abstain': 0},
+                                  {'for': 0, 'against': 0, 'abstain': 0}, None, [])
+
+
+class UnknownNumber(unittest.TestCase):
+    def test_each_heading_of_unknown_number_is_a_point_without_no_and_without_committee(self):
+        # 51 and 52 stand under one heading, 53 under the next; 55, under the first's words again, comes after point 17
+        extra = [unknown_point(51, None, 'Първото'), unknown_point(52, None, 'Първото'),
+                 unknown_point(53, None, 'Второто'), unknown_point(54, 17, 'Седемнадесетото'),
+                 unknown_point(55, None, 'Първото')]
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = pathlib.Path(tmp)
+            fixture(tmp, decisions=DECISIONS + [d for d, _ in extra], votes=VOTES + [v for _, v in extra])
+            done = run(tmp)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            file = json.loads((tmp / 'council-votes.json').read_text(encoding='utf-8'))
+        points, point = file['points'], {v['id']: v['point'] for v in file['votes']}
+        unknown = [p for p in points if 'no' not in p]
+        self.assertEqual([p['subject'] for p in unknown], ['Първото', 'Второто', 'Първото'])
+        self.assertTrue(all('committee' not in p for p in unknown))
+        self.assertEqual(point[f'{SESSION}-51'], point[f'{SESSION}-52'])
+        self.assertEqual(len({point[f'{SESSION}-{n}'] for n in (51, 53, 55)}), 3)
+        # in the order of the protocol: after the numbered point of the vote before them
+        self.assertEqual([p.get('no') for p in points], [0, None, None, 16, 17, None])
 
 
 class Runs(unittest.TestCase):

@@ -1,8 +1,10 @@
-"""Readers of the protocol text: pages, result lines, counts, outcomes, revotes and the ballots declared after a roll
-call.
+"""Readers of the protocol text: pages, result lines, counts, outcomes, revotes, the ballots declared after a roll
+call and the headings of the agenda points.
 
 Pure functions, standard library only, so they can be tried on any text without the downloaded protocols.
-parse.py reads the roll calls; this module reads what the chairman and the councillors say around them.
+parse.py reads the roll calls; this module reads what the chairman and the councillors say around them. Both
+parse.py and lead.py take an agenda point's heading from read_item, so that a vote and its leading committee are
+always under the same number.
 
 The outcome of a vote is read from the chairman's words only, never from the counts: the counts are
 OCR-prone and the council's own rules (majorities of the sitting, of those present) differ from item to item.
@@ -36,7 +38,10 @@ _MISPRINT = re.compile(r'\bна е прие|\bне\s+[а-я]{1,3}\s+прие', r
 # begins with it: a speaker's "няма реално да подкрепим" in the middle of one qualifies nothing.
 _IN_EFFECT = re.compile(r'(?:^|(?<=[.!?]))\s*Реално\b')
 # OCR reads the count's digits as these letters and signs; anything else is left unread rather than guessed.
-_LOOKALIKES = str.maketrans({**dict.fromkeys('Оо', '0'), **dict.fromkeys('Oo([]|', '0'), **dict.fromkeys('Зз', '3'),
+# A bracket is a 0 (by the roll calls: "(" 158 times, "(0" 166, ")" 47, "()" 38, "(0)" 9, "1)" once for 10, never
+# otherwise). A lone "|" is a 1 (136 times; 4 times it was a 0 on the page, which the roll call then shows as a
+# mismatch), "(|" a 0 (78 times); a bar among other signs ("||", "|3") is too rare to say, and is left unread.
+_LOOKALIKES = str.maketrans({**dict.fromkeys('Оо', '0'), **dict.fromkeys('Oo()[]|', '0'), **dict.fromkeys('Зз', '3'),
                              **dict.fromkeys('бБ', '6'), **dict.fromkeys('lI', '1')})
 _TITLE = re.compile(r'^(?:господин|госпожа|г-н|г-жа)\b', re.I)
 _VERB = re.compile(r'казват?,\s*че\b', re.I)
@@ -74,7 +79,12 @@ def printed_page(lines_of_page):
 
 def read_count(raw):
     """A vote count from OCR: digits as they are, known look-alikes replaced, else None."""
-    digits = raw.strip().translate(_LOOKALIKES)
+    raw = raw.strip()
+    if raw == '|':
+        return 1
+    if '|' in raw and raw != '(|':
+        return None
+    digits = raw.translate(_LOOKALIKES)
     return int(digits) if re.fullmatch(r'\d+', digits) else None
 
 
@@ -331,3 +341,92 @@ def clean_subject(raw):
     if not subject or _TITLE.match(subject):
         return None
     return subject[0].upper() + subject[1:]
+
+
+# The ordinals of the headings, in the feminine the protocols use („Точка 21 (двадесет и първа)“). The texts have
+# no other spelling of them (no „единайсета“, no „двайсета“); 100 is „сто“ in them, „стотна“ in the grammar.
+_UNITS = {'първа': 1, 'втора': 2, 'трета': 3, 'четвърта': 4, 'пета': 5, 'шеста': 6, 'седма': 7, 'осма': 8, 'девета': 9}
+_TEENS = {'десета': 10, 'единадесета': 11, 'дванадесета': 12, 'тринадесета': 13, 'четиринадесета': 14,
+          'петнадесета': 15, 'шестнадесета': 16, 'седемнадесета': 17, 'осемнадесета': 18, 'деветнадесета': 19}
+_TENS = {'двадесет': 20, 'тридесет': 30, 'четиридесет': 40, 'петдесет': 50, 'шестдесет': 60, 'седемдесет': 70,
+         'осемдесет': 80, 'деветдесет': 90}
+_ALONE = {**_UNITS, **_TEENS, **{tens + 'а': n for tens, n in _TENS.items()}}
+
+
+def _below_hundred(words):
+    """1-99 from the words of an ordinal: one word („двадесета“), or tens, „и“ and a unit („двадесет и първа“)."""
+    if len(words) == 1:
+        return _ALONE.get(words[0])
+    if len(words) == 3 and words[0] in _TENS and words[1] == 'и' and words[2] in _UNITS:
+        return _TENS[words[0]] + _UNITS[words[2]]
+    return None
+
+
+def ordinal(words):
+    """The number an ordinal in words gives: „нулева“ 0, „двадесет и първа“ 21, „сто и десета“ 110, or None.
+
+    Case and spaces do not matter; anything else does. A word OCR damaged („гридесет и първа“), a sign after it, a
+    word too many or too few give None: the number is then taken from the digits, never guessed from the words.
+    Above 100 the texts write „сто и първа“, „сто и двадесета“ and „сто двадесет и първа“; „сто и двадесет и трета“
+    is read as well."""
+    tokens = words.lower().split()
+    if tokens == ['нулева']:
+        return 0
+    if tokens in (['сто'], ['стотна']):
+        return 100
+    if tokens[:1] != ['сто']:
+        return _below_hundred(tokens)
+    rest = tokens[1:]
+    # Only the compound may stand without „и“ after „сто“: „сто двадесет и първа“, never „сто първа“.
+    n = _below_hundred(rest[1:]) if rest[:1] == ['и'] else _below_hundred(rest) if len(rest) == 3 else None
+    return 100 + n if n else None
+
+
+# An agenda point's heading is a line of its own: „Точка 20 (двадесета)“. OCR leaves stray signs after the digits
+# („Точка 21) (двадесета)“, 2025-12-18-53 p.69; „Точка 35. (…)“) and reads the opening bracket as „{“; the
+# stenographer loses it now and then („Точка 10 Десета)“, 2024-09-26-20, a text layer). The number is a token with
+# a digit in it: a Roman one („Точка II (втора) да придобие …“) is a point of a draft decision, and so is anything
+# the line goes on with after the bracket.
+_HEADING = re.compile(r'^\s*(?P<head>\w+)\s+(?P<digits>[^\s(){}]*\d[^\s(){}]*?)[).\s]*(?P<open>[({])?'
+                      r'(?P<words>[^(){}]*)\)\s*$')
+
+
+def read_item(line):
+    """What a heading line says of its point: (digits, words, the words in its brackets), or None for any other line.
+
+    `digits` is the number in figures and `words` the one ordinal reads from the brackets, each None where it is
+    not read; item_number settles the point's number from the two. Two forms are read only when the words are an
+    ordinal, as nothing else tells them from a line of a speech: a heading without its opening bracket („Точка 10
+    Десета)“), and „Точка“ damaged by one letter („Тока 54 (петдесет и четвърта)“, 2025-10-23-50), that one only
+    when the digits say the same. A sub-point („Точка 1.1 (първа, подточка първа)“, 2026-08-20-67) is part of the
+    point above it and starts none."""
+    m = _HEADING.match(line)
+    if not m:
+        return None
+    token, text = m.group('digits'), m.group('words').strip()
+    if re.search(r'\d[.,]\d', token):
+        return None
+    digits = int(token) if token.isdigit() else None
+    words = ordinal(text)
+    damaged_head = m.group('head') != 'Точка'
+    if damaged_head and not (_one_edit(m.group('head').lower(), 'точка') and words is not None and words == digits):
+        return None
+    if not m.group('open') and words is None:
+        return None
+    return digits, words, text
+
+
+def item_number(digits, words, previous):
+    """The number of a point from its heading's digits and words (read_item), or None where it cannot be told.
+
+    Where the two agree, or only one is read, that one, whatever came before: points are sometimes taken out of
+    order, and a heading that reads cleanly is right as it reads. Where they disagree, either may be the slip: OCR
+    damages a digit („Точка 21) (двадесета)“ after point 19, 2025-12-18-53 p.69), and the stenographer copies the
+    words of an earlier heading („Точка 17 (Десета)“ after point 16, 2024-06-27-14; „Точка 15 (Тринадесета)“, „Точка
+    38 (тридесет и трета)“). The one that continues the sequence, `previous` (the number of the heading before in
+    the same text) + 1, is taken; where neither does, or no heading came before, the number is unknown."""
+    if digits is None or words is None or digits == words:
+        return words if digits is None else digits
+    if previous is None:
+        return None
+    return digits if digits == previous + 1 else words if words == previous + 1 else None

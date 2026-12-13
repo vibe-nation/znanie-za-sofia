@@ -6,8 +6,8 @@ import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 
-from protocol import (clean_subject, declared, paged_lines, printed_page, read_count, read_outcome,  # noqa: E402
-                      counts_line, read_result, revote_said, three_counts)
+from protocol import (clean_subject, declared, item_number, ordinal, paged_lines, printed_page,  # noqa: E402
+                      read_count, read_item, read_outcome, counts_line, read_result, revote_said, three_counts)
 
 SEATS = ['Радослав Александров', 'Анна Стойкова']
 
@@ -33,8 +33,23 @@ class PagedLines(unittest.TestCase):
 class Counts(unittest.TestCase):
     def test_counts(self):
         for raw, n in [('31', 31), ('О', 0), ('(', 0), ('З1', 31), ('б', 6), ('', None), ('би', None),
-                       ('l', 1), ('|', 0), ('1I', 11)]:
+                       ('l', 1), ('1I', 11)]:
             self.assertEqual(read_count(raw), n, raw)
+
+    def test_a_lone_bar_is_a_one(self):
+        # 136 times in the texts a lone "|" stands where the roll call has 1 (2025-12-18-53-6 on the page)
+        self.assertEqual(read_count('|'), 1)
+        self.assertEqual(read_count(' | '), 1)
+
+    def test_zeros_damaged_by_ocr_stay_zero(self):
+        # "(|" 78 times, "(" 158, "(0" 166, "()" 38, ")" 47 and "(0)" 9: all a 0 by the roll call
+        for raw in ('(|', '(', '(0', '()', ')', '(0)', 'О', 'O'):
+            self.assertEqual(read_count(raw), 0, raw)
+
+    def test_a_bar_among_other_signs_is_unread(self):
+        # "||" once (the roll call has 11), "|3" once (no roll call): too few to say what a bar is there
+        for raw in ('||', '|3', '4|'):
+            self.assertIsNone(read_count(raw), raw)
 
 
 class Outcome(unittest.TestCase):
@@ -401,6 +416,106 @@ class Subject(unittest.TestCase):
         self.assertIsNone(clean_subject('  \n'))
         self.assertIsNone(clean_subject('Г-н Х. Петров'))
 
+
+
+class Ordinal(unittest.TestCase):
+    def test_ordinals_in_words(self):
+        for words, n in [('първа', 1), ('единадесета', 11), ('деветнадесета', 19), ('двадесета', 20),
+                         ('двадесет и първа', 21), ('деветдесет и девета', 99), ('стотна', 100), ('сто и първа', 101),
+                         ('сто и десета', 110), ('сто двадесет и първа', 121), ('сто и двадесет и трета', 123),
+                         ('сто', 100),
+                         ('сто и тринадесета', 113), ('нулева', 0)]:
+            self.assertEqual(ordinal(words), n, words)
+
+    def test_case_and_spaces_do_not_matter(self):
+        self.assertEqual(ordinal(' Двадесет  и Пета '), 25)
+        self.assertEqual(ordinal('Десета'), 10)
+
+    def test_words_that_are_no_ordinal_give_none(self):
+        for words in ('', 'двадесет', 'двадесет първа', 'двадесет и', 'и първа', 'първа и втора', 'двадесет и десета',
+                      'десет и първа', 'сто и сто', 'първа, подточка първа', '5-та допълнителна', 'двадесет и шеста.',
+                      'дваддесета', 'край', 'Доклад'):
+            self.assertIsNone(ordinal(words), words)
+
+
+class ReadItem(unittest.TestCase):
+    def test_a_clean_heading(self):
+        self.assertEqual(read_item('Точка 20 (двадесета)'), (20, 20, 'двадесета'))
+        self.assertEqual(read_item('  Точка 113 (сто и тринадесета)  '), (113, 113, 'сто и тринадесета'))
+        self.assertEqual(read_item('Точка 0 (нулева)'), (0, 0, 'нулева'))
+
+    def test_digits_and_words_that_disagree_are_both_given(self):
+        # 2025-12-18-53 p.69, OCR: the page has "Точка 20 (двадесета)"; 2024-06-27-14, a text layer: point 17
+        self.assertEqual(read_item('Точка 21) (двадесета)'), (21, 20, 'двадесета'))
+        self.assertEqual(read_item('Точка 17 (Десета)'), (17, 10, 'Десета'))
+
+    def test_stray_signs_after_the_digits(self):
+        self.assertEqual(read_item('Точка 20) (двадесета)'), (20, 20, 'двадесета'))
+        self.assertEqual(read_item('Точка 35. (тридесет и пета)'), (35, 35, 'тридесет и пета'))
+        self.assertEqual(read_item('Точка 3 {трета)'), (3, 3, 'трета'))
+
+    def test_what_is_not_read_is_none(self):
+        self.assertEqual(read_item('Точка 35 (тридесет и пзта)'), (35, None, 'тридесет и пзта'))
+        self.assertEqual(read_item('Точка 7 (Доклад)'), (7, None, 'Доклад'))
+        self.assertEqual(read_item('Точка 2О (двадесета)'), (None, 20, 'двадесета'))
+        self.assertEqual(read_item('Точка 2О (двадссета)'), (None, None, 'двадссета'))
+
+    def test_a_lost_opening_bracket_is_read_only_through_the_words(self):
+        # "Точка 10 Десета)" (2024-09-26-20), "Точка 7 седма)", "Точка 13 тринадесета)"
+        self.assertEqual(read_item('Точка 10 Десета)'), (10, 10, 'Десета'))
+        self.assertEqual(read_item('Точка 13 тринадесета)'), (13, 13, 'тринадесета'))
+        self.assertIsNone(read_item('Точка 10 от дневния ред)'))
+
+    def test_a_damaged_head_word_only_when_digits_and_words_agree(self):
+        # "Тока 54 (петдесет и четвърта)" (2025-10-23-50)
+        self.assertEqual(read_item('Тока 54 (петдесет и четвърта)'), (54, 54, 'петдесет и четвърта'))
+        self.assertIsNone(read_item('Тока 53 (петдесет и четвърта)'))
+        self.assertIsNone(read_item('Тока 54 (Доклад)'))
+        self.assertIsNone(read_item('Тачки 54 (петдесет и четвърта)'))
+
+    def test_lines_of_speech_and_of_draft_decisions_are_no_heading(self):
+        for line in ('Точка 5 от дневния ред беше отложена (до следващото заседание)',
+                     'Точка 5 от дневния ред…', 'Точка 2. от проекта за решение да придобие следното съдържание:',
+                     'Точка 52(1 допълн.) от проекта за дневен ред, да стане съответно точка 2 след клетвата',
+                     'Точка II (втора) да придобие следното съдържание: „Възлага на Кмета на Столична',
+                     'Точка II (втора)', 'Точка П. да придобие следното съдържание:', 'Точката е направена (така)',
+                     'Точка 25 става първа.', 'Точка 10 (десета) от проекта за решение да отпадне.', 'Точка 10', ''):
+            self.assertIsNone(read_item(line), line)
+
+    def test_a_sub_point_is_no_point_of_its_own(self):
+        # 2026-08-20-67: "Точка 1.1 (първа, подточка първа)" stands under "Точка 1 (първа)", whose votes they are
+        self.assertIsNone(read_item('Точка 1.1 (първа, подточка първа)'))
+
+
+class ItemNumber(unittest.TestCase):
+    def test_digits_and_words_that_agree(self):
+        self.assertEqual(item_number(20, 20, 19), 20)
+        # the sequence is not asked: a point taken out of order that reads cleanly is right as it reads
+        self.assertEqual(item_number(40, 40, 12), 40)
+        self.assertEqual(item_number(20, 20, None), 20)
+
+    def test_only_the_digits(self):
+        self.assertEqual(item_number(35, None, 3), 35)
+
+    def test_only_the_words(self):
+        self.assertEqual(item_number(None, 20, 3), 20)
+
+    def test_neither(self):
+        self.assertIsNone(item_number(None, None, 19))
+
+    def test_a_disagreement_the_digits_settle_by_continuing_the_sequence(self):
+        # "Точка 17 (Десета)" after point 16 (2024-06-27-14)
+        self.assertEqual(item_number(17, 10, 16), 17)
+
+    def test_a_disagreement_the_words_settle_by_continuing_the_sequence(self):
+        # "Точка 21) (двадесета)" after point 19 (2025-12-18-53 p.69)
+        self.assertEqual(item_number(21, 20, 19), 20)
+
+    def test_a_disagreement_neither_continues_is_unknown(self):
+        self.assertIsNone(item_number(21, 20, 25))
+
+    def test_a_disagreement_with_no_heading_before_is_unknown(self):
+        self.assertIsNone(item_number(21, 20, None))
 
 if __name__ == '__main__':
     unittest.main()

@@ -14,8 +14,10 @@ The file is compact, as it holds some 140 000 ballots: one line, no indentation,
   members   everyone who held a seat, by name: index of `seats` and `declared`;
   sessions  the sessions with a vote: their seats as [member, group] or [member, group, 1] when the group of that
             seat rests on no dated source (groups.json): such a seat's ballots count nowhere;
-  points    the agenda points with a vote: the subject (or the heading where no subject was read) and the
-            committee that led the report, with the protocol's words, only where lead.py recognised it;
+  points    the agenda points with a vote: `no`, the subject (or the heading where no subject was read) and the
+            committee that led the report, with the protocol's words, only where lead.py recognised it. A heading
+            whose number parse.py could not tell is a point of its own, without `no` and without a committee, after
+            the numbered point before it;
   votes     a character for each seat of the session, in the order of `seats`: f за, a против, s въздържал се,
             - no ballot, d no ballot and one declared after the roll call, c a recorded ballot the councillor
             declared afterwards (as wrong, or again); `declared` holds what was declared: `vote`, `was` (the
@@ -228,19 +230,33 @@ def main():
     if unknown:
         sys.exit(f'lead.py names committees that committees.json does not have: {sorted(unknown)}')
 
-    # One point for each agenda item with a vote; item 0 holds the votes on the agenda and the procedure.
-    point_of, point_text = {}, {}
+    # One point for each agenda item with a vote; item 0 holds the votes on the agenda and the procedure. A point is
+    # keyed (session, number, 0, 0). A heading whose number parse.py could not tell (item '' in decisions.csv) is a
+    # point of its own, keyed (session, the number of the point before it, 1, its count in the session), so that it
+    # sorts where it stands: its votes are a run of votes of that heading's words, no other point's vote between.
+    point_key, point_text, point_of = {}, {}, {}
+    last_number, unnumbered, previous = {}, collections.Counter(), None
     for d in decisions:
-        key = (d['session_id'], int(d['item']))
+        sid = d['session_id']
         v = mandate[d['vote_id']]
         subject = ' '.join(v['subject'].split()) if v['subject'] else None
         text = (subject, None if subject else v['heading'])
+        if d['item'] != '':
+            key = (sid, int(d['item']), 0, 0)
+            last_number[sid] = int(d['item'])
+        elif previous and previous[0] == sid and previous[2] == 1 and point_text[previous] == text:
+            key = previous
+        else:
+            unnumbered[sid] += 1
+            key = (sid, last_number.get(sid, -1), 1, unnumbered[sid])
+        point_key[d['vote_id']] = previous = key
         if point_text.setdefault(key, text) != text:
-            sys.exit(f'the votes of point {key} have different subjects: {point_text[key]} / {text}')
+            sys.exit(f'the votes of point {key[:2]} have different subjects: {point_text[key]} / {text}')
     points = []
-    for i, (sid, no) in enumerate(sorted(point_text, key=lambda k: (session_index[k[0]], k[1]))):
-        point_of[(sid, no)] = i
-        subject, heading = point_text[(sid, no)]
+    for i, key in enumerate(sorted(point_text, key=lambda k: (session_index[k[0]], *k[1:]))):
+        point_of[key] = i
+        sid, no = key[0], (key[1] if key[2] == 0 else None)
+        subject, heading = point_text[key]
         lead = leaders.get(sid, {}).get(no) if no else None
         points.append(compact({'session': session_index[sid], 'no': no, 'subject': subject, 'heading': heading,
                                'committee': lead and lead['leader'], 'committeeQuote': lead and lead['quote']}))
@@ -277,7 +293,7 @@ def main():
                    for x in declared[vid]]
         announced = [v['announced'][k] for k in ('for', 'against', 'abstain')]
         votes.append(compact({
-            'id': vid, 'point': point_of[(sid, int(d['item']))], 'kind': d['kind'], 'motion': v['motion'],
+            'id': vid, 'point': point_of[point_key[vid]], 'kind': d['kind'], 'motion': v['motion'],
             'outcome': v['outcome'], 'result': d['result'],
             'announced': announced if any(x is not None for x in announced) else None,
             'counted': [v['named_totals'][k] for k in ('for', 'against', 'abstain')], 'reasons': why,

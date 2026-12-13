@@ -11,6 +11,12 @@ when OCR left a count unreadable, so that the vote and its roll call are not los
 does not read (counts under another head, "Гласували:" or one OCR garbled) that have a numbered roll call no vote
 took go to missed-results.json beside <out>: votes the protocols print and the data does not have.
 
+A vote is under the agenda point whose heading stands last above it, read by protocol.read_item and numbered by
+protocol.item_number as lead.py does it: `item` is its number (0 for the agenda and the procedure), None where the
+heading's number cannot be told (neither digits nor words read, or the two disagree and neither continues the
+heading before), and
+`subject` and `heading` are that heading's own, never the point's before.
+
 Every vote also says how sure it is. `announced` is the counts as the protocol prints them (None where OCR left
 no number), `result` the chairman's words read by protocol.read_outcome, `declared` the ballots councillors
 declare after the roll call (a damaged surname only for a seat with no ballot in the roll call, with `read`).
@@ -24,7 +30,7 @@ import json, os, pathlib, re, sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))  # -I keeps the script's folder out of the path
 from protocol import (clean_subject, counts_line, declared, paged_lines, printed_page, read_count,  # noqa: E402
-                      read_outcome, read_result, revote_said, three_counts)
+                      item_number, read_item, read_outcome, read_result, revote_said, three_counts)
 
 sessions_path, txt_dir, roster_path, out = sys.argv[1:5]
 
@@ -97,8 +103,6 @@ def canonicalize(votes):
     for v in votes:
         v['votes'] = {display[mapping[key(n)]]: val for n, val in v['votes'].items() if mapping[key(n)]}
     return {display[mapping[k]]: freq[k] for k in freq if mapping[k]}
-ITEM = re.compile(r"^\s*Точка\s+(\d+)\s*\(([^)]*)\)\s*$")
-ANY_ITEM = re.compile(r"^\s*Точка\s+\d+\b")  # an item heading, also one OCR damaged
 PAGE_NO = re.compile(r"^\s*\d{1,3}\s*$")
 VALUE = {'за': 'for', 'против': 'against', 'въздържал се': 'abstain', 'въздържалсе': 'abstain'}
 
@@ -124,7 +128,7 @@ def item_heading(lines, i):
     numbers. Only this is searched for the subject, so that a speaker's "относно" never becomes one."""
     block = []
     for line in lines[i + 1:i + 25]:
-        if HEADING_END.match(line) or ITEM.match(line) or read_result(line):
+        if HEADING_END.match(line) or read_item(line) or read_result(line):
             break
         if line.strip() and not PAGE_NO.match(line):
             block.append(line.strip())
@@ -183,6 +187,12 @@ for s in sessions:
     for page, line in paged:
         page_lines.setdefault(page, []).append(line)
     item, subject, heading, seq = 0, 'Дневен ред и процедурни въпроси', None, 0
+    # protocol.read_item reads the headings and item_number numbers them, as lead.py does, so that a vote and its
+    # committee are of one number. A heading whose number cannot be told starts a point all the same (item None):
+    # its votes take its own heading and subject, never those of the point before. `previous` is the number of the
+    # heading before, which settles digits and words that disagree.
+    is_heading = lambda line: read_item(line) is not None
+    previous = None
     # last_end: where the previous vote's scan stopped (or the item began), for the motion; vote_end: the line after
     # the previous vote's roll call (or its result line, without one), for a revote's call; None before the item's
     # first vote.
@@ -190,11 +200,11 @@ for s in sessions:
     taken = set()  # the lines of roll-call names some vote of this session took
     while i < len(lines):
         line = lines[i]
-        m = ITEM.match(line)
+        m = read_item(line)
         if m:
-            item = int(m.group(1))
+            item = previous = item_number(m[0], m[1], previous)
             block = item_heading(lines, i)
-            subject = item_subject(block) if item else 'Дневен ред и процедурни въпроси'
+            subject = 'Дневен ред и процедурни въпроси' if item == 0 else item_subject(block)
             heading = block[0] if block else None
             last_end, vote_end = i, None
             i += 1
@@ -222,7 +232,7 @@ for s in sessions:
         while k < len(lines) and gap < (4 if names else 12):
             # Another result ends the search, also one under a head read_result does not read: its names are its own
             # (2024-11-28-24 p.21, a vote with no names printed and then its revote under a garbled head).
-            if read_result(lines[k]) or ITEM.match(lines[k]) or three_counts(lines[k]):
+            if read_result(lines[k]) or is_heading(lines[k]) or three_counts(lines[k]):
                 break
             n = NAME.match(lines[k])
             if n:
@@ -253,12 +263,12 @@ for s in sessions:
         # lines above the heading "Окончателно гласуване:", or at the foot of the page before it. A call above the
         # vote before's roll call called that vote. The analysis drops the vote before a revote, so only the vote
         # this one could replace counts: none for the item's first vote (the call is of a vote the protocol does not
-        # print, or of another item's), and none when a result the parser does not read stands between them
-        # ("Гласували: …", the very vote called again) or an item heading OCR damaged ("Точка 10 Десета)").
+        # print, or of another item's: every heading read_item reads starts an item, a damaged one too), and none
+        # when a result the parser does not read stands between them ("Гласували: …", the very vote called again).
         window = lines[vote_end:i] if vote_end is not None else []
         called = (vote_end is not None
                   and (revote_said(' '.join(window)) or 'прегласуването' in m['head'])  # "Резултат от прегласуването:"
-                  and not any(counts_line(w) or ANY_ITEM.match(w) for w in window))
+                  and not any(counts_line(w) for w in window))
         kind = ('revote' if called else
                 'main' if any('основен въпрос' in c or 'Окончателно гласуване' in c for c in context[-3:]) else
                 'disputed' if m['head'].startswith('Оспорено') else 'other')
@@ -293,7 +303,7 @@ for s in sessions:
             continue
         own, k, gap = [], r + 1, 0
         while k < len(lines) and gap < (4 if own else 12):
-            if read_result(lines[k]) or ITEM.match(lines[k]) or counts_line(lines[k]) or three_counts(lines[k]):
+            if read_result(lines[k]) or is_heading(lines[k]) or counts_line(lines[k]) or three_counts(lines[k]):
                 break
             if NAME.match(lines[k]) and re.match(r'^\s*\d+\s*\.', lines[k]):
                 own.append(k)

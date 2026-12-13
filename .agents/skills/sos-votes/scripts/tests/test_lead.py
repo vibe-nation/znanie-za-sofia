@@ -101,5 +101,33 @@ class Leading(unittest.TestCase):
         self.assertIsNone(point['context'])
 
 
+    def test_a_damaged_heading_gives_the_committee_to_the_number_in_words(self):
+        # 2025-12-18-53 p.69: "Точка 21) (двадесета)" is point 20, and the real point 21 keeps its own committee
+        text = ('Точка 19 (деветнадесета)\nПостоянната комисия по транспорт, като водеща, подкрепя доклада.\n'
+                'Точка 21) (двадесета)\nПостоянната комисия по финанси и бюджет, като водеща, подкрепя доклада.\n'
+                'Точка 21 (двадесет и първа)\nПостоянната комисия по образование, като водеща, подкрепя доклада.')
+        self.assertEqual([(p['number'], p['leader']) for p in leading(text)],
+                         [(19, 'transport'), (20, 'finance'), (21, 'education')])
+
+    def test_a_disagreement_the_digits_settle_by_the_sequence(self):
+        # 2024-06-27-14: "Точка 17 (Десета)" stands after point 16, and point 10 came before
+        text = ('Точка 10 (Десета)\nПостоянната комисия по транспорт, като водеща, подкрепя доклада.\n'
+                'Точка 16 (шестнадесета)\nПостоянната комисия по образование, като водеща, подкрепя доклада.\n'
+                'Точка 17 (Десета)\nПостоянната комисия по финанси и бюджет, като водеща, подкрепя доклада.')
+        self.assertEqual([(p['number'], p['leader']) for p in leading(text)],
+                         [(10, 'transport'), (16, 'education'), (17, 'finance')])
+
+    def test_a_disagreement_neither_side_settles_is_a_point_of_unknown_number(self):
+        text = ('Точка 19 (деветнадесета)\nПостоянната комисия по транспорт, като водеща, подкрепя доклада.\n'
+                'Точка 25 (тридесета)\nПостоянната комисия по финанси и бюджет, като водеща, подкрепя доклада.')
+        self.assertEqual([(p['number'], p['leader']) for p in leading(text)], [(19, 'transport')])
+
+    def test_a_heading_of_unknown_number_ends_the_point_before_and_leads_nothing(self):
+        text = ('Точка 19 (деветнадесета)\nПостоянната комисия по транспорт, като водеща, подкрепя доклада.\n'
+                'Точка 2О (двадссета)\nПостоянната комисия по финанси и бюджет, като водеща, подкрепя доклада.')
+        [point] = list(leading(text))
+        self.assertEqual((point['number'], point['leader'], point['named']), (19, 'transport', ['transport']))
+
+
 if __name__ == '__main__':
     unittest.main()
