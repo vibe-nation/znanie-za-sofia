@@ -153,15 +153,30 @@ export function calledBy(data: CompaniesData, fullName: string): string {
   return data.shortNames?.[fullName] ?? (parts.length < 2 ? fullName : `${parts[0]} ${parts.at(-1)}`);
 }
 
+/** Where company-photos.json keeps its portraits (public/data/README.md):
+    the folder tells a portrait of the companies' own from a councillor's or
+    one of the timeline in the one index the page builds of all three. */
+export const COMPANY_PHOTOS_DIR = 'assets/company-people/';
+
 /** The portrait of a person of `company`. By the three names alone: the short
     ones are shared with people of the timeline. The people of „Топлофикация
     София“ are of the timeline, under the short ones; and a councillor, given by
-    their three names in councillors.json, is found as on the councillors' page. */
-export function companyPortrait(photos: PersonIndex, company: string, person: { name: string; fullName: string; councillor?: string }): string | undefined {
+    their three names in councillors.json, is found as on the councillors' page.
+    In a healthcare company (`health`) the three names are not enough: two of
+    its directors share them with councillors of 1995–2007 whom the data
+    deliberately does not tie to them, so a portrait comes only through that
+    tie or from company-photos.json, whose every picture names who is on it. */
+export function companyPortrait(
+  photos: PersonIndex,
+  company: string,
+  person: { name: string; fullName: string; councillor?: string },
+  health = false
+): string | undefined {
   const { name, fullName, councillor } = person;
   if (councillor) return councillorPhoto(photos, { name, fullName: councillor });
   if (company === 'toplofikacia') return councillorPhoto(photos, { name, fullName });
-  return photos.get(exactNameKey(fullName))?.photo;
+  const photo = photos.get(exactNameKey(fullName))?.photo;
+  return health && !photo?.startsWith(COMPANY_PHOTOS_DIR) ? undefined : photo;
 }
 
 /** Someone who runs a company today: what they go by, and what their portrait is looked up by. */
@@ -170,6 +185,13 @@ export interface CompanyPerson {
   fullName: string;
   /** Their three names in councillors.json. */
   councillor?: string;
+}
+
+/** A source of a company's paragraph, as its numbered chip. */
+export interface TableSource {
+  label: string;
+  href: string;
+  title: string;
 }
 
 /** A company in the list under the chart. */
@@ -181,9 +203,10 @@ export interface CompanyTable {
   mark: string;
   /** Its own site: where the link leads, and the address as its words. */
   site?: { href: string; label: string };
-  about?: { text: string; sources: { label: string; href: string }[] };
+  /** `title` is the chip's: the source's name and, under it, its own words where the data quotes them. */
+  about?: { text: string; sources: TableSource[] };
   /** `Company.shared`, in the shape of `about`: the row's paragraph where the company has no `about`. */
-  shared?: { text: string; sources: { label: string; href: string }[] };
+  shared?: { text: string; sources: TableSource[] };
   /** Who runs it today, a body each; one whose people are not known says why in `pending`. `runs` is on whoever runs the company, not on its boards. */
   now: { body: string; people: CompanyPerson[]; pending?: string; runs?: true }[];
   rows: { name: string; role: string; from: string; to: string; decision: string; link?: string }[];
@@ -203,11 +226,26 @@ function electedBy(post: CompanyPost, decision: CompanyDecision | undefined): st
   return decision?.label ?? (post.role === 'management' ? 'Надзорния съвет' : '');
 }
 
-/* „Пазари Юг“ → „ПЮ“; a name that is an abbreviation already stays. */
+/* „Пазари Юг“ → „ПЮ“; a name that is an abbreviation already stays. A name
+   in quotes is left out („МБАЛ „Княгиня Клементина““ → „МБАЛ“), and a number
+   kept, so that the 21 ДКЦ, the four МБАЛ and the two САГБАЛ tell apart:
+   „ДКЦ 7“, „II МБАЛ“, „МЦ 31“, „Дентален център 2“ → „Дц 2“. */
 function markOf(label: string): string {
-  const [first, ...rest] = label.split(/[\s–-]+/);
-  if (/\p{Lu}.*\p{Lu}/u.test(first)) return first;
-  return [first, ...rest].map((word) => word.charAt(0)).join('');
+  const [first, ...rest] = label
+    .split('„')[0]
+    .trim()
+    .split(/[\s–-]+/);
+  const abbreviation = (word = '') => /\p{Lu}.*\p{Lu}/u.test(word);
+  const number = (word = '') => /^\d+$/.test(word);
+  if (/^[IVX]+$/.test(first) && abbreviation(rest[0])) return `${first} ${rest[0]}`;
+  if (abbreviation(first)) return number(rest[0]) ? `${first} ${rest[0]}` : first;
+  const words = [first, ...rest];
+  const letters = words
+    .filter((word) => !number(word))
+    .map((word) => word.charAt(0))
+    .join('');
+  const numbers = words.filter(number);
+  return [letters, ...numbers].join(' ');
 }
 
 /* Whoever the board chose to run the company sits on it too, so they stand in
@@ -215,6 +253,10 @@ function markOf(label: string): string {
 function bodiesNow(data: CompaniesData, company: string): CompanyTable['now'] {
   const now = Date.now();
   const posts = data.posts.filter((post) => post.company === company && post.value[1] === null);
+  /* Nobody on record stands under the post the company's own heads held: a
+     company with a single manager has no executive director to wait for. */
+  const heads = data.posts.filter((post) => post.company === company && RUNS.has(post.role)).sort((a, b) => a.value[0].localeCompare(b.value[0]));
+  const waits: CompanyRole = heads.at(-1)?.role ?? 'executive';
   const gap = data.gaps?.find((g) => g.company === company && ms(g.value[0]) <= now && now < ms(g.value[1] ?? '9999-12-31'));
   const boardOf = ({ byBoard }: CompanyPost): CompanyRole | undefined => (byBoard === true ? 'member' : byBoard);
   return BODY_NAMES.flatMap(([role, body]) => {
@@ -225,9 +267,11 @@ function bodiesNow(data: CompaniesData, company: string): CompanyTable['now'] {
     const runs = RUNS.has(role) ? ({ runs: true } as const) : {};
     if (people.length) return [{ body, people, ...runs }];
     /* „директорът още не е вписан“, beside the words „Изпълнителен директор“. */
-    return role === 'executive' && gap ? [{ body, people, pending: (gap.label ?? 'няма данни').replace(/^директорът /, ''), ...runs }] : [];
+    return role === waits && gap ? [{ body, people, pending: (gap.label ?? 'няма данни').replace(/^директорът /, ''), ...runs }] : [];
   });
 }
+
+const tableSource = ({ name, link, quote }: Source): TableSource => ({ label: name, href: link[0], title: quote ? `${name}\n${quote}` : name });
 
 /* „https://www.metropolitan.bg/“ → „metropolitan.bg“: a site's address as one reads it out. */
 const siteLabel = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
@@ -257,12 +301,8 @@ export function companyTables(data: CompaniesData): CompanyTable[] {
       ...(company.logo ? { logo: company.logo } : {}),
       mark: markOf(company.label),
       ...(company.website ? { site: { href: company.website, label: siteLabel(company.website) } } : {}),
-      ...(company.about
-        ? { about: { text: company.about.text, sources: company.about.sources.map(({ name, link }) => ({ label: name, href: link[0] })) } }
-        : {}),
-      ...(company.shared
-        ? { shared: { text: company.shared.text, sources: company.shared.sources.map(({ name, link }) => ({ label: name, href: link[0] })) } }
-        : {}),
+      ...(company.about ? { about: { text: company.about.text, sources: company.about.sources.map(tableSource) } } : {}),
+      ...(company.shared ? { shared: { text: company.shared.text, sources: company.shared.sources.map(tableSource) } } : {}),
       now: bodiesNow(data, company.id),
       ...(company.group && health.has(company.group) ? { health: true as const } : {}),
       rows,

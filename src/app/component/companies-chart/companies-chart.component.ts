@@ -9,7 +9,7 @@ import { DataService } from '../../services/data.service';
 import { HoverDim } from '../../services/hover-dim';
 import type { PersonPhoto } from '../../services/person-photo';
 import type { MayorRole } from '../../services/chart/committees';
-import { COMPANIES_SERIES_ID, companiesChart, companiesLayout } from '../../services/chart/companies';
+import { COMPANIES_SERIES_ID, NAMES_PX, companiesChart, companiesLayout, namesToggle } from '../../services/chart/companies';
 import { readHiddenGroups, writeHiddenGroups } from '../../services/company-groups';
 import { shownCompanies, type CompaniesData, type CompanyGroup } from '../../services/chart/companies-data';
 import type { CompanyParties } from '../../services/chart/company-parties';
@@ -44,6 +44,8 @@ export class CompaniesChartComponent {
   readonly hid = output<ReadonlySet<string>>();
 
   protected readonly SIDE_PX = SIDE_PX;
+  /** The column of the companies' names, which a name may not run past (the .scss). */
+  protected readonly NAMES_PX = NAMES_PX;
 
   private readonly dataService = inject(DataService);
   private readonly data = this.file<CompaniesData>('companies.json');
@@ -87,10 +89,9 @@ export class CompaniesChartComponent {
       : { rows: [], height: 0 };
   });
 
-  protected readonly allOpen = computed(() => {
-    const open = this.open();
-    return this.layout().rows.every((row) => row.kind !== 'company' || !row.lanes || open.has(row.id));
-  });
+  /** What the names' button opens; with no kind ticked, nothing, and the button is off. */
+  protected readonly names = computed(() => namesToggle(this.layout().rows, this.open()));
+  protected readonly allOpen = computed(() => this.names().allOpen);
 
   private chart: EChartsType | null = null;
   /* Not signals: a drag of the slider must not rebuild the options. */
@@ -174,8 +175,8 @@ export class CompaniesChartComponent {
   }
 
   protected toggleAll(): void {
-    const all = this.layout().rows.flatMap((row) => (row.kind === 'company' && row.lanes ? [row.id] : []));
-    this.open.set(new Set(this.allOpen() ? [] : all));
+    const { ids, allOpen } = this.names();
+    this.open.set(new Set(allOpen ? [] : ids));
   }
 
   protected isShown(id: string): boolean {

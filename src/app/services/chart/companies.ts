@@ -11,6 +11,7 @@ import {
   ROLE_NAMES,
   RUNS,
   type CompaniesData,
+  type Company,
   type CompanyPost,
   type CompanyRole,
   calledBy,
@@ -20,7 +21,7 @@ import {
 } from './companies-data';
 import type { CompanyParties } from './company-parties';
 import type { ElectionCard, GanttContent } from './content';
-import { buildCurrentDateRule, electionHtml, mandateHatch, runningTerm, timeRangeLabel } from './series';
+import { buildCurrentDateRule, electionHtml, escapeHtml, mandateHatch, runningTerm, timeRangeLabel } from './series';
 import { needsDarkText } from './utils';
 
 /** Whose colour a person wears: the group and when they sat with it, against the day of their post. */
@@ -59,7 +60,8 @@ const GRID_TOP_PX = 26;
 const SLIDER_HEIGHT_PX = 22;
 const SLIDER_BOTTOM_PX = 4;
 const GRID_BOTTOM_PX = 24 + 10 + SLIDER_HEIGHT_PX + SLIDER_BOTTOM_PX;
-const NAMES_PX = 222;
+/** The column of the rows' names, left of the bars. */
+export const NAMES_PX = 222;
 const NAMES_GAP_PX = 12;
 const LABEL_PAD_PX = 6;
 /* The strip of the groups that voted for, at a bar's foot. */
@@ -98,20 +100,34 @@ export function councilPast(data: CompaniesData, council: CouncillorsData, fullN
   return (now && read(now, day, 'on-day')) ?? (last && read(last, dayBefore(last.value[1]!), 'before')) ?? (next && read(next, next.value[0], 'after')) ?? null;
 }
 
+/* Two who run a company side by side, as the managers of „Център за градска
+   мобилност“ did in 2009–2011: the first outlasted both who came beside him.
+   A handover is not that: the Trade Register kept the outgoing director of a
+   hospital or a centre entered for some days after the next one's, up to six
+   weeks (II МБАЛ, 2014), and a successor sent under the thick lane for that
+   left it blank for the whole of their post, as if nobody ran the company.
+   So the later one goes under only where the earlier outlasts them, or where
+   the two overlap for longer than any handover on record: a quarter. */
+const SIDE_BY_SIDE_MS = 90 * DAY_MS;
+
+function besideAnother(posts: readonly CompanyPost[], post: CompanyPost): boolean {
+  if (!RUNS.has(post.role)) return false;
+  const [from, to] = [ms(post.value[0]), ms(post.value[1])];
+  return posts.some((other) => {
+    if (other.company !== post.company || other.role !== post.role || !(other.value[0] < post.value[0])) return false;
+    const end = ms(other.value[1]);
+    return from < end && (end >= to || end - from > SIDE_BY_SIDE_MS);
+  });
+}
+
 /* The lane of each post, by index. */
 function lanesOf(posts: readonly CompanyPost[]): number[] {
   const lanes = posts.map(() => 0);
   const used = new Map<string, number>();
-  /* Two who run a company at once, as the managers of „Център за градска
-     мобилност“ did in 2009–2011: whoever came later goes under the thick lane. */
-  const beside = (post: CompanyPost) =>
-    RUNS.has(post.role) &&
-    posts.some(
-      (other) => other.company === post.company && other.role === post.role && other.value[0] < post.value[0] && ms(post.value[0]) < ms(other.value[1])
-    );
+  const beside = posts.map((post) => besideAnother(posts, post));
   for (const block of LANE_BLOCKS) {
     const busy = new Map<string, number[]>();
-    const mine = posts.map((post, i) => ({ post, i })).filter(({ post }) => block.includes(post.role) || (block === LANE_BLOCKS[0] && beside(post)));
+    const mine = posts.map((post, i) => ({ post, i })).filter(({ post, i }) => block.includes(post.role) || (block === LANE_BLOCKS[0] && beside[i]));
     mine.sort((a, b) => ms(a.post.value[0]) - ms(b.post.value[0]) || a.i - b.i);
     const base = new Map(used);
     for (const { post, i } of mine) {
@@ -127,12 +143,22 @@ function lanesOf(posts: readonly CompanyPost[]): number[] {
   return lanes;
 }
 
-/** The posts as the chart draws them, from `WINDOW_FROM` on. */
+/** The posts as the chart draws them, from `WINDOW_FROM` on. On the thick
+    lane a post handed over ends where the next one begins: the days the
+    register kept both entered are on the card, which keeps the true dates. */
 export function companyStretches(data: CompaniesData, council: CouncillorsData): CompanyStretch[] {
   const lanes = lanesOf(data.posts);
   const start = ms(WINDOW_FROM);
+  const heads = data.posts.filter((post, i) => RUNS.has(post.role) && lanes[i] === 0);
   return data.posts.flatMap((post, i) => {
-    const to = ms(post.value[1]);
+    const end = ms(post.value[1]);
+    const next =
+      RUNS.has(post.role) && lanes[i] === 0
+        ? heads
+            .filter((other) => other.company === post.company && other.value[0] > post.value[0] && ms(other.value[0]) < end)
+            .map((other) => ms(other.value[0]))
+        : [];
+    const to = Math.min(end, ...next);
     if (to <= start) return [];
     const from = Math.max(start, ms(post.value[0]));
     return [{ post, past: councilPast(data, council, post.fullName, post.value[0]), from, to, ongoing: post.value[1] === null, lane: lanes[i] }];
@@ -167,6 +193,15 @@ export interface CompaniesRow {
   barsTop: number;
   nameMiddle: number;
   nameLeft: number;
+}
+
+/** The names' button: the companies it opens, those with lanes under the
+    thick one, and whether all of them are open. With none, as with no kind
+    ticked, nothing is open: „every one of none“ read „Скрий имената“ and
+    hid nothing. */
+export function namesToggle(rows: readonly CompaniesRow[], open: ReadonlySet<string>): { ids: string[]; allOpen: boolean } {
+  const ids = rows.flatMap((row) => (row.kind === 'company' && row.lanes ? [row.id] : []));
+  return { ids, allOpen: ids.length > 0 && ids.every((id) => open.has(id)) };
 }
 
 const hasRow = (roles: CompaniesView['roles'], name: string) => !!roles?.some((r) => r.name === name);
@@ -263,10 +298,41 @@ function datesNote(post: CompanyPost): string {
   if (post.before) notes.push(`На поста е още отпреди ${date(WINDOW_FROM)}, откъдето започва графиката.`);
   const from = !post.before && post.registered?.includes('from');
   const to = post.value[1] !== null && post.registered?.includes('to');
+  /* A day in words ends in „г.“, which is the sentence's full stop too. */
   if (from && to) notes.push('Датите са на вписването в Търговския регистър.');
-  else if (from) notes.push(`Вписан${post.fullName.endsWith('а') ? 'а' : ''} в Търговския регистър на ${date(post.value[0])}.`);
-  else if (to) notes.push(`Заличаването е вписано в Търговския регистър на ${date(post.value[1]!)}.`);
+  else if (from) notes.push(`Вписан${post.fullName.endsWith('а') ? 'а' : ''} в Търговския регистър на ${date(post.value[0])}`);
+  else if (to) notes.push(`Заличаването е вписано в Търговския регистър на ${date(post.value[1]!)}`);
   return notes.join(' ');
+}
+
+/* What a gap's label says in fewer words, where the bar is too narrow for it:
+   the end of the label from „не е“ on („директорът още не е вписан“ → „не е
+   вписан“), or nothing. Never words of another: II МБАЛ's „изпълнителният
+   директор не е установен“ once fell back on „не е вписан“, which is not so. */
+export function gapLabels(label: string | undefined): string[] {
+  if (!label) return [GAP_TEXT];
+  const short = /не е \S+$/.exec(label)?.[0];
+  return short && short !== label ? [label, short] : [label];
+}
+
+/* A gap's tooltip: what it is and when. A gap that is open, or drawn on to
+   the end of the board's term while the register is yet to enter the director,
+   has its start alone: its end is not known. */
+function gapTip(gap: NonNullable<CompaniesData['gaps']>[number], election: ElectionCard | undefined): string {
+  const label = gap.label ?? GAP_TEXT;
+  const [from, to] = gap.value;
+  const dates = to === null || ms(to) > Date.now() ? `от ${date(from)}` : `${date(from)} — ${date(to)}`;
+  const head = `<div style="font-size:15px;font-weight:700;color:#4b5563;">${escapeHtml(label.charAt(0).toUpperCase() + label.slice(1))}</div>
+    <div style="margin-top:4px;font-size:13px;font-weight:600;color:#1f2937;">${dates}</div>`;
+  const vote = election ? `<div style="margin-top:10px;">${electionHtml(election)}</div>` : '';
+  return `<div style="font-family:'Sofia Sans',sans-serif;max-width:420px;padding:14px 16px;white-space:normal;">${head}${vote}</div>`;
+}
+
+/* The names a company took within a post after the one it had when the post
+   began, a line each for its card: a manager of 2008 to today would otherwise
+   read as running „… ООД“ all along. */
+function laterNames(company: Company, from: number, to: number): string[] {
+  return company.names.filter((n) => from < ms(n.from) && ms(n.from) < to).map((n) => `от ${date(n.from)} – ${n.name}`);
 }
 
 /* One bar of any row, as the series draws it. */
@@ -314,6 +380,8 @@ function restOfTerm(bar: Bar, term: Term | undefined, content: Pick<GanttContent
 export function companiesChart(data: CompaniesData, council: CouncillorsData, view: CompaniesView = {}): any {
   const { people = [], window = null, narrow = false, roles = null, open, selected = null, parties = null, hoverDim = true } = view;
   const photos = indexPeople(people);
+  const healthGroups = new Set(data.groups?.filter((group) => group.health).map((group) => group.id));
+  const health = new Set(data.companies.flatMap((company) => (company.group && healthGroups.has(company.group) ? [company.id] : [])));
   const { rows } = companiesLayout(data, view);
   const rowOf = new Map(rows.map((r) => [r.id, r]));
   const start = ms(WINDOW_FROM);
@@ -415,9 +483,7 @@ export function companiesChart(data: CompaniesData, council: CouncillorsData, vi
     bars.push({
       row,
       ...(parts.length ? { strip: { from: ms(gap.value[0]), to: ms(gap.value[1]), parts } } : {}),
-      ...(election
-        ? { tip: `<div style="font-family:'Sofia Sans',sans-serif;max-width:420px;padding:4px 16px 14px;white-space:normal;">${electionHtml(election)}</div>` }
-        : {}),
+      tip: gapTip(gap, election),
       from: Math.max(start, ms(gap.value[0])),
       to: ms(gap.value[1]),
       y: row.barsTop,
@@ -426,7 +492,7 @@ export function companiesChart(data: CompaniesData, council: CouncillorsData, vi
       ongoing: false,
       striped: false,
       pale: true,
-      labels: gap.label ? [gap.label, 'не е вписан'] : [GAP_TEXT],
+      labels: gapLabels(gap.label),
       person: null,
     });
   }
@@ -439,6 +505,7 @@ export function companiesChart(data: CompaniesData, council: CouncillorsData, vi
     const y = lane === 0 ? row.barsTop : row.barsTop + HEAD_PX + LANE_GAP_PX + (lane - 1) * (height + LANE_GAP_PX);
     const company = data.companies.find((c) => c.id === post.company)!;
     const named = (company.names.find((n) => ms(n.from) <= s.from && s.from < ms(n.to)) ?? company.names.at(-1))?.name ?? company.label;
+    const renamed = laterNames(company, s.from, ms(post.value[1]));
     const body = past?.body;
     const color = body?.color ?? NEUTRAL_COLOR;
     const name = calledBy(data, post.fullName);
@@ -467,6 +534,7 @@ export function companiesChart(data: CompaniesData, council: CouncillorsData, vi
         name,
         title: post.fullName,
         group: `${ROLE_NAMES[post.role]} · ${named}`,
+        ...(renamed.length ? { groupRenamed: renamed } : {}),
         description: pastLine(past, post.fullName) || undefined,
         comment: [post.comment, datesNote(post)].filter(Boolean).join(' ') || undefined,
         sources: [
@@ -478,7 +546,7 @@ export function companiesChart(data: CompaniesData, council: CouncillorsData, vi
         from: ms(post.value[0]),
         to: ms(post.value[1]),
         info: '',
-        photo: companyPortrait(photos, post.company, { name, fullName: post.fullName, councillor: as }),
+        photo: companyPortrait(photos, post.company, { name, fullName: post.fullName, councillor: as }, health.has(post.company)),
         parties: ties,
         election,
       },

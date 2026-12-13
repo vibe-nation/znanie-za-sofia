@@ -20,6 +20,10 @@
             <p class="dcb-role dcb-role--body">{{ rows[1] }}</p>
           } @else if (roleUnderName(); as role) {
             <p class="dcb-role" [class.dcb-role--tip]="!!roleTitle()" [appTip]="roleTitle()">{{ role }}</p>
+            <!-- A company's later names within the post, under the one it had when the post began. -->
+            @for (line of content().groupRenamed ?? []; track line) {
+              <p class="dcb-role dcb-role--body">{{ line }}</p>
+            }
           }
           @if (statusTag(); as status) {
             <span class="dcb-status">{{ status }}</span>

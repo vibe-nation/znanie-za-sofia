@@ -32,8 +32,10 @@ const DESCRIPTION =
  * chart of `CompaniesChartComponent`, drawn in the browser only (`@defer`),
  * and under it the companies one by one, who runs each today and, in a table,
  * ran it before, which the build writes into the HTML; a press on a row opens
- * its table. A pressed bar opens its card in the same side panel as on the
- * timeline.
+ * its table. The list has two headings, „Дружества“ and „Лечебни заведения“:
+ * the healthcare companies outnumber the rest two to one, and under one
+ * heading the rest would be lost among them. A pressed bar opens its card in
+ * the same side panel as on the timeline.
  */
 @Component({
   selector: 'app-companies-page',
@@ -65,7 +67,7 @@ const DESCRIPTION =
               @if (table.logo) {
                 <img [src]="table.logo" alt="" loading="lazy" />
               } @else {
-                <span class="companies-mark" aria-hidden="true">{{ table.mark }}</span>
+                <span class="companies-mark" [class.is-long]="table.mark.length > 5" aria-hidden="true">{{ table.mark }}</span>
               }
             </div>
             <div class="companies-what">
@@ -83,7 +85,7 @@ const DESCRIPTION =
                         [href]="source.href"
                         target="_blank"
                         rel="noopener"
-                        [title]="source.label"
+                        [title]="source.title"
                         [attr.aria-label]="'Източник ' + ($index + 1) + ': ' + source.label"
                         >{{ $index + 1 }}</a
                       >
@@ -107,7 +109,7 @@ const DESCRIPTION =
                   <div class="companies-lead">
                     @for (person of body.people; track $index) {
                       <div class="companies-head">
-                        @if (photoOf(table.company, person); as photo) {
+                        @if (photoOf(table, person); as photo) {
                           <img class="companies-face" [src]="photo" alt="" loading="lazy" />
                         } @else {
                           <span class="companies-face" aria-hidden="true">{{ initialsOf(person.name) }}</span>
@@ -138,7 +140,7 @@ const DESCRIPTION =
                       <dd>
                         @for (person of body.people; track $index) {
                           <span class="companies-person">
-                            @if (photoOf(table.company, person); as photo) {
+                            @if (photoOf(table, person); as photo) {
                               <img class="companies-face" [src]="photo" alt="" loading="lazy" />
                             } @else {
                               <span class="companies-face" aria-hidden="true">{{ initialsOf(person.name) }}</span>
@@ -184,8 +186,17 @@ const DESCRIPTION =
                 </tbody>
               </table>
             </div>
-            @if (table.starred) {
-              <p class="companies-note">Датите са на решенията на Столичния общински съвет; със звезда – на вписването в Търговския регистър.</p>
+            @if (table.starred || table.health) {
+              <p class="companies-note">
+                @if (table.starred) {
+                  Датите са на решенията на Столичния общински съвет; със звезда – на вписването в Търговския регистър.
+                }
+                <!-- A healthcare company's bars begin on the day the register first enters its management, not on 19 November 2007. -->
+                @if (table.health) {
+                  Данните започват от първото вписване на ръководството в Търговския регистър; кой е управлявал дружеството от 19 ноември 2007 г. дотогава, не е
+                  търсено.
+                }
+              </p>
             }
           </div>
         </section>
@@ -225,7 +236,9 @@ export class CompaniesPageComponent {
   /** From the route's resolver. */
   readonly tables = input<CompanyTable[]>([]);
 
-  /* The two lists: the healthcare companies are worded apart from the rest. The file's order holds in each. */
+  /* The two lists under their headings: the healthcare companies after the rest, whom they would outnumber two to one in
+     one list. Each keeps the order of companies.json, which is the chart's, so a row is found in the list where it stands
+     on the chart. */
   protected readonly plain = computed(() => this.tables().filter((table) => !table.health));
   protected readonly health = computed(() => this.tables().filter((table) => table.health));
 
@@ -283,8 +296,9 @@ export class CompaniesPageComponent {
     if (kind === 'company' && hidden.has(company)) this.close();
   }
 
-  protected photoOf(company: string, person: CompanyPerson): string | undefined {
-    return companyPortrait(this.photos(), company, person);
+  /* A healthcare company's people take no portrait by the name alone (`companyPortrait`). */
+  protected photoOf(table: CompanyTable, person: CompanyPerson): string | undefined {
+    return companyPortrait(this.photos(), table.company, person, !!table.health);
   }
 
   protected isOpen(company: string): boolean {

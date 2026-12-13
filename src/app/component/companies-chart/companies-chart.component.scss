@@ -50,3 +50,27 @@
   font-weight: 600;
   color: var(--ink);
 }
+
+/* A company's name ends in an ellipsis at the edge of its column rather than
+   run over the bars (the button's own title holds it whole). On a phone's
+   width the name stands on a line of its own over the bars, and is free. */
+.committees-name:not(.is-narrow) {
+  max-width: var(--names-px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The button begins left of the column by the room of its arrow. */
+button.committees-name:not(.is-narrow) {
+  max-width: calc(var(--names-px) + 1.125rem);
+}
+
+/* With no kind ticked there are no names to show: the button is off, and says so. */
+.committees-all:disabled {
+  opacity: 0.5;
+  cursor: default;
+
+  &:hover {
+    background: var(--surface-3);
+  }
+}

@@ -103,6 +103,9 @@ export interface DetailContent {
   /** What `group` says in one line, for the tooltip and the card to set in two: the post,
       and under it the body it is in. */
   groupRows?: [post: string, body: string];
+  /** The later names of the company `group` names, within the bar's post, a line
+      each under it: „от 9 април 2009 г. – „ДКЦ VII – София“ ЕООД“. */
+  groupRenamed?: string[];
   /** A few words on whose the bar is (a councillor's group), which the tooltip
       sets after the name; the card has them in `description`. */
   byline?: string;

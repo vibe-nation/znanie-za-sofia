@@ -22,7 +22,7 @@
         </fieldset>
       }
       <div class="committees-controls">
-        <button type="button" class="committees-all" [attr.aria-pressed]="allOpen()" (click)="toggleAll()">
+        <button type="button" class="committees-all" [attr.aria-pressed]="allOpen()" [disabled]="!names().ids.length" (click)="toggleAll()">
           <svg viewBox="0 0 16 16" aria-hidden="true">
             <circle cx="6" cy="5" r="2.5" />
             <path d="M1.5 13.5c0-2.5 2-4 4.5-4s4.5 1.5 4.5 4M10.5 2.8a2.5 2.5 0 0 1 0 4.4M12 9.8c1.6.5 2.5 1.8 2.5 3.7" />
@@ -33,7 +33,7 @@
       </div>
     </div>
 
-    <div class="committees-chart">
+    <div class="committees-chart" [style.--names-px.px]="NAMES_PX">
       <div
         #canvas
         class="committees-canvas"
@@ -54,6 +54,7 @@
             [style.left.px]="row.nameLeft"
             [attr.aria-expanded]="open().has(row.id)"
             [attr.aria-label]="row.label + ' – имената в ръководството'"
+            [title]="row.label"
             (pointerenter)="hoverRow($event, row.id)"
             (pointerleave)="leaveRow()"
             (click)="toggleRow(row.id)">

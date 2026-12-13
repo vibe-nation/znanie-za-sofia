@@ -122,6 +122,14 @@
 .companies-mark {
   font-weight: 700;
   color: var(--ink-3);
+  text-align: center;
+
+  /* „II САГБАЛ“, „ДКЦ 30“: set smaller rather than cut, and on two lines where
+     the box is too narrow for one, as on a phone's width. */
+  &.is-long {
+    font-size: 0.85rem;
+    line-height: 1.15;
+  }
 }
 
 .companies-name {

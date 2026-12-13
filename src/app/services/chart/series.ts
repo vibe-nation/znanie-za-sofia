@@ -825,7 +825,9 @@ export function timeRangeLabel(params: any) {
     ? `<div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-size:15px;font-weight:700;color:#4b5563;"><span>${escapeHtml(c.group)}</span>${status}</div>`
     : c.groupRows
       ? `<div style="font-size:15px;font-weight:600;color:#0f1115;">${escapeHtml(c.groupRows[0])}</div><div style="margin-top:2px;font-size:15px;font-weight:700;color:#0f1115;">${escapeHtml(c.groupRows[1])}</div>`
-      : `<div style="font-size:15px;font-weight:700;color:#4b5563;">${escapeHtml(c.group)}</div>`;
+      : `<div style="font-size:15px;font-weight:700;color:#4b5563;">${escapeHtml(c.group)}</div>${(c.groupRenamed ?? [])
+          .map((line) => `<div style="margin-top:2px;font-size:13px;font-weight:500;color:#4b5563;">${escapeHtml(line)}</div>`)
+          .join('')}`;
   const groupLine = !c.group || c.group === rawTitle ? '' : `<div style="margin-bottom:8px;">${groupText}</div>`;
 
   return `<div style="font-family:'Sofia Sans',sans-serif;max-width:420px;min-width:220px;border-left:4px solid ${fill};padding:14px 16px;white-space:normal;word-wrap:break-word;">

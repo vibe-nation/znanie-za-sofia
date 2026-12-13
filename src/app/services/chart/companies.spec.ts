@@ -1,10 +1,24 @@
 import { indexPeople, toPersonRoster } from '../person-photo';
 import { humanDate } from '../utils';
 import { personOfBar } from './bar-person';
-import { CompaniesData, CompanyPost, WINDOW_FROM, companyPortrait, companyTables } from './companies-data';
+import companiesJson from '../../../../public/data/companies.json';
+import companyPhotosJson from '../../../../public/data/company-photos.json';
+import pageTextsJson from '../../../../public/data/page-texts.json';
+import { COMPANY_PHOTOS_DIR, CompaniesData, CompanyPost, WINDOW_FROM, companyPortrait, companyTables } from './companies-data';
 import { CompanyParties, PartyTie } from './company-parties';
 import { electionHtml, partiesHtml } from './series';
-import { COMPANIES_SERIES_ID, NEUTRAL_COLOR, companiesChart, companiesLayout, companyStretches, councilPast, electionOf, voteStrip } from './companies';
+import {
+  COMPANIES_SERIES_ID,
+  NEUTRAL_COLOR,
+  companiesChart,
+  companiesLayout,
+  companyStretches,
+  councilPast,
+  electionOf,
+  namesToggle,
+  voteStrip,
+} from './companies';
+import { textWidth } from './committees';
 import { CouncilMandate, CouncillorsData, GROUP_FOCUS_PREFIX } from './councillors';
 
 const mandate = (fullName: string, party: string, value: [string, string | null], more: Partial<CouncilMandate> = {}): CouncilMandate => ({
@@ -281,7 +295,10 @@ describe('companyTables', () => {
     const d = data([]);
     d.companies[0].about = { text: 'Експлоатира метрото.', sources: [{ name: 'Търговски регистър', link: ['https://example.org/tr'] }] };
     const [metro, pazar] = companyTables(d);
-    expect(metro.about).toEqual({ text: 'Експлоатира метрото.', sources: [{ label: 'Търговски регистър', href: 'https://example.org/tr' }] });
+    expect(metro.about).toEqual({
+      text: 'Експлоатира метрото.',
+      sources: [{ label: 'Търговски регистър', href: 'https://example.org/tr', title: 'Търговски регистър' }],
+    });
     expect(pazar.about).toBeUndefined();
   });
 
@@ -295,7 +312,7 @@ describe('companyTables', () => {
     const [metro, pazar] = companyTables(d);
     expect(metro.shared).toEqual({
       text: 'До 1 юни 2009 г. дружеството е ООД с „Столичен медицински холдинг“ ЕАД.',
-      sources: [{ label: 'Търговски регистър', href: 'https://example.org/tr' }],
+      sources: [{ label: 'Търговски регистър', href: 'https://example.org/tr', title: 'Търговски регистър' }],
     });
     expect(pazar.shared).toBeUndefined();
   });
@@ -599,5 +616,340 @@ describe('companiesChart', () => {
 
   it('gives a bar an id its person can be read from', () => {
     expect(personOfBar(bar('А А А').content.id)).toBe('А А А');
+  });
+});
+
+describe('a handover the register kept entered for some days', () => {
+  /* The outgoing director stays on record 18 days into the next one's post,
+     as Кацаров did beside Петров in „Княгиня Клементина“ in 2012. */
+  const d = data([
+    post('А А А', ['2008-08-14', '2012-10-29'], { role: 'executive', comment: 'Двамата се застъпват в тези дни.' }),
+    post('Б Б Б', ['2012-10-11', '2025-07-14'], { role: 'executive' }),
+  ]);
+
+  it('keeps the successor on the thick lane and ends the drawn bar of the one who left where the next begins', () => {
+    const [left, came] = companyStretches(d, council);
+    expect([left.lane, came.lane]).toEqual([0, 0]);
+    expect(left.to).toBe(Date.parse('2012-10-11'));
+    expect(came.to).toBe(Date.parse('2025-07-14'));
+    expect(companiesLayout(d).rows.find((r) => r.id === 'metro')!.lanes).toBe(0);
+  });
+
+  it('keeps the true dates and the word on the overlap on the card', () => {
+    const card = companiesChart(d, council).series[0].data.find((i: any) => i.content?.title === 'А А А').content;
+    expect([card.from, card.to, card.period]).toEqual([
+      Date.parse('2008-08-14'),
+      Date.parse('2012-10-29'),
+      [Date.parse('2008-08-14'), Date.parse('2012-10-29')],
+    ]);
+    expect(card.comment).toContain('Двамата се застъпват в тези дни.');
+  });
+
+  it('puts the later one under the thick lane where the two ran side by side for long', () => {
+    const lanes = companyStretches(
+      data([post('А А А', ['2008-01-01', '2012-01-01'], { role: 'manager' }), post('Б Б Б', ['2011-01-01', '2014-01-01'], { role: 'manager' })]),
+      council
+    ).map((s) => [s.lane, s.to]);
+    expect(lanes).toEqual([
+      [0, Date.parse('2012-01-01')],
+      [1, Date.parse('2014-01-01')],
+    ]);
+  });
+});
+
+describe('the words in a gap', () => {
+  const start = Date.parse('2008-01-01');
+  const gap = (company: string, from: string, label?: string) => {
+    const to = new Date(Date.parse(from) + 1000 * 24 * 3600 * 1000).toISOString().slice(0, 10);
+    return { company, value: [from, to] as [string, string], ...(label ? { label } : {}) };
+  };
+  /* The text drawn in the gap of index `i`, with a gap of 1000 days `wide` pixels across. */
+  const drawn = (d: CompaniesData, i: number, wide: number) => {
+    const { series } = companiesChart(d, council);
+    const perPx = (1000 * 24 * 3600 * 1000) / wide;
+    const api = { coord: ([t]: number[]) => [(t - start) / perPx, 0] };
+    const group = series[0].renderItem({ dataIndex: i, coordSys: { x: 0, y: 0, width: 1e6, height: 5000 } }, api);
+    return group.children.find((c: any) => c.type === 'text')?.style.text ?? null;
+  };
+  const d = data([], {
+    gaps: [
+      gap('metro', '2008-05-23', 'изпълнителният директор не е установен'),
+      gap('pazar', '2008-05-23', 'преди вписването в регистъра'),
+      gap('metro', '2012-01-01', 'директорът още не е вписан'),
+      gap('pazar', '2012-01-01'),
+    ],
+  });
+
+  it('prints the whole label where there is room', () => {
+    expect(drawn(d, 0, 2000)).toBe('изпълнителният директор не е установен');
+    expect(drawn(d, 1, 2000)).toBe('преди вписването в регистъра');
+  });
+
+  it('falls back on the end of the label itself, or on nothing, never on words the label does not say', () => {
+    const wide = textWidth('не е установен') + 2 * 6 + 2;
+    expect(drawn(d, 0, wide)).toBe('не е установен');
+    expect(drawn(d, 1, wide)).toBeNull();
+    expect(drawn(d, 2, wide)).toBe('не е вписан');
+    expect(drawn(d, 3, wide)).toBe('няма данни');
+  });
+});
+
+describe('the tooltip of a gap', () => {
+  const d = data([], {
+    gaps: [
+      { company: 'metro', value: ['2007-11-19', '2008-08-15'], label: 'преди вписването в регистъра' },
+      { company: 'pazar', value: ['2012-01-01', '2013-01-01'] },
+      { company: 'pazar', value: ['2020-01-01', null] },
+      { company: 'metro', value: ['2024-07-11', '2099-01-01'], label: 'директорът още не е вписан' },
+    ],
+    posts: [post('А А А', ['2024-07-11', null], { elected: 'd340' })],
+  });
+  /* Built in each test, as the expected days are: the days in words take the locale of the moment. */
+  const gapTips = () => {
+    const { series } = companiesChart(d, council);
+    return series[0].data.filter((i: any) => !i.content && !i.rowId).map((item: any) => series[0].tooltip.formatter({ data: item }));
+  };
+
+  it('says what every gap is and when, from the chart’s start to the day the register first enters anyone', () => {
+    const tips = gapTips();
+    expect(tips.length).toBe(4);
+    expect(tips[0]).toContain('Преди вписването в регистъра');
+    expect(tips[0]).toContain(`${humanDate('2007-11-19')} — ${humanDate('2008-08-15')}`);
+    expect(tips[1]).toContain('Няма данни');
+    expect(tips[1]).toContain(`${humanDate('2012-01-01')} — ${humanDate('2013-01-01')}`);
+  });
+
+  it('gives an open gap, or one drawn on to a term’s end, its start alone', () => {
+    const tips = gapTips();
+    expect(tips[2]).toContain(`от ${humanDate('2020-01-01')}`);
+    expect(tips[2]).not.toContain(' — ');
+    expect(tips[3]).toContain('Директорът още не е вписан');
+    expect(tips[3]).toContain(`от ${humanDate('2024-07-11')}`);
+    expect(tips[3]).not.toContain('2099');
+  });
+
+  it('keeps the vote on the board the place waits on', () => {
+    const tips = gapTips();
+    expect(tips[3]).toContain('Избор · Решение № 340 от 11.07.2024 г.');
+  });
+});
+
+describe('who runs a company today, where nobody is on record', () => {
+  it('stands under the post the company’s own heads hold', () => {
+    const d = data([post('А А А', ['2016-07-25', '2020-01-01'], { role: 'manager' })], { gaps: [{ company: 'metro', value: ['2020-01-01', null] }] });
+    expect(companyTables(d)[0].now).toEqual([{ body: 'Управител', people: [], pending: 'няма данни', runs: true }]);
+  });
+
+  it('stands under the executive where the company has no head on record at all', () => {
+    const d = data([], { gaps: [{ company: 'metro', value: ['2020-01-01', null], label: 'директорът още не е вписан' }] });
+    expect(companyTables(d)[0].now).toEqual([{ body: 'Изпълнителен директор', people: [], pending: 'още не е вписан', runs: true }]);
+  });
+});
+
+describe('the portrait of someone of a healthcare company', () => {
+  const photos = indexPeople(
+    toPersonRoster([
+      { name: 'А Б Иванов', photo: 'assets/councillors/a.jpg' },
+      { name: 'Г Д Петров', photo: 'assets/company-people/g.jpg' },
+      { name: 'Е Ж Стоев', photo: 'assets/persons/e.jpg' },
+    ])
+  );
+
+  it('is never one found by the name alone, but by the tie to a councillor or among the companies’ own portraits', () => {
+    expect(companyPortrait(photos, 'dkc', { name: 'А Иванов', fullName: 'А Б Иванов' }, true)).toBeUndefined();
+    expect(companyPortrait(photos, 'dkc', { name: 'Е Стоев', fullName: 'Е Ж Стоев' }, true)).toBeUndefined();
+    expect(companyPortrait(photos, 'dkc', { name: 'А Иванов', fullName: 'А Б Иванов', councillor: 'А Б Иванов' }, true)).toBe('assets/councillors/a.jpg');
+    expect(companyPortrait(photos, 'dkc', { name: 'Г Петров', fullName: 'Г Д Петров' }, true)).toBe('assets/company-people/g.jpg');
+  });
+
+  it('is found by the three names as before in the other companies', () => {
+    expect(companyPortrait(photos, 'metro', { name: 'А Иванов', fullName: 'А Б Иванов' })).toBe('assets/councillors/a.jpg');
+    expect(companyPortrait(photos, 'metro', { name: 'Е Стоев', fullName: 'Е Ж Стоев' })).toBe('assets/persons/e.jpg');
+  });
+
+  it('is so on the chart’s card too', () => {
+    const d = data([post('А Б Иванов', ['2024-07-11', null]), post('А Б Иванов', ['2024-07-11', null], { company: 'pazar' })], {
+      groups: [
+        { id: 'a', label: 'А' },
+        { id: 'h', label: 'Болници', health: true },
+      ],
+      councillors: {},
+    });
+    d.companies[0].group = 'a';
+    d.companies[1].group = 'h';
+    const people = toPersonRoster([{ name: 'А Б Иванов', photo: 'assets/councillors/a.jpg' }]);
+    const cards = companiesChart(d, council, { people })
+      .series[0].data.filter((i: any) => i.content)
+      .map((i: any) => [i.content.id.split('|')[1], i.content.photo]);
+    expect(cards).toEqual([
+      ['metro', 'assets/councillors/a.jpg'],
+      ['pazar', undefined],
+    ]);
+  });
+
+  it('keeps the companies’ own portraits where the check looks for them', () => {
+    expect(companyPhotosJson.every((entry: { photo: string }) => entry.photo.startsWith(COMPANY_PHOTOS_DIR))).toBeTrue();
+  });
+});
+
+describe('the company’s later names on a card', () => {
+  const renamed = (from: string, to: string | null) => {
+    const d = data([post('А А А', [from, to], { role: 'manager' })]);
+    d.companies[0].names = [
+      { name: '„Център 7 – София“ ООД', from: '2007-11-19', to: '2009-04-09' },
+      { name: '„Център 7 – София“ ЕООД', from: '2009-04-09', to: '2009-04-13' },
+      { name: '„Център VII – София“ ЕООД', from: '2009-04-13', to: null },
+    ];
+    const { series } = companiesChart(d, council);
+    const item = series[0].data.find((i: any) => i.content);
+    return { content: item.content, tip: series[0].tooltip.formatter({ data: item }) };
+  };
+
+  it('stand a line each under the name it had when the post began', () => {
+    const { content, tip } = renamed('2008-07-21', null);
+    expect(content.group).toBe('Управител · „Център 7 – София“ ООД');
+    const lines = [`от ${humanDate('2009-04-09')} – „Център 7 – София“ ЕООД`, `от ${humanDate('2009-04-13')} – „Център VII – София“ ЕООД`];
+    expect(content.groupRenamed).toEqual(lines);
+    for (const line of lines) expect(tip).toContain(line);
+  });
+
+  it('are none where the name held all through the post', () => {
+    expect(renamed('2010-01-01', null).content.groupRenamed).toBeUndefined();
+    expect(renamed('2008-01-01', '2009-04-09').content.groupRenamed).toBeUndefined();
+  });
+});
+
+describe('a sentence that ends with a date', () => {
+  it('ends with the date’s own full stop', () => {
+    const comment = (p: CompanyPost) => companiesChart(data([p]), council).series[0].data.find((i: any) => i.content).content.comment;
+    const entered = comment(post('А А А', ['2008-08-20', '2012-01-01'], { registered: ['from'] }));
+    expect(entered).toBe(`Вписан в Търговския регистър на ${humanDate('2008-08-20')}`);
+    expect(entered).not.toContain('..');
+    const struck = comment(post('А А А', ['2008-08-20', '2012-01-01'], { registered: ['to'] }));
+    expect(struck).toBe(`Заличаването е вписано в Търговския регистър на ${humanDate('2012-01-01')}`);
+  });
+});
+
+describe('the letters in place of a logo', () => {
+  const marks = (labels: string[]) => {
+    const d = data([]);
+    d.companies = labels.map((label, i) => ({ id: `c${i}`, label, names: [] }));
+    return companyTables(d).map((t) => t.mark);
+  };
+
+  it('stay as they were for the companies that are not healthcare ones', () => {
+    const today: [string, string][] = [
+      ['Метрополитен', 'М'],
+      ['Столичен автотранспорт', 'Са'],
+      ['Столичен електротранспорт', 'Се'],
+      ['Център за градска мобилност', 'Цзгм'],
+      ['Топлофикация София', 'ТС'],
+      ['ВиК – София', 'ВиК'],
+      ['Пазари Възраждане', 'ПВ'],
+      ['Пазари Запад', 'ПЗ'],
+      ['Пазари Изток', 'ПИ'],
+      ['Пазари Север', 'ПС'],
+      ['Пазари Юг', 'ПЮ'],
+      ['Софийски имоти', 'Си'],
+      ['Софинвест', 'С'],
+      ['Софекострой', 'С'],
+      ['Спортна София', 'СС'],
+      ['Егида-София', 'ЕС'],
+      ['Лозана', 'Л'],
+      ['ГИС – София', 'ГИС'],
+    ];
+    expect(marks(today.map(([label]) => label))).toEqual(today.map(([, mark]) => mark));
+  });
+
+  it('keep an abbreviation’s number and a numeral’s abbreviation, and drop a name in quotes', () => {
+    const health: [string, string][] = [
+      ['I МБАЛ', 'I МБАЛ'],
+      ['II МБАЛ', 'II МБАЛ'],
+      ['IV МБАЛ', 'IV МБАЛ'],
+      ['МБАЛ „Княгиня Клементина“', 'МБАЛ'],
+      ['I САГБАЛ „Св. София“', 'I САГБАЛ'],
+      ['II САГБАЛ „Шейново“', 'II САГБАЛ'],
+      ['СБАЛОЗ „Проф. Мушмов“', 'СБАЛОЗ'],
+      ['СБПЛР – Бухово', 'СБПЛР'],
+      ['СБР на ДЦП „Св. София“', 'СБР'],
+      ['ДКЦ 7', 'ДКЦ 7'],
+      ['ДКЦ 30', 'ДКЦ 30'],
+      ['Дентален център 2', 'Дц 2'],
+      ['МЦ 31 – Нови Искър', 'МЦ 31'],
+      ['ЦПЗ „Проф. Шипковенски“', 'ЦПЗ'],
+      ['Кожно-венерически център', 'Квц'],
+    ];
+    expect(marks(health.map(([label]) => label))).toEqual(health.map(([, mark]) => mark));
+  });
+
+  it('carry no punctuation for any company of the data', () => {
+    const all = companyTables(companiesJson as unknown as CompaniesData).map((t) => t.mark);
+    expect(all.filter((mark) => !/^[\p{L}\p{N}]+( [\p{L}\p{N}]+)?$/u.test(mark))).toEqual([]);
+  });
+});
+
+describe('the sources of a company’s paragraph', () => {
+  it('carry the source’s own words after its name, for the chip’s title', () => {
+    const d = data([]);
+    d.companies[0].shared = {
+      to: '2009-06-01',
+      text: 'До 1 юни 2009 г. дружеството е АД.',
+      sources: [{ name: 'Търговски регистър', link: ['https://example.org/tr'], quote: 'Правна форма: Акционерно дружество' }],
+    };
+    d.companies[1].about = { text: 'Пазари.', sources: [{ name: 'Устав', link: ['https://example.org/u'] }] };
+    const [metro, pazar] = companyTables(d);
+    expect(metro.shared!.sources).toEqual([
+      { label: 'Търговски регистър', href: 'https://example.org/tr', title: 'Търговски регистър\nПравна форма: Акционерно дружество' },
+    ]);
+    expect(pazar.about!.sources).toEqual([{ label: 'Устав', href: 'https://example.org/u', title: 'Устав' }]);
+  });
+});
+
+describe('the names’ button', () => {
+  const rows = (d: CompaniesData, groups: ReadonlySet<string> | null = null) => companiesLayout(d, { groups }).rows;
+  const d = data([post('А А А', ['2012-01-01', null], { role: 'executive' }), post('Б Б Б', ['2012-01-01', null])]);
+  d.groups = [{ id: 'a', label: 'А' }];
+  d.companies.forEach((company) => (company.group = 'a'));
+
+  it('opens every company that has lanes, and says all are open once they are', () => {
+    expect(namesToggle(rows(d), new Set())).toEqual({ ids: ['metro'], allOpen: false });
+    expect(namesToggle(rows(d), new Set(['metro']))).toEqual({ ids: ['metro'], allOpen: true });
+  });
+
+  it('has nothing to open, and nothing open, with no kind ticked', () => {
+    expect(namesToggle(rows(d, new Set()), new Set())).toEqual({ ids: [], allOpen: false });
+  });
+});
+
+describe('companiesChart with no kind ticked', () => {
+  it('draws no bar, only the row that says why', () => {
+    const d = data([post('А А А', ['2012-01-01', null], { role: 'executive' })], { gaps: [{ company: 'metro', value: ['2007-11-19', '2012-01-01'] }] });
+    d.groups = [{ id: 'a', label: 'А' }];
+    d.companies.forEach((company) => (company.group = 'a'));
+    const items = companiesChart(d, council, { groups: new Set() }).series[0].data;
+    expect(items.map((i: any) => i.rowId)).toEqual(['none']);
+  });
+});
+
+describe('the id of a company bar’s card', () => {
+  it('reads company|<the company’s id>|…, which the page holds against the companies taken off the chart', () => {
+    const d = data([post('А А А', ['2012-01-01', null], { role: 'executive' }), post('Б Б Б', ['2012-01-01', null], { company: 'pazar' })]);
+    const ids = companiesChart(d, council)
+      .series[0].data.filter((i: any) => i.content)
+      .map((i: any) => i.content.id.split('|').slice(0, 2));
+    expect(ids).toEqual([
+      ['company', 'metro'],
+      ['company', 'pazar'],
+    ]);
+  });
+});
+
+describe('page-texts.json on the companies', () => {
+  it('gives the numbers of the companies and of the healthcare ones that companies.json has', () => {
+    const { text } = (pageTextsJson as unknown as Record<string, { text: string }>)['companies'];
+    const data = companiesJson as unknown as CompaniesData;
+    const health = new Set(data.groups!.filter((group) => group.health).map((group) => group.id));
+    expect(text).toContain(`На тази страница са ${data.companies.length} дружества`);
+    expect(text).toContain(`; ${data.companies.filter((company) => company.group && health.has(company.group)).length} от тях са лечебни заведения`);
   });
 });

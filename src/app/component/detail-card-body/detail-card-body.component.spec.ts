@@ -140,6 +140,17 @@ describe('DetailCardBodyComponent: the office under the name', () => {
   it('keeps any other office in one', () => {
     expect(roles({ name: 'Васил Терзиев', chart: 'gantt', group: 'Кмет на София' })).toEqual(['Кмет на София']);
   });
+
+  it('sets the later names of a company under the one it had when the post began, a line each', () => {
+    expect(
+      roles({
+        name: 'А Петров',
+        chart: 'gantt',
+        group: 'Управител · „Център 7 – София“ ООД',
+        groupRenamed: ['от 9 април 2009 г. – „Център 7 – София“ ЕООД', 'от 13 април 2009 г. – „Център VII – София“ ЕООД'],
+      })
+    ).toEqual(['Управител · „Център 7 – София“ ООД', 'от 9 април 2009 г. – „Център 7 – София“ ЕООД', 'от 13 април 2009 г. – „Център VII – София“ ЕООД']);
+  });
 });
 
 describe('DetailCardBodyComponent: the roll call marks the voters a question speaks of', () => {
