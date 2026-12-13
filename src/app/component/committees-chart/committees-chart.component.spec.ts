@@ -128,6 +128,21 @@ describe('CommitteesChartComponent and a question', () => {
     expect(openRows(chart)).toEqual([]);
   });
 
+  it('lets the question go on a press on the name of a committee it holds open, which ends shut', () => {
+    const { chart, light } = create();
+    let released = 0;
+    chart.released.subscribe(() => released++);
+    light(MEMBERS);
+    expect(chart['shownOpen']().has('arch')).toBeTrue();
+    chart['toggleMembers']('arch');
+    expect(released).toBe(1);
+    expect([...chart.open()]).toEqual([]);
+    /* One the question does not hold open opens for the reader, as before. */
+    chart['toggleMembers']('fin');
+    expect(released).toBe(1);
+    expect([...chart.open()]).toEqual(['fin']);
+  });
+
   it('opens no members for a question that lights nothing here', () => {
     const { chart, light } = create();
     light({ posts: [{ committee: 'arch', role: 'member', fullName: 'Никой Никой' }] });

@@ -113,7 +113,7 @@
             [class.is-narrow]="narrow()"
             [style.top.px]="row.nameMiddle"
             [style.left.px]="row.nameLeft"
-            [attr.aria-expanded]="open().has(row.id)"
+            [attr.aria-expanded]="shownOpen().has(row.id)"
             [attr.aria-label]="row.label + ' – членове'"
             [class.is-dim]="isDim(row)"
             (pointerenter)="hoverRow($event, row.row)"

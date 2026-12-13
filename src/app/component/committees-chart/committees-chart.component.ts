@@ -335,12 +335,15 @@ export class CommitteesChartComponent {
   /** The committees whose members are shown, by id. */
   readonly open = signal<ReadonlySet<string>>(new Set());
 
+  /** The committees whose members the question shows. */
+  private readonly litOpen = computed(() => (this.hasLit() ? memberCommittees(this.question()) : []));
+
   /* Those the reader opened, and while the question lights the chart those of
      the members it lights, as a press on their cards would: `open` is left as
      the reader set it, and is all there is once the question is let go. */
-  private readonly shownOpen = computed<ReadonlySet<string>>(() => {
+  protected readonly shownOpen = computed<ReadonlySet<string>>(() => {
     const open = this.open();
-    const lit = this.hasLit() ? memberCommittees(this.question()) : [];
+    const lit = this.litOpen();
     return lit.every((id) => open.has(id)) ? open : new Set([...open, ...lit]);
   });
 
@@ -442,6 +445,19 @@ export class CommitteesChartComponent {
 
   protected toggleMembers(id: string): void {
     this.leaveRow();
+    /* A committee the question holds open is shut by letting the question go,
+       as the reader means: a press that only took it out of `open` would
+       change nothing they can see. It ends shut, whoever opened it first. */
+    if (this.litOpen().includes(id)) {
+      this.released.emit();
+      this.open.update((open) => {
+        const next = new Set(open);
+        next.delete(id);
+        return next;
+      });
+      this.dropShutCard();
+      return;
+    }
     this.open.update((open) => {
       const next = new Set(open);
       if (!next.delete(id)) next.add(id);

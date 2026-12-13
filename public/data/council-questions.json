@@ -161,7 +161,14 @@
       },
       {
         "text": "Антон Хекимян",
-        "strong": true
+        "id": "committees-vote-2024-corruption",
+        "posts": [
+          {
+            "committee": "corruption",
+            "fullName": "Антон Гаро Хекимян",
+            "from": "2024-02-22"
+          }
+        ]
       },
       {
         "text": "."
