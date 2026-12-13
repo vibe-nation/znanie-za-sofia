@@ -29,6 +29,7 @@ const SUMMARY: VotesSummary = {
     { kind: 'substitute', heading: 'Временно заместващ', members: [{ name: 'Антон Бранков', slug: 'anton-brankov' }] },
   ],
   shown: [],
+  table: [],
   agreement: [],
   committees: [],
   independents: [],
