@@ -1,6 +1,6 @@
 ---
 name: sos-votes
-description: Roll-call votes of Столичен общински съвет (СОС, council.sofia.bg), mandate 2023–2027 — download new session protocols, extract who voted за / против / въздържал се, rebuild the vote data, the site's page of the council's votes (/glasuvaniya-sos, public/data/council-votes.json) and the dashboard, check a sample by hand against the PDFs, and answer questions from it. Use whenever the user asks to update, refresh or re-run the council votes („обнови гласуванията на СОС“, „има ли нови протоколи“, „добави новото заседание“), asks how a councillor or a group voted („как гласува Х по точка Y“, „кой гласува против бюджета“, „с кого гласува ГЕРБ“, „колко единна е групата на БСП“), reports that a councillor changed group, left or was replaced, asks to update the table of the committees' work („обнови показателите на комисиите“, „колко доклада е водила комисията по …“, committee-work.json), or mentions the votes page, council-votes.json, the hand check, the votes dashboard, поименни гласувания, протоколи на СОС, decisions.csv or ballots.csv — even if they never say "skill" or "votes data".
+description: Roll-call votes of Столичен общински съвет (СОС, council.sofia.bg), mandate 2023–2027 — download new session protocols, extract who voted за / против / въздържал се, rebuild the vote data, the site's page of the council's votes (/glasuvaniya-sos, public/data/council-votes.json), check a sample by hand against the PDFs, and answer questions from it. Use whenever the user asks to update, refresh or re-run the council votes („обнови гласуванията на СОС“, „има ли нови протоколи“, „добави новото заседание“), asks how a councillor or a group voted („как гласува Х по точка Y“, „кой гласува против бюджета“, „с кого гласува ГЕРБ“, „колко единна е групата на БСП“), reports that a councillor changed group, left or was replaced, asks to update the table of the committees' work („обнови показателите на комисиите“, „колко доклада е водила комисията по …“, committee-work.json), or mentions the votes page, council-votes.json, the hand check, поименни гласувания, протоколи на СОС, decisions.csv or ballots.csv — even if they never say "skill" or "votes data".
 ---
 
 # Votes of Столичен общински съвет
@@ -28,8 +28,6 @@ Run every script with `python3 -I` (standard library only; `cookies.py` also nee
 | The site's page                                                                                          | `src/app/pages/votes-page/`, reading `src/app/services/council-votes/`                                        |
 | The page's text „Как са изчислени числата“                                                               | `src/app/services/council-votes/method.ts`                                                                    |
 | The committees' work, for the site's table                                                               | `public/data/committee-work.json`                                                                             |
-| Dashboard page source                                                                                    | `assets/dashboard.html`                                                                                       |
-| Dashboard artifact (slug, link), once one is published                                                   | `dashboard.json` in the data directory                                                                        |
 
 The page counts in TypeScript (`services/council-votes/stats.ts`) with the definitions of `stats.py`, written apart on purpose; `stats.real.spec.ts` holds the page's numbers to the `check` that `site.py` writes, so a definition changed on one side only fails the site's tests.
 
@@ -40,7 +38,7 @@ The data directory holds:
 - `tags.json`: the group tag each speaker carries per session (`tags.py`, run by `build.py`).
 - `votes-mandate.json`: every vote `parse.py` read, procedural ones, quorum checks and votes without a roll call included. Besides the session, `seq` (its place among the session's results), `item`, `subject`, `heading`, `kind`, `motion`, `context` and the roll call (`votes`, name → for/against/abstain, with `named_totals`), each vote has:
   - `result`: the chairman's words read by `protocol.read_outcome`: `passed`, `failed`, `no-quorum` (nothing was decided for want of a quorum), `unread`, or `quorum` (a quorum check, no vote on anything). `passed` is `result == 'passed'`.
-  - `announced`: the three counts as printed, each `null` where it does not read. `totals` is the old field for the dashboard: an unreadable count replaced by the roll call's, and `unclear` names those counts.
+  - `announced`: the three counts as printed, each `null` where it does not read. `totals` is the older field, kept for `summary.json`: an unreadable count replaced by the roll call's, and `unclear` names those counts.
   - `verified`, and `reasons` for a vote that is not: `count-mismatch`, `count-unread`, `outcome-unread`, `opinion-vote`, `no-quorum` (`parse.verdict`). A quorum check is neither verified nor given a reason. `opinion-vote` is a vote on the leading committee's opinion against the report (`opinion`, `protocol.opinion_vote`): its `result` is `unread`, whatever the words say, as „за“ there was a ballot against the report; it has `outcome-unread` as well only where the words do not read on their own.
   - `page`: the PDF's page of the result line; `printed_page`: the number printed at the foot of that page, `null` for a scanned protocol and where a text-layer page has no number at its foot; `quote`: the result line as printed, at most 120 characters, for a search in the PDF; `scanned`: the text is OCR.
   - `declared`: ballots councillors declared after the roll call (`name`, `vote`, `was` where they say what the roll call has, `quote`, and `read`, the name as the text has it, where it was read through OCR damage); `notes`: the sentences of that kind that name nobody uniquely.
@@ -60,7 +58,7 @@ Most questions need no download: read the CSVs with a few lines of Python.
 - `declared.csv`: the declared ballots of the votes of `decisions.csv`: `vote_id`, `name`, `vote`, `was`, `group`, `unsure`, `quote`, `read`. A declaration naming someone without a seat at the session is left out. The roll call's own ballot of a councillor who declared one (`recorded` in the site's file) is in `ballots.csv`.
 - `members.csv`: `name`, `group` (latest), `last_vote`.
 - `seats.csv`: `session_id`, `name`, `group`, `unsure`. Who held a seat at each session. A seat holder with no ballot for a vote did not vote (absent or present without a ballot; the protocols do not say which).
-- `summary.json`: counts, unity and agreement for the whole mandate and per year, **over every vote of `decisions.csv`, the unverified ones included** (an `unread` or `no-quorum` vote counts there as not adopted). It is the dashboard's. Do not give its numbers.
+- `summary.json`: counts, unity and agreement for the whole mandate and per year, **over every vote of `decisions.csv`, the unverified ones included** (an `unread` or `no-quorum` vote counts there as not adopted). Do not give its numbers: the site's numbers are those of the verified votes, in the file's `check`.
 
 To find a decision, search `subject` and `motion` for keywords, then join `ballots.csv` on `vote_id`. One agenda item often has several votes (amendments, the committee's opinion, then the item as a whole, then a revote): show them all, or the decisive one, and say which.
 
@@ -78,8 +76,6 @@ Answer in Bulgarian. Link the protocol at the vote's page (`<protocol>#page=<pag
 - some protocols are OCR'd, and the text layer of the others is the publisher's own OCR too: a name or a count may be misread, which is why only verified votes count;
 - the sessions of November 2023 to January 2024 have no published protocol;
 - group dates marked unsure in `groups.json` rest on no dated source.
-
-**The dashboard is behind.** The artifact in `dashboard.json` was not republished after the parser and the definitions changed in December 2026. Its numbers come from older data (votes since dropped, revotes taken as main, the agenda counted twice) and older definitions (every vote counted, verified or not; a tie broken by the roll call's order; unsure ballots counted; a councillor compared with their own lone ballot). Do not cite it for a number. Before it is republished, `assets/dashboard.html` must count with the definitions above (only `verified` rows, a tie no position, one member's ballot a position, no councillor compared with their own lone ballot, no `unsure` ballot) and its paragraph „Как са изчислени числата“ must say so; or ask the user whether to retire it, as the site's page answers the same questions.
 
 ## Updating with new sessions
 
@@ -151,7 +147,7 @@ A move whose date no source gives carries `unsureFrom` and, once a dated source 
 
 A group no one sat in before needs a colour: `site.py` stops until it has one in `supervisory-board-vote.json` (`colors`) or `councillors.json`.
 
-If `groups.json` changed, also update the methodology paragraph in `assets/dashboard.html` and section 5 of the shareable prompts `sos-votes-mandate.*.md` in the data directory, if they exist. The page's own text takes the groups from the data.
+If `groups.json` changed, also update section 5 of the shareable prompts `sos-votes-mandate.*.md` in the data directory, if they exist. The page's own text takes the groups from the data.
 
 ### 6. The site's files
 
@@ -231,11 +227,7 @@ npm run build:pages
 
 The pages are prerendered from the data, `/glasuvaniya-sos` with its numbers and `/obshtinski-savetnitsi` with the committees' table: after a change to either file, build again.
 
-### 10. Dashboard
-
-Skip this step when the data directory has no `dashboard.json`: no dashboard was published from it. It has one, and it is behind (see the end of „Answering questions“): do not republish it until `assets/dashboard.html` counts as the page does, and ask the user first. Read `references/dashboard.md` before any write: it lists the calls, and the page may be shared publicly, in which case confirm with the user before writing to it.
-
-### 11. Report
+### 10. Report
 
 Tell the user, in Bulgarian:
 - which sessions were added and how many votes each brought, and which new protocols were acknowledged as having no roll-call vote (`--no-roll-call`);
@@ -245,14 +237,12 @@ Tell the user, in Bulgarian:
 - group changes found and their sources;
 - anything that still needs their decision (an unsure date, a name that could not be placed);
 - whether `committee-work.json` was brought up to date, and through which month;
-- whether the dashboard was republished.
 
 ## What is typed, not derived
 
 A few facts of the page are written in the code, not taken from the data. Look at them on every update:
 - `src/app/services/council-votes/method.ts`: the sentence that the sittings of November 2023 to January 2024 have no protocol („За заседанията от ноември 2023 до януари 2024 г. съветът не е публикувал протоколи.“). Change it if the council publishes them.
 - The term the votes are of, `2023`: `ROSTER_TERM` in `site.py`, the roster's term in `parse.py`, `analyze.py` and `build.py`, and `VOTES_TERM` in `src/app/services/chart/councillors.ts`, which gives a councillor's card on `/obshtinski-savetnitsi` its link „Как гласува“ (only to a councillor among the file's `members`, read from `council-votes-members.json`). A new term needs all of them.
-- The methodology paragraph of `assets/dashboard.html`.
 
 ## One vote on the site: `supervisory-board-vote.json`
 

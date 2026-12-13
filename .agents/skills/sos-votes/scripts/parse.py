@@ -23,7 +23,7 @@ declare after the roll call (a damaged surname only for a seat with no ballot in
 `verified` holds only when all three counts were read, equal the roll call, and the outcome was read, and the vote
 was not on the leading committee's opinion against the report (`opinion`, protocol.opinion_vote: then „за“ was a
 ballot against the report, the result is `unread` and the reason `opinion-vote`); `reasons` says what failed.
-`motion` is the chairman's last call to vote before the result, empty where the call is all there is. `totals` keeps its old meaning (an unread count replaced by the roll call's) for the dashboard,
+`motion` is the chairman's last call to vote before the result, empty where the call is all there is. `totals` keeps its old meaning (an unread count replaced by the roll call's) for summary.json,
 which counts every vote. `kind` is `revote` when the chairman calls a revote („Прегласува…“, „Режим на
 прегласуване“, the head „Резултат от прегласуването:“) anywhere between the vote before's roll call and the result,
 within the agenda item; a returned act put to the vote again is no revote (protocol.revote_said).

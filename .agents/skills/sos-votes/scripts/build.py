@@ -148,7 +148,7 @@ if over:
     failed.append('more than 61 seats: a term date in councillors.json is off, or a substitute is missing in groups.json')
 
 years = sorted({s[:4] for s in after})
-print('years with votes:', ', '.join(years), '(the dashboard needs a period option for each)')
+print('years with votes:', ', '.join(years))
 print('date range of votes:', min(after)[:10], '-', max(after)[:10])
 if failed:
     print('\nCHECKS FAILED:')

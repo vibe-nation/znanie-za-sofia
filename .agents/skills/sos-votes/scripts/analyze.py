@@ -132,7 +132,7 @@ with out('members.csv') as f:
         w.writerow([n, g, d])
 
 
-# summary.json counts every vote decisions.csv holds, as the dashboard does (the site counts the verified ones only),
+# summary.json counts every vote decisions.csv holds, unverified ones included (the site counts the verified ones only),
 # but no unsure ballot: a group's cohesion is not to rest on a guess of who was in it.
 def counted(v):
     return {'totals': v['totals'], 'passed': v['passed'],

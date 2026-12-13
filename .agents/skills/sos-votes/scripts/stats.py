@@ -1,6 +1,6 @@
 """The definitions behind every number of the votes: a contested vote, a group's position, cohesion, agreement.
 
-analyze.py (summary.json, the dashboard) and site.py (the site's own check) both count with these, so the two
+analyze.py (summary.json) and site.py (the site's own check) both count with these, so the two
 cannot drift apart. The site's page counts in TypeScript and must repeat them exactly: its numbers are checked
 against what site.py writes.
 
