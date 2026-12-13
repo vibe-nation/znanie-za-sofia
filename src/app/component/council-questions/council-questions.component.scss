@@ -185,16 +185,12 @@
    text, with the dashed rule of the band's bodies (`.gov-body-link`), solid
    on hover and while it is lit, when it takes a faint grey wash too. The
    room for the wash is there all along, taken back by the margin, so the
-   words around it do not move when it lights. */
+   words around it do not move when it lights. An inline span, so it breaks
+   across lines as the words around it do. */
 .cq-link {
   margin: 0 -0.2rem;
   padding: 0 0.2rem;
-  border: 0;
   border-radius: 4px;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: inherit;
   cursor: pointer;
 
   &:hover .cq-link-name,

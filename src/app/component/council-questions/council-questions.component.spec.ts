@@ -133,6 +133,17 @@ describe('CouncilQuestionsComponent', () => {
     }
   };
 
+  /* A clause that plays a button in the running text, by its words. */
+  const clause = (within: Element, words: string) =>
+    Array.from(within.querySelectorAll<HTMLElement>('[role="button"].cq-link')).find((link) => link.textContent?.trim() === words);
+  /* A key pressed on an element, as the keyboard would send it; whether the page kept the key's default. */
+  const keyOn = (target: HTMLElement, key: string, rendered: Rendered) => {
+    const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+    target.dispatchEvent(event);
+    rendered.render();
+    return event.defaultPrevented;
+  };
+
   it('waits eight seconds a question', () => {
     expect(ROTATE_MS).toBe(8000);
   });
@@ -354,7 +365,7 @@ describe('CouncilQuestionsComponent', () => {
     const rendered = create();
     document.body.append(rendered.host);
     rendered.set('lit', 'q1');
-    const link = rendered.host.querySelector<HTMLButtonElement>('.cq-answer button.cq-link')!;
+    const link = rendered.host.querySelector<HTMLElement>('.cq-answer [role="button"].cq-link')!;
     link.focus();
     link.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
     rendered.set('lit', null);
@@ -368,8 +379,7 @@ describe('CouncilQuestionsComponent', () => {
   it('lights a clause apart and goes to it, and a second press lights the whole question again', fakeAsync(() => {
     const rendered = create();
     rendered.set('lit', 'q1');
-    const link = () =>
-      Array.from(rendered.host.querySelectorAll<HTMLButtonElement>('.cq-card button.cq-link')).find((button) => button.textContent?.trim() === 'независим');
+    const link = () => clause(rendered.host.querySelector('.cq-card')!, 'независим');
     press(link(), rendered);
     expect(rendered.lits).toEqual(['q1-link']);
     /* After what is lit is out to the charts. */
@@ -385,12 +395,39 @@ describe('CouncilQuestionsComponent', () => {
   it('opens the card a clause names, in place of lighting it', fakeAsync(() => {
     const rendered = create();
     rendered.set('lit', 'q1');
-    const link = Array.from(rendered.host.querySelectorAll<HTMLButtonElement>('.cq-card button.cq-link')).find(
-      (button) => button.textContent?.trim() === 'гласува'
-    );
-    press(link, rendered);
+    press(clause(rendered.host.querySelector('.cq-card')!, 'гласува'), rendered);
     expect(rendered.cards).toEqual([{ committee: 'finance', role: 'chair', fullName: 'Димитър Бойков Вучев' }]);
     expect(rendered.lits).toEqual([]);
+    rendered.fixture.destroy();
+  }));
+
+  it('flows the clauses with their sentence, as the retrospective does: spans that play a button, reached by Tab', fakeAsync(() => {
+    const rendered = create();
+    rendered.set('lit', 'q1');
+    const card = rendered.host.querySelector('.cq-card')!;
+    expect(card.querySelector('button.cq-link')).toBeNull();
+    for (const words of ['независим', 'гласува']) {
+      const link = clause(card, words)!;
+      expect(link.tagName).toBe('SPAN');
+      expect(link.tabIndex).toBe(0);
+      expect(getComputedStyle(link).display).toBe('inline');
+    }
+    rendered.fixture.destroy();
+  }));
+
+  it('does on Enter and on Space what a press does, Space without scrolling the page', fakeAsync(() => {
+    const rendered = create();
+    rendered.set('lit', 'q1');
+    const card = rendered.host.querySelector('.cq-card')!;
+    keyOn(clause(card, 'независим')!, 'Enter', rendered);
+    expect(rendered.lits).toEqual(['q1-link']);
+    rendered.set('lit', 'q1-link');
+    expect(keyOn(clause(card, 'независим')!, ' ', rendered)).toBeTrue();
+    expect(rendered.lits).toEqual(['q1-link', 'q1']);
+    keyOn(clause(card, 'гласува')!, 'Enter', rendered);
+    expect(keyOn(clause(card, 'гласува')!, ' ', rendered)).toBeTrue();
+    expect(rendered.cards.length).toBe(2);
+    expect(rendered.lits).toEqual(['q1-link', 'q1']);
     rendered.fixture.destroy();
   }));
 
@@ -423,15 +460,29 @@ describe('CouncilQuestionsComponent', () => {
       document.body.append(rendered.host);
       rendered.set('lit', 'q1');
       cardLeaves(rendered);
-      const link = Array.from(strip(rendered.host)!.querySelectorAll<HTMLButtonElement>('button.cq-link')).find(
-        (button) => button.textContent?.trim() === 'независим'
-      );
-      press(link, rendered);
+      press(clause(strip(rendered.host)!, 'независим'), rendered);
       expect(rendered.lits).toEqual(['q1-link']);
       press(buttonNamed(strip(rendered.host) as HTMLElement, 'Скрий отговора'), rendered);
       expect(rendered.lits).toEqual(['q1-link', null]);
       /* The focus, off the ✕ that goes with the strip, to the card's button. */
       expect(document.activeElement?.textContent?.trim()).toBe('Скрий');
+      rendered.fixture.destroy();
+      rendered.host.remove();
+    }));
+
+    it('keeps the focus in the section when an arrow key pressed in it changes the question', fakeAsync(() => {
+      const rendered = create();
+      document.body.append(rendered.host);
+      rendered.set('lit', 'q1');
+      cardLeaves(rendered);
+      const link = clause(strip(rendered.host)!, 'независим')!;
+      link.focus();
+      keyOn(link, 'ArrowRight', rendered);
+      expect(rendered.lits).toEqual([null]);
+      rendered.set('lit', null);
+      expect(strip(rendered.host)).toBeNull();
+      expect(questionText(rendered.host)).toBe('Втори въпрос?');
+      expect(document.activeElement?.textContent?.trim()).toBe('Виж отговора');
       rendered.fixture.destroy();
       rendered.host.remove();
     }));

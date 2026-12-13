@@ -75,6 +75,7 @@ export class CouncilQuestionsComponent {
   private readonly cardBox = viewChild<ElementRef<HTMLElement>>('card');
   private readonly answerBox = viewChild<ElementRef<HTMLElement>>('answer');
   private readonly toggle = viewChild<ElementRef<HTMLButtonElement>>('toggle');
+  private readonly stripBox = viewChild<ElementRef<HTMLElement>>('strip');
 
   private readonly index = signal(0);
   /** Pressed anything in the section: the questions turn by themselves no more. */
@@ -180,9 +181,14 @@ export class CouncilQuestionsComponent {
     if (byReader) {
       this.pressed.set(true);
       if (this.lit() !== null) this.litChange.emit(null);
-      /* The answer goes with the question: a focus in it would fall to the
-         page, out of the section, where the arrow keys no longer reach. */
-      if (this.answerBox()?.nativeElement.contains(this.document.activeElement)) this.toggle()?.nativeElement.focus();
+      /* The answer goes with the question, and the strip with what is lit: a
+         focus in either would fall to the page, out of the section, where the
+         arrow keys no longer reach. It goes to the card's button, without
+         scrolling the page to it from the strip. */
+      const active = this.document.activeElement;
+      if (this.answerBox()?.nativeElement.contains(active) || this.stripBox()?.nativeElement.contains(active)) {
+        this.toggle()?.nativeElement.focus({ preventScroll: true });
+      }
     }
     const next = (this.position() + delta + count) % count;
     this.index.set(next);

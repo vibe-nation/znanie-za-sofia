@@ -58,7 +58,7 @@
          the way to let it go. Inside the section, so the charts take a press
          on it for one of the section's. -->
     @if (stripShown() && litQuestion(); as litAnswer) {
-      <div class="cq-strip" role="region" aria-label="Отговорът, който свети в графиките">
+      <div #strip class="cq-strip" role="region" aria-label="Отговорът, който свети в графиките">
         <p class="cq-strip-text"><ng-container *ngTemplateOutlet="answerText; context: { $implicit: litAnswer }" /></p>
         <button type="button" class="cq-pill cq-strip-back" (click)="toQuestion()">↑ Към въпроса</button>
         <button type="button" class="cq-strip-close" aria-label="Скрий отговора" title="Скрий отговора" (click)="releaseFromStrip()">✕</button>
@@ -67,21 +67,28 @@
   </section>
 }
 
-<!-- An answer's words. A clause that lights its own part is a button in the
-     running text, pressed while it is lit; one that opens a card is one too.
+<!-- An answer's words. A clause that lights its own part plays a button in
+     the running text, pressed while it is lit; one that opens a card does
+     too. Spans that play the button, not buttons, as in the retrospective's
+     cards: Chrome lays a <button> out as a box whatever its `display`, and a
+     clause longer than the rest of its line would jump to the next one, or
+     wrap in a box of its own, apart from the sentence it is in.
      A clause that reports a source is a link to it, as its chip would be.
      Kept tight: the parts carry their own spaces, and the template's own
      would come between them. -->
 <ng-template #answerText let-question>
   @if (question.parts) {
     @for (part of question.parts; track $index) {
-      @if (part.card || isLink(part)) {<button
-          type="button"
+      @if (part.card || isLink(part)) {<span
+          role="button"
+          tabindex="0"
           class="cq-link"
           [class.is-picked]="!part.card && lit() === part.id"
           [attr.aria-pressed]="part.card ? null : lit() === part.id"
           [title]="part.card ? 'Отвори картата' : 'Покажи в графиките'"
-          (click)="pickPart(question, part)"><span class="cq-link-name">{{ part.text }}</span></button>} @else if (sourceOf(question, part); as source) {<a class="cq-source-link" [href]="source.href" target="_blank" rel="noopener" [appTip]="source.tip ?? source.label">{{ part.text }}</a>} @else if (part.strong) {<strong>{{ part.text }}</strong>} @else {<ng-container>{{ part.text }}</ng-container>}
+          (click)="pickPart(question, part)"
+          (keydown.enter)="pickPart(question, part)"
+          (keydown.space)="$event.preventDefault(); pickPart(question, part)"><span class="cq-link-name">{{ part.text }}</span></span>} @else if (sourceOf(question, part); as source) {<a class="cq-source-link" [href]="source.href" target="_blank" rel="noopener" [appTip]="source.tip ?? source.label">{{ part.text }}</a>} @else if (part.strong) {<strong>{{ part.text }}</strong>} @else {<ng-container>{{ part.text }}</ng-container>}
     }
   } @else {
     {{ question.text }}
