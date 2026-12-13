@@ -39,10 +39,16 @@ BALLOTS = [(f'{SESSION}-49', 'Анна Първа', 'За'), (f'{SESSION}-49', '
            (f'{SESSION}-49', 'Вера Трета', 'Против'),
            (f'{SESSION}-50', 'Анна Първа', 'За'), (f'{SESSION}-50', 'Вера Трета', 'За')]
 DECLARED = [
-    # Анна says her recorded "for" was meant "against"; Борис did not vote and declares "for"
-    (f'{SESSION}-50', 'Анна Първа', 'Против', 'За', 'Г-жа А. Първа казва, че е гласувала „За“, а да се зачете „Против“'),
-    (f'{SESSION}-50', 'Борис Бонев', 'За', '', 'Г-н Б. Бонев казва, че не е успял да гласува и гласът му да се зачете „За“'),
+    # Анна says her recorded "for" was meant "against"; Борис did not vote and declares "for", his name read through
+    # OCR damage
+    (f'{SESSION}-50', 'Анна Първа', 'Против', 'За', 'Г-жа А. Първа казва, че е гласувала „За“, а да се зачете „Против“',
+     ''),
+    (f'{SESSION}-50', 'Борис Бонев', 'За', '',
+     'Г-н Б. 1онев казва, че не е успял да гласува и гласът му да се зачете „За“', 'Г-н Б. 1онев'),
 ]
+# Вера says she did not manage to vote, yet the roll call has her "against": which side it recorded is in `recorded`
+NOT_MISSED = (f'{SESSION}-49', 'Вера Трета', 'За', '',
+              'Г-жа В. Трета казва, че не е успяла да гласува и гласът й да се зачете „За“', '')
 
 
 def mandate_vote(seq, item, subject, heading, motion, announced, counted, printed, notes):
@@ -72,7 +78,7 @@ def write_csv(path, header, rows):
         w.writerows(rows)
 
 
-def fixture(tmp, seats=SEATS, colors=None):
+def fixture(tmp, seats=SEATS, colors=None, declared=DECLARED):
     """The data folder, committees.json and councillors.json (with supervisory-board-vote.json beside it) in tmp."""
     data = tmp / 'data'
     (data / 'protocols-text').mkdir(parents=True)
@@ -83,9 +89,14 @@ def fixture(tmp, seats=SEATS, colors=None):
               [(v, n, x, dict((s[0], s[1]) for s in seats)[n], dict((s[0], s[2]) for s in seats)[n])
                for v, n, x in BALLOTS])
     write_csv(data / 'seats.csv', ['session_id', 'name', 'group', 'unsure'], [(SESSION, *s) for s in seats])
-    write_csv(data / 'declared.csv', ['vote_id', 'name', 'vote', 'was', 'group', 'unsure', 'quote'],
-              [(v, n, x, was, 'ГЕРБ–СДС', '', q) for v, n, x, was, q in DECLARED])
+    write_csv(data / 'declared.csv', ['vote_id', 'name', 'vote', 'was', 'group', 'unsure', 'quote', 'read'],
+              [(v, n, x, was, 'ГЕРБ–СДС', '', q, read) for v, n, x, was, q, read in declared])
     (data / 'votes-mandate.json').write_text(json.dumps(VOTES, ensure_ascii=False), encoding='utf-8')
+    # two results the protocols print, each with a roll call, that no vote of the file has
+    (data / 'missed-results.json').write_text(json.dumps([
+        {'session_id': SESSION, 'page': 90, 'line': "Гласували: 'за' - 30, …", 'names': 47},
+        {'session_id': SESSION, 'page': 95, 'line': "Гласували: 'за' - 4, …", 'names': 47}], ensure_ascii=False),
+        encoding='utf-8')
     (data / 'sessions.json').write_text(json.dumps([
         {'id': '2024-02-08-01', 'no': 1, 'date': '2024-02-08', 'protocol': 'https://x/protokol-1'},
         {'id': SESSION, 'no': 15, 'date': '2024-07-11', 'protocol': PROTOCOL},
@@ -165,8 +176,8 @@ class Site(unittest.TestCase):
     def test_declared_ballots_give_d_and_c_and_an_entry(self):
         self.assertNotIn('declared', self.vote(49))
         self.assertEqual(self.vote(50)['declared'], [
-            {'member': 0, 'vote': 'a', 'was': 'f', 'quote': DECLARED[0][4]},
-            {'member': 1, 'vote': 'f', 'quote': DECLARED[1][4]}])
+            {'member': 0, 'vote': 'a', 'was': 'f', 'recorded': 'f', 'quote': DECLARED[0][4]},
+            {'member': 1, 'vote': 'f', 'quote': DECLARED[1][4], 'read': 'Г-н Б. 1онев'}])
 
     def test_a_vote_with_empty_fields_left_out(self):
         self.assertEqual(self.vote(49), {
@@ -203,13 +214,28 @@ class Site(unittest.TestCase):
         self.assertEqual(self.file['audit'], {
             'votes': 2, 'verified': 1,
             'reasons': {'count-mismatch': 1, 'count-unread': 0, 'outcome-unread': 0, 'no-quorum': 0},
-            'declared': 2, 'scanned': 0, 'checkedByHand': None})
+            'declared': 2, 'scanned': 0, 'missed': 2, 'checkedByHand': None})
 
     def test_it_prints_the_audit_and_the_largest_fields(self):
         lines = self.printed.splitlines()
         self.assertTrue(lines[0].startswith('audit: {"votes": 2, "verified": 1'))
         self.assertTrue(lines[2].endswith('bytes'))
         self.assertEqual(len(lines[3:]), 10)  # the ten largest fields
+
+
+class Recorded(unittest.TestCase):
+    def test_a_c_seat_without_was_says_what_the_roll_call_recorded(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = pathlib.Path(tmp)
+            fixture(tmp, declared=DECLARED + [NOT_MISSED])
+            self.assertEqual(run(tmp).returncode, 0)
+            votes = json.loads((tmp / 'council-votes.json').read_text(encoding='utf-8'))['votes']
+        vote = next(v for v in votes if v['id'] == f'{SESSION}-49')
+        self.assertEqual(vote['ballots'], 'ffc')
+        self.assertEqual(vote['declared'], [{'member': 2, 'vote': 'f', 'recorded': 'a', 'quote': NOT_MISSED[4]}])
+        # the sides of the card add up to the roll call once the c seats go by what was recorded
+        sides = [vote['ballots'].count(x) + sum(d.get('recorded') == x for d in vote['declared']) for x in 'fas']
+        self.assertEqual(sides, vote['counted'])
 
 
 class Runs(unittest.TestCase):

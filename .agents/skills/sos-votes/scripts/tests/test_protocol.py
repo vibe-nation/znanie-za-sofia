@@ -6,7 +6,8 @@ import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 
-from protocol import clean_subject, declared, paged_lines, printed_page, read_count, read_outcome  # noqa: E402
+from protocol import (clean_subject, declared, paged_lines, printed_page, read_count, read_outcome,  # noqa: E402
+                      counts_line, read_result, revote_said, three_counts)
 
 SEATS = ['Радослав Александров', 'Анна Стойкова']
 
@@ -78,6 +79,18 @@ class Outcome(unittest.TestCase):
                      'Няма кворум за взимане на решение'):
             self.assertEqual(read_outcome(text), 'no-quorum', text)
         self.assertEqual(read_outcome('Няма кворум. Повторна проверка на кворума.'), 'quorum')
+
+    def test_a_rejection_for_want_of_quorum_is_no_quorum(self):
+        # 2025-07-24-43-88: 29 voted, too few for a decision; the chair's words read as a rejection before
+        for text in ('Не се приема решение, тъй като няма кворум за това.',
+                     'Не се приема решение, тъй като няма кворум.',
+                     'Предложението не се приема поради липса на кворум.'):
+            self.assertEqual(read_outcome(text), 'no-quorum', text)
+
+    def test_a_rejection_and_quorum_in_different_sentences_stay_apart(self):
+        self.assertEqual(read_outcome('Не се приема. Няма кворум.'), 'failed')
+        self.assertEqual(read_outcome('Не се приема решение, тъй като няма кворум за това. Приема се.'), 'unread')
+        self.assertEqual(read_outcome('Имаме кворум'), 'quorum')
 
     def test_no_decision_without_quorum_named_or_with_other_words_is_unread(self):
         self.assertEqual(read_outcome('Няма взето решение.'), 'unread')
@@ -214,8 +227,168 @@ class Declared(unittest.TestCase):
         got, _ = declared('Г-жа Анна Стойкова казва, че гласът й да се зачете „Въздържала се“.', SEATS)
         self.assertEqual([d['vote'] for d in got], ['abstain'])
 
+    DAMAGED = 'Г-жа В. 1агарева казва, че не е успяла да гласува и гласът й да се зачете „За“. Приема се.'
+
+    def test_a_damaged_surname_resolves_to_the_one_seat_without_a_ballot(self):
+        # 2024-07-25-16-105: the text layer reads "1агарева" for "Тагарева", who has no ballot in the roll call
+        seats = ['Ваня Тагарева', 'Радослав Александров']
+        got, notes = declared(self.DAMAGED, seats, ['Ваня Тагарева'])
+        self.assertEqual([(d['name'], d['vote'], d['was'], d['read']) for d in got],
+                         [('Ваня Тагарева', 'for', None, 'Г-жа В. 1агарева')])
+        self.assertEqual(notes, [])
+
+    def test_a_name_that_resolves_exactly_carries_no_read(self):
+        got, _ = declared('Г-жа В. Тагарева казва, че не е успяла да гласува и гласът й да се зачете „За“.',
+                          ['Ваня Тагарева'], ['Ваня Тагарева'])
+        self.assertNotIn('read', got[0])
+
+    def test_a_damaged_surname_of_a_seat_with_a_ballot_is_a_note(self):
+        got, notes = declared(self.DAMAGED, ['Ваня Тагарева', 'Радослав Александров'], ['Радослав Александров'])
+        self.assertEqual((got, len(notes)), ([], 1))
+
+    def test_without_the_seats_without_a_ballot_a_damaged_surname_is_a_note(self):
+        got, notes = declared(self.DAMAGED, ['Ваня Тагарева'])
+        self.assertEqual((got, len(notes)), ([], 1))
+
+    def test_a_damaged_surname_near_two_seats_is_a_note(self):
+        seats = ['Ваня Тагарева', 'Вера Нагарева']
+        got, notes = declared(self.DAMAGED, seats, seats)
+        self.assertEqual((got, len(notes)), ([], 1))
+
+    def test_a_short_damaged_surname_is_a_note(self):
+        # "1онев" is 4 letters once the digit is dropped: too short to rest on one edit
+        got, notes = declared('Г-н Б. 1онев казва, че не е успял да гласува и гласът му да се зачете „За“.',
+                              ['Борис Бонев'], ['Борис Бонев'])
+        self.assertEqual((got, len(notes)), ([], 1))
+        got, notes = declared('Г-н Б. Бонеb казва, че не е успял да гласува и гласът му да се зачете „За“.',
+                              ['Борис Бонев'], ['Борис Бонев'])  # a Latin "b" is no Cyrillic letter: "боне", 4
+        self.assertEqual((got, len(notes)), ([], 1))
+
+    def test_the_length_boundary_of_a_damaged_surname(self):
+        # 5 letters as read is too short to rest on one edit; 6 letters is enough
+        missed = 'Г-н П. {} казва, че не е успял да гласува и гласът му да се зачете „За“.'
+        got, notes = declared(missed.format('Попоб'), ['Петър Попов'], ['Петър Попов'])
+        self.assertEqual((got, len(notes)), ([], 1))
+        got, notes = declared(missed.format('Петкоб'), ['Петър Петков'], ['Петър Петков'])
+        self.assertEqual(([(d['name'], d['read']) for d in got], notes), ([('Петър Петков', 'Г-н П. Петкоб')], []))
+
+    def test_a_correction_with_a_damaged_surname_is_a_note(self):
+        got, notes = declared('Г-жа В. 1агарева казва, че е гласувала „За“, но гласът й да се зачете „Против“.',
+                              ['Ваня Тагарева'], ['Ваня Тагарева'])
+        self.assertEqual((got, len(notes)), ([], 1))
+
+    def test_a_damaged_surname_whose_initial_disagrees_is_a_note(self):
+        got, notes = declared(self.DAMAGED.replace('В.', 'К.'), ['Ваня Тагарева'], ['Ваня Тагарева'])
+        self.assertEqual((got, len(notes)), ([], 1))
+
+    def test_the_initial_is_checked_behind_a_damaged_title(self):
+        # 2024-09-26-20-21: "г-ж Л. Радева", the title cut short; "Л." is still the initial to agree
+        text = 'Г-н Б. Бонев и г-ж {} Радева казват, че не са успели да гласуват и гласовете им да се зачетат „За“.'
+        seats = ['Борис Бонев', 'Лорита Радева']
+        got, notes = declared(text.format('Л.'), seats, seats)
+        self.assertEqual([(d['name'], d.get('read')) for d in got],
+                         [('Борис Бонев', None), ('Лорита Радева', 'г-ж Л. Радева')])
+        got, notes = declared(text.format('К.'), seats, seats)
+        self.assertEqual(([d['name'] for d in got], len(notes)), (['Борис Бонев'], 1))
+
+    def test_a_damaged_surname_beside_a_clean_one_in_the_plural(self):
+        seats = ['Ваня Тагарева', 'Радослав Александров']
+        got, notes = declared('Г-н Р. Александров и г-жа В. 1агарева казват, че не са успели да гласуват и '
+                              'гласовете им да се зачетат „За“.', seats, seats)
+        self.assertEqual([(d['name'], d.get('read')) for d in got],
+                         [('Радослав Александров', None), ('Ваня Тагарева', 'г-жа В. 1агарева')])
+        self.assertEqual(notes, [])
+
     def test_text_without_declarations(self):
         self.assertEqual(declared('Приема се.', SEATS), ([], []))
+
+
+class Result(unittest.TestCase):
+    def test_a_clean_result_line(self):
+        got = read_result("x Резултат от гласуването: 'за' - 2, 'против' - 1 и 'въздържали се' - 0. Приема се.")
+        self.assertEqual((got['start'], got['head'], got['counts'], got['rest']),
+                         (2, 'Резултат от гласуването:', ('2', '1', '0'), 'Приема се.'))
+
+    def test_look_alikes_are_kept_for_read_count(self):
+        got = read_result('Общинският съвет гласува и със за - 40, против - Зи "въздържали се" - 9. Приема се')
+        self.assertEqual(got['counts'], ('40', 'З', '9'))
+
+    def test_a_count_that_is_no_number_leaves_it_unread_and_the_line_a_result(self):
+        # protocol № 66, p.81: OCR reads the "1" against as "Г"
+        got = read_result('Оспорено гласуване: за" - 30, против" - Г и въздържали се - 1. Не се приема')
+        self.assertEqual((got['head'], got['counts'], got['rest']),
+                         ('Оспорено гласуване:', ('30', '', '1'), 'Не се приема'))
+        self.assertEqual([read_count(c) for c in got['counts']], [30, None, 1])
+
+    def test_a_count_glued_to_its_word_or_cut_off_is_unread(self):
+        got = read_result("Общинският съвет гласува и със 'за' - 52, 'против' - 0 и 'въздържали се111")
+        self.assertEqual((got['counts'], got['rest']), (('52', '0', ''), ''))
+        got = read_result("Общинският съвет гласува и със 'за' - 33, 'против' - 13 и 'въздържали се")
+        self.assertEqual((got['counts'], got['rest']), (('33', '13', ''), ''))
+
+    def test_a_count_without_its_dash_is_unread(self):
+        # 2025-01-30-29 p.12: "'въздържали се' 1." The figure may well be 1, but the line is not as printed
+        # elsewhere, and a count is read only in the form the strict reading knows
+        got = read_result("Резултат от гласуването: 'за' - 46, 'против' - 0 и 'въздържали се' 1. Дневният ред")
+        self.assertEqual((got['counts'], got['rest']), (('46', '0', ''), 'Дневният ред'))
+        got = read_result("Резултат от гласуването: 'за' - 44, 'против' 0 и въздържали се - 3. Приема се")
+        self.assertEqual(got['counts'], ('44', '', '3'))
+
+    def test_two_plain_variants_of_the_head(self):
+        got = read_result("Резултат от прегласуването: 'за' - 27, 'против' - 18 и 'въздържали се' - 0. Приема се")
+        self.assertEqual((got['head'], got['counts'], got['rest']),
+                         ('Резултат от прегласуването:', ('27', '18', '0'), 'Приема се'))
+        got = read_result("Резултат от гласуването, за - 45, против' - 0 и 'въздържали се' — 1. Разискванията се")
+        self.assertEqual((got['counts'], got['rest']), (('45', '0', '1'), 'Разискванията се'))
+
+    def test_lines_that_are_no_result(self):
+        for line in ('Резултат от гласуването ще обявя след малко.',
+                     "Резултат от гласуването: 'за' - 27, с гласа на г-н Румен Александров, който се",
+                     'на Столичен общински съвет, защото е ясен точният резултат от гласуването. Така че',
+                     'Общинският съвет гласува и със',
+                     "Гласували: 'за' - 30, 'против' -17 и 'въздържали се’ - 0.",
+                     "^зултатТт гласуването: 'за'-22, 'против'-21 и 'въздържалисе'-15."):
+            self.assertIsNone(read_result(line), line)
+
+
+class Revote(unittest.TestCase):
+    def test_the_chairs_words_for_a_revote(self):
+        for text in ('Прегласуване:', 'Господин Цветомир Петров - председател на СОС: Прегласуване, колеги.',
+                     'Прегласуваме, колеги. Режим на гласуване.', 'Колеги, режим на прегласуване.'):
+            self.assertTrue(revote_said(text), text)
+
+    def test_other_words_are_no_revote(self):
+        for text in ('Окончателно гласуване:', 'Режим на гласуване.', 'няма да предлагам да прегласуваме'):
+            self.assertFalse(revote_said(text), text)
+
+    def test_a_returned_act_voted_again_is_no_revote(self):
+        # 2024-03-28-07: the report the mayor returned is put to a new vote; the vote before it, on a proposal,
+        # was not taken again. A call in the same breath is the same new vote.
+        self.assertFalse(revote_said('Колеги, други предложения има ли? Подлагам на прегласуване доклада, както е '
+                                     'върнат в цялост. Прегласуване искат колегите.'))
+        self.assertFalse(revote_said('Прегласуваме върнатото решение.'))
+        self.assertTrue(revote_said('Прегласуване, колеги.'))
+
+    def test_three_counts_with_figures_under_any_head(self):
+        self.assertTrue(three_counts("Гласували: 'за' - 30, 'против' -17 и 'въздържали се’ - 0. Г-жа В. Тагарева"))
+        self.assertTrue(three_counts("и със 'за' - 21, 'против' - 23 и 'въздържа.™ се’ - 7"))
+        self.assertFalse(three_counts("Гласували: 'за' - 30, 'против' -Ни 'въздържали се' - 9."))
+        self.assertFalse(three_counts("Колеги, гласуваме за точка 5, против кой е?"))
+
+    def test_a_quorum_checked_again_is_no_revote(self):
+        for text in ('Прегласуване на кворума. Присъстват 38 от общо 61.', 'Прегласуваме кворума:'):
+            self.assertFalse(revote_said(text), text)
+
+    def test_counts_under_any_head(self):
+        # results the parser does not start a vote at: they still end the vote before
+        for line in ("Гласували: 'за' - 30, 'против' -17 и 'въздържали се’ - 0. Г-жа В. Тагарева казва",
+                     "^зултатТт гласуването: 'за'-22, 'против'-21 и 'въздържалисе'-15. Г-н Пр. Прашков",
+                     "Резултат от прегласуването: 'за' - 27, 'против' - 18 и 'въздържали се' - 0.",
+                     "Оспорено гласуване: за\" - 30, против\" - Г и въздържали се - 1. Не се приема"):
+            self.assertTrue(counts_line(line), line)
+        for line in ('За                  30', 'Против              17', 'Обявявам край на гласуването:',
+                     'Колеги, гласуваме за - против кой е?'):
+            self.assertFalse(counts_line(line), line)
 
 
 class Subject(unittest.TestCase):

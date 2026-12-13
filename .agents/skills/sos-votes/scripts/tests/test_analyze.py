@@ -35,10 +35,12 @@ ROSTER = ([{'name': n, 'party': 'gerb', 'term': '2023', 'value': ['2023-11-13', 
              {'name': 'Иван Заменен', 'party': 'vaz', 'term': '2023', 'value': ['2023-11-13', None]}])
 
 
-def vote(session_id, seq, ballots, result='passed', declared=(), kind='main'):
+def vote(session_id, seq, ballots, result='passed', declared=(), kind='main', context='', outcome='Приема се.',
+         item=1):
     counts = {k: sum(x == k for x in ballots.values()) for k in ('for', 'against', 'abstain')}
     return {'session': int(session_id[-2:]), 'session_id': session_id, 'date': session_id[:10], 'seq': seq,
-            'item': 1, 'subject': 'Предмет', 'heading': None, 'kind': kind, 'motion': '', 'outcome': 'Приема се.',
+            'item': item, 'subject': 'Предмет', 'heading': None, 'kind': kind, 'motion': '', 'outcome': outcome,
+            'context': context, 'announced': counts,
             'result': result, 'passed': result == 'passed', 'verified': result == 'passed',
             'reasons': [] if result == 'passed' else ['outcome-unread', 'count-unread'], 'page': 7 + seq,
             'totals': counts, 'named_totals': counts, 'votes': ballots, 'declared': list(declared), 'notes': []}
@@ -54,7 +56,8 @@ VOTES = [
     vote('2024-04-01-01', 1, everyone(**{'Иван Заменен': 'for'})),
     vote('2024-05-01-02', 1, everyone(), result='quorum'),                       # a quorum check: left out
     vote('2024-05-01-02', 2, everyone(two='against', **{'Антон Временен': 'abstain'}), result='failed',
-         declared=[{'name': 'Петър Бащин', 'vote': 'for', 'was': None, 'quote': 'Г-н П. Бащин казва …'},
+         declared=[{'name': 'Петър Бащин', 'vote': 'for', 'was': None, 'quote': 'Г-н П. Бащин казва …',
+                    'read': 'Г-н П. 1ащин'},
                    {'name': 'Петър Тестов', 'vote': 'against', 'was': 'for', 'quote': 'Г-н П. Тестов казва …'},
                    {'name': 'Иван Заменен', 'vote': 'for', 'was': None, 'quote': 'Г-н И. Заменен казва …'}]),
     vote('2024-06-01-03', 1, everyone(**{'Иван Заменен': 'for'})),
@@ -65,7 +68,28 @@ VOTES = [
     # a quorum check the protocol heads "Прегласуване" revotes nothing: the vote before it stays
     vote('2024-08-01-05', 1, everyone(**{'Иван Заменен': 'for'})),
     vote('2024-08-01-05', 2, everyone(), result='quorum', kind='revote'),
+    # the agenda vote printed twice (№ 57, pp.19-20): the first print is dropped
+    vote('2024-09-01-06', 1, everyone(), kind='other', context='Режим на гласуване. / Гласуване на дневния ред:',
+         outcome='Дневният ред се приема  с направените изменения.'),
+    vote('2024-09-01-06', 2, everyone(), context='51. Цветомир Петров: За / Окончателно гласуване на дневен ред:',
+         outcome='Дневният ред се приема с направените\nизменения.'),
+    # the same twice, but OCR read the two outcomes apart, and a second vote under another heading: all stay
+    vote('2024-10-01-07', 1, everyone(), kind='other', context='Гласуване на дневния ред:',
+         outcome='Дневният ред се приема е направените изменения.'),
+    vote('2024-10-01-07', 2, everyone(), context='Окончателно гласуване на дневен ред:',
+         outcome='Дневният ред се приема с направените изменения.'),
+    vote('2024-10-01-07', 3, everyone(), context='Гласуване по основен въпрос:',
+         outcome='Дневният ред се приема с направените изменения.'),
+    # the agenda (point 0) printed twice: the roll call decides, whatever OCR made of the words and the counts
+    vote('2024-11-01-08', 1, everyone(), kind='other', item=0, context='Гласуване па дневния ред:',
+         outcome='Дневният ред е приет е всички изменения. (Ръкопляскания.)'),
+    vote('2024-11-01-08', 2, everyone(), item=0, context='Окончателно гласуване на дневен ред:',
+         outcome='Дневният ред се приема с направените изменения.'),
+    # the same headings, but one name voted otherwise: two votes
+    vote('2024-12-01-09', 1, everyone(), kind='other', item=0, context='Гласуване на дневния ред:'),
+    vote('2024-12-01-09', 2, everyone(two='against'), item=0, context='Окончателно гласуване на дневен ред:'),
 ]
+VOTES[-4]['announced'] = {'for': 21, 'against': None, 'abstain': 0}
 
 
 class Analyze(unittest.TestCase):
@@ -95,9 +119,18 @@ class Analyze(unittest.TestCase):
         return next(b for b in self.ballots if b['vote_id'] == vote_id and b['name'] == name)
 
     def test_quorum_checks_are_left_out(self):
-        self.assertEqual([d['vote_id'] for d in self.decisions], ['2024-04-01-01-1', '2024-05-01-02-2',
-                                                                   '2024-06-01-03-1', '2024-07-01-04-3',
-                                                                   '2024-08-01-05-1'])
+        self.assertEqual([d['vote_id'] for d in self.decisions][:5], ['2024-04-01-01-1', '2024-05-01-02-2',
+                                                                       '2024-06-01-03-1', '2024-07-01-04-3',
+                                                                       '2024-08-01-05-1'])
+
+    def test_a_vote_printed_twice_is_counted_once(self):
+        self.assertEqual([d['vote_id'] for d in self.decisions][5:9], ['2024-09-01-06-2', '2024-10-01-07-1',
+                                                                        '2024-10-01-07-2', '2024-10-01-07-3'])
+
+    def test_the_agenda_printed_twice_is_known_by_its_roll_call(self):
+        self.assertEqual([d['vote_id'] for d in self.decisions][9:], ['2024-11-01-08-2', '2024-12-01-09-1',
+                                                                       '2024-12-01-09-2'])
+        self.assertIn('printed twice (the first print left out): 2', self.printed)
 
     def test_decisions_say_how_sure_they_are(self):
         failed = self.decisions[1]
@@ -130,12 +163,14 @@ class Analyze(unittest.TestCase):
                          [('2024-05-01-02-2', 'Петър Тестов', 'За', '', 'ГЕРБ–СДС', ''),
                           ('2024-05-01-02-2', 'Петър Тестов', 'Против', 'За', 'ГЕРБ–СДС', '')])
         self.assertEqual(self.declared[0]['quote'], 'Г-н П. Бащин казва …')
+        # a name read through OCR damage keeps the text's form of it
+        self.assertEqual([d['read'] for d in self.declared], ['Г-н П. 1ащин', ''])
         # Иван Заменен gave his seat to the substitute at that session: his declaration is counted, not written
         self.assertIn('declared ballots: 2 written, 1 left out', self.printed)
 
     def test_summary_leaves_out_unsure_ballots(self):
         # the two who left vote together only while unsure (2024-05-01) or not at all on a contested vote
-        self.assertEqual(self.summary['all']['votes'], 5)
+        self.assertEqual(self.summary['all']['votes'], 12)
         self.assertEqual(self.summary['all']['contested'], 1)
         self.assertNotIn('Независими', self.summary['all']['cohesion'])
         self.assertEqual(self.summary['all']['cohesion'], {'ГЕРБ–СДС': 1.0})

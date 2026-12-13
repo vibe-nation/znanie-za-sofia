@@ -81,6 +81,174 @@ RUN_ON = '''Точка 1 (Първа)
      1. Анна Стойкова: За
 '''
 
+# A result line whose middle count OCR did not read (№ 66 p.81), right after a vote of the same item: it starts a
+# vote of its own and takes its own roll call. Then a revote called after that roll call but not right above the
+# result ("Прегласуване, колеги." … "Окончателно гласуване:"), a revote under its heading, and a vote after it
+# that is none, though "Прегласуване" stands above the vote before it. The first vote's declared ballot names a
+# councillor whose surname OCR damaged and who has no ballot in its roll call.
+UNREAD = """Точка 1 (Първа)
+Доклад № СОА24-ВК66-6 от г-н Б. Бонев, относно
+първото.
+Постоянната комисия по икономика, като водеща, подкрепя доклада.
+Гласуване по основен въпрос:
+Резултат от гласуването: 'за' - 2, 'против' - 0 и 'въздържали се' - 0. Г-н Р.
+1лександров казва, че не е успял да гласува и гласът му да се зачете „За“. Г-жа А.
+1тойкова казва, че не е успяла да гласува и гласът й да се зачете „Против“. Приема се.
+     1. Анна Стойкова: За
+     2. Борис Бонев: За
+
+Оспорено гласуване: за" - 1, против" - Г и въздържали се - 1. Не се приема.
+     1. Анна Стойкова: За
+     2. Борис Бонев: Против
+     3. Радослав Александров: Въздържал се
+
+Господин Председател: Прегласуване, колеги.
+Като имате право на изказвания, взимате изказванията.
+Окончателно гласуване:
+Общинският съвет гласува и със за - 3, против - 0 и въздържали се - 0. Приема се.
+     1. Анна Стойкова: За
+     2. Борис Бонев: За
+     3. Радослав Александров: За
+
+Прегласуване:
+Резултат от гласуването: 'за' - 3, 'против' - 0 и 'въздържали се' - 0. Приема се.
+     1. Анна Стойкова: За
+     2. Борис Бонев: За
+     3. Радослав Александров: За
+Окончателно гласуване:
+Резултат от гласуването: 'за' - 2, 'против' - 1 и 'въздържали се' - 0. Приема се.
+     1. Анна Стойкова: За
+     2. Борис Бонев: За
+     3. Радослав Александров: Против
+Господин Председател: Прегласуваме, колеги.
+Точка 2 (Втора)
+Доклад № СОА24-ВК66-7 от г-н Б. Бонев, относно
+второто.
+Постоянната комисия по икономика, като водеща, подкрепя доклада.
+Гласуване по основен въпрос:
+Оспорено гласуване: 'за' - 1, 'против' - 2 и 'въздържали се' - 0. Не се приема.
+     1. Анна Стойкова: За
+     2. Борис Бонев: Против
+     3. Радослав Александров: Против
+Господин Председател: Прегласуваме. Режим на прегласуване.
+                                   7
+\x0cОкончателно гласуване:
+Общинският съвет гласува и със 'за' - 2, 'против' - 1 и 'въздържали се' - 0. Приема се.
+     1. Анна Стойкова: За
+     2. Борис Бонев: За
+     3. Радослав Александров: Против
+
+Резултат от гласуването: 'за' - 1, 'против' - 2 и 'въздържали се' - 0. Не се приема
+предложението.
+Има предложение за прегласуване, колеги.
+Прегласуване
+Резултат от гласуването: 'за' - 2, 'против' - 1 и 'въздържали се' - 0. Приема се
+предложението.
+Прегласуване - от господин Бонев. Прегласуваме, колеги.
+Гласували: 'за' - 3, 'против' - 0 и 'въздържали се' - 0. Предложението е прието.
+Следващото предложение. Режим на гласуване.
+Резултат от гласуването: 'за' - 1, 'против' - 0 и 'въздържали се' - 2. Приема се.
+
+Точка 3 Трета)
+Доклад № СОА24-ВК66-8 от г-н Б. Бонев, относно
+третото.
+(Поради объркване на гласуването се наложи прегласуване)
+Прегласуваме становището на водещата комисия.
+Резултат от гласуването: 'за' - 3, 'против' - 0 и 'въздържали се' - 0. Приема се.
+
+Точка 4 (Четвърта)
+Доклад № СОА24-ВК66-9 от г-н Б. Бонев, относно
+четвъртото.
+Прегласуване:
+Резултат от гласуването: 'за' - 0, 'против' - 3 и 'въздържали се' - 0. Не се приема.
+"""
+
+# A returned report put to a new vote, a revote under the head "Резултат от прегласуването:", a head with a comma, and
+# two results under heads the parser does not read: one with a roll call of its own, one (a secret ballot) without.
+HEADS = """Точка 1 (Първа)
+Доклад № СОА24-ВК66-10 от г-н Б. Бонев, относно
+първото.
+Гласуване по основен въпрос:
+Резултат от гласуването: 'за' - 2, 'против' - 1 и 'въздържали се' - 0. Не се приема.
+     1. Анна Стойкова: За
+     2. Борис Бонев: За
+     3. Радослав Александров: Против
+Колеги, други предложения има ли?
+Подлагам на прегласуване доклада, както е върнат в цялост. Прегласуване искат колегите.
+Окончателно гласуване:
+Резултат от гласуването: 'за' - 3, 'против' - 0 и 'въздържали се' - 0. Приема се.
+     1. Анна Стойкова: За
+     2. Борис Бонев: За
+     3. Радослав Александров: За
+Колеги, още веднъж.
+Резултат от прегласуването: 'за' - 2, 'против' - 1 и 'въздържали се' - 0. Приема се.
+     1. Анна Стойкова: За
+     2. Борис Бонев: За
+     3. Радослав Александров: Против
+Следващото предложение.
+Резултат от гласуването, за - 1, против' - 2 и 'въздържали се' — 0. Не се приема.
+     1. Анна Стойкова: За
+     2. Борис Бонев: Против
+     3. Радослав Александров: Против
+Следващото предложение.
+Гласували: 'за' - 3, 'против' - 0 и 'въздържали се' - 0. Приема се.
+Общо гласували: 3
+За 3
+Против 0
+Въздържали се 0
+     1. Анна Стойкова: За
+     2. Борис Бонев: За
+     3. Радослав Александров: За
+Следващото предложение.
+Резултат от гласуването: 'за' - 1, 'против' - 1 и 'въздържали се' - 1. Не се приема.
+Общо гласували: 3
+За 1
+Против 1
+Въздържали се 1
+Прегласуване, колеги.
+РеРз7лтатХласуването: 'за' - 2, 'против' - 1 и 'въздържали се' - 0. Не се приема.
+     1. Анна Стойкова: За
+     2. Борис Бонев: За
+     3. Радослав Александров: Против
+
+Точка 2 (Втора)
+таекуондо - „За“ - 55, „Против“ - 1, „Въздържали се“ - 1, недействителни - няма. Приема се.
+"""
+
+# An unread result right under a result: the vote above must not take its names. Then, past the next point's
+# heading, a head OCR garbled whose abstentions are no figure ("против - (и! али се - 1", 2025-06-12-40 p.219),
+# with a roll call no vote took; and counts with no dash after „за“ whose head OCR moved below them (2024-06-13-13
+# p.141).
+UNDER = """Точка 1 (Първа)
+Доклад № СОА24-ВК66-11 от г-н Б. Бонев, относно
+първото.
+Резултат от гласуването: 'за' - 1, 'против' - 0 и 'въздържали се' - 0. Приема се.
+Гласували: 'за' - 3, 'против' - 0 и 'въздържали се' - 0. Приема се.
+     1. Анна Стойкова: За
+     2. Борис Бонев: За
+     3. Радослав Александров: За
+
+Точка 2 (Втора)
+Доклад № СОА24-ВК66-12 от г-н Б. Бонев, относно
+второто.
+06 ск съвет гласува и със за - 2, против - (и! али се - 1. Приема се
+Общо гласували: 3
+     1. Анна Стойкова: За
+     2. Борис Бонев: За
+     3. Радослав Александров: Въздържал се
+
+Точка 3 (Трета)
+Доклад № СОА24-ВК66-13 от г-н Б. Бонев, относно
+третото.
+'за'. 2, 'против' - 0 и 'въздържали се' - 1. Приема се
+Общинският съвет гласува и със
+предложението на вносителя.
+Общо гласували: 3
+     1. Анна Стойкова: За
+     2. Борис Бонев: За
+     3. Радослав Александров: Въздържал се
+"""
+
 
 class Parse(unittest.TestCase):
     @classmethod
@@ -92,7 +260,10 @@ class Parse(unittest.TestCase):
                 [{'id': '2024-01-01-01', 'no': 1, 'date': '2024-01-01'},
                  {'id': '2024-01-15-02', 'no': 2, 'date': '2024-01-15'},
                  {'id': '2024-01-29-03', 'no': 3, 'date': '2024-01-29'},
-                 {'id': '2024-02-12-04', 'no': 4, 'date': '2024-02-12'}]), encoding='utf-8')
+                 {'id': '2024-02-12-04', 'no': 4, 'date': '2024-02-12'},
+                 {'id': '2024-03-01-05', 'no': 5, 'date': '2024-03-01'},
+                 {'id': '2024-03-15-06', 'no': 6, 'date': '2024-03-15'},
+                 {'id': '2024-03-29-07', 'no': 7, 'date': '2024-03-29'}]), encoding='utf-8')
             (tmp / 'councillors.json').write_text(json.dumps({'councillors': [
                 {'name': n, 'term': '2023'} for n in ('Анна Стойкова', 'Борис Бонев', 'Радослав Александров')]},
                 ensure_ascii=False), encoding='utf-8')
@@ -104,11 +275,15 @@ class Parse(unittest.TestCase):
                                                                           encoding='utf-8')
             (tmp / 'texts' / 'protokol-2024-01-29-03.layer.txt').write_text(LATER, encoding='utf-8')
             (tmp / 'texts' / 'protokol-2024-02-12-04.layer.txt').write_text(RUN_ON, encoding='utf-8')
+            (tmp / 'texts' / 'protokol-2024-03-01-05.layer.txt').write_text(UNREAD, encoding='utf-8')
+            (tmp / 'texts' / 'protokol-2024-03-15-06.layer.txt').write_text(HEADS, encoding='utf-8')
+            (tmp / 'texts' / 'protokol-2024-03-29-07.layer.txt').write_text(UNDER, encoding='utf-8')
             run = subprocess.run([sys.executable, '-I', str(SCRIPT), tmp / 'sessions.json', tmp / 'texts',
                                   tmp / 'councillors.json', tmp / 'votes.json'], capture_output=True, text=True)
             if run.returncode:
                 raise AssertionError(run.stderr)
             cls.votes = json.loads((tmp / 'votes.json').read_text(encoding='utf-8'))
+            cls.missed = json.loads((tmp / 'missed-results.json').read_text(encoding='utf-8'))
 
     def test_clean_vote_is_verified_on_its_page(self):
         first = self.votes[0]
@@ -177,6 +352,98 @@ class Parse(unittest.TestCase):
 
     def test_outcome_stops_at_a_misspelt_roll_call_header(self):
         self.assertEqual([v['outcome'] for v in self.run_on()], ['Приема се.'] * 4)
+
+    def unread(self):
+        return [v for v in self.votes if v['session_id'] == '2024-03-01-05']
+
+    def test_a_result_line_with_an_unreadable_count_starts_its_own_vote(self):
+        first, disputed = self.unread()[:2]
+        self.assertEqual(disputed['seq'], 2)
+        self.assertEqual(disputed['announced'], {'for': 1, 'against': None, 'abstain': 1})
+        self.assertEqual(disputed['named_totals'], {'for': 1, 'against': 1, 'abstain': 1})
+        self.assertEqual((disputed['result'], disputed['verified'], disputed['reasons']),
+                         ('failed', False, ['count-unread']))
+        self.assertEqual(disputed['outcome'], 'Не се приема.')
+        # the vote before it keeps its own roll call, which the unread line's names would otherwise overwrite
+        self.assertEqual(first['votes'], {'Анна Стойкова': 'for', 'Борис Бонев': 'for'})
+        self.assertTrue(first['verified'])
+
+    def test_a_damaged_surname_declares_only_for_a_seat_without_a_ballot(self):
+        first = self.unread()[0]
+        self.assertEqual(first['declared'], [{'name': 'Радослав Александров', 'vote': 'for', 'was': None,
+                                              'quote': first['declared'][0]['quote'], 'read': 'Г-н Р. 1лександров'}])
+        # Анна Стойкова has a ballot in this roll call: "А. 1тойкова" stays a note
+        self.assertEqual(len(first['notes']), 1)
+        self.assertIn('1тойкова', first['notes'][0])
+
+    def test_a_revote_called_anywhere_after_the_roll_call_before(self):
+        kinds = [v['kind'] for v in self.unread()]
+        self.assertEqual(kinds[:9], ['main', 'disputed', 'revote', 'revote', 'main', 'main', 'revote', 'other',
+                                     'revote'])
+
+    def test_a_revote_called_right_after_a_vote_without_a_roll_call(self):
+        # the last vote: "Прегласуване" stands under the chairman's words of a vote that printed no names
+        without, revote = self.unread()[7:9]
+        self.assertEqual((without['votes'], without['kind'], revote['kind']), ({}, 'other', 'revote'))
+
+    def test_a_revote_called_before_the_previous_roll_call_is_none(self):
+        # "Прегласуване:" heads the fourth vote; the fifth, under "Окончателно гласуване:", is its own
+        self.assertEqual(self.unread()[4]['kind'], 'main')
+
+    def test_a_revote_called_above_a_result_the_parser_does_not_read_is_none(self):
+        # "Гласували: …" was the revote; the vote after it is the next proposal, and the vote before it stays
+        self.assertEqual(self.unread()[9]['kind'], 'other')
+
+    def test_the_first_vote_of_an_item_is_no_revote(self):
+        # "Точка 3 Трета)": OCR lost the bracket, so the parser counts it in point 2; the vote revoted one that
+        # the protocol does not print, and the vote before it is of another point. Point 4's first vote, under
+        # "Прегласуване:", has no vote before it in the point either.
+        third, fourth = self.unread()[10:12]
+        self.assertEqual((third['item'], third['kind']), (2, 'other'))
+        self.assertEqual((fourth['item'], fourth['kind']), (4, 'other'))
+
+    def test_a_revote_called_in_the_item_before_is_none(self):
+        # "Прегласуваме, колеги." stands after the fifth vote, but the next vote is the first of point 2
+        sixth = self.unread()[5]
+        self.assertEqual((sixth['item'], sixth['kind']), (2, 'main'))
+
+    def heads(self):
+        return [v for v in self.votes if v['session_id'] == '2024-03-15-06']
+
+    def test_a_returned_report_voted_again_is_no_revote(self):
+        first, returned = self.heads()[:2]
+        self.assertEqual((first['kind'], returned['kind']), ('main', 'main'))
+
+    def test_the_head_of_a_revote_and_a_head_with_a_comma(self):
+        revote, comma = self.heads()[2:4]
+        self.assertEqual((revote['kind'], revote['announced'], revote['verified']),
+                         ('revote', {'for': 2, 'against': 1, 'abstain': 0}, True))
+        self.assertEqual((comma['announced'], comma['named_totals'], comma['result']),
+                         ({'for': 1, 'against': 2, 'abstain': 0}, {'for': 1, 'against': 2, 'abstain': 0}, 'failed'))
+        self.assertEqual(len(self.heads()), 5)
+
+    def test_a_roll_call_under_a_result_the_parser_does_not_read_is_nobodys(self):
+        # 2024-11-28-24 p.21: a vote with no names printed, then the revote under a head OCR garbled; the search for
+        # the first vote's roll call ran on into the revote's names
+        self.assertEqual(self.heads()[4]['votes'], {})
+
+    def test_a_result_under_another_head_with_a_roll_call_of_its_own_is_missed(self):
+        # "Гласували: …" has three names nobody's; the secret ballot of point 2 has no roll call
+        self.assertEqual([(m['session_id'], m['page'], m['names']) for m in self.missed
+                          if m['session_id'] == '2024-03-15-06'], [('2024-03-15-06', 1, 3), ('2024-03-15-06', 1, 3)])
+
+    def under(self):
+        return [v for v in self.votes if v['session_id'] == '2024-03-29-07']
+
+    def test_an_unread_result_right_under_a_result_keeps_its_names(self):
+        [above] = self.under()
+        self.assertEqual((above['votes'], above['outcome']), ({}, 'Приема се.'))
+
+    def test_a_result_whose_counts_are_not_all_figures_is_missed_too(self):
+        self.assertEqual([(m['page'], m['names'], m['line'][:10]) for m in self.missed
+                          if m['session_id'] == '2024-03-29-07'],
+                         [(1, 3, "Гласували:"), (1, 3, '06 ск съве'), (1, 3, "'за'. 2, '")])
+        self.assertTrue(self.missed[0]['line'].startswith('Гласували:'))
 
 
 if __name__ == '__main__':

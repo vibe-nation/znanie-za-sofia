@@ -2,9 +2,9 @@
 
 usage: python3 -I build.py <data dir> <councillors.json>
 
-<data dir> holds sessions.json and protocols-text/; it gets tags.json, votes-mandate.json, decisions.csv,
-ballots.csv, members.csv, seats.csv and summary.json. Rebuilds everything each time (about a minute),
-so a parser or groups.json change applies to the whole mandate.
+<data dir> holds sessions.json and protocols-text/; it gets tags.json, votes-mandate.json, missed-results.json,
+decisions.csv, ballots.csv, members.csv, seats.csv and summary.json. Rebuilds everything each time (about a
+minute), so a parser or groups.json change applies to the whole mandate.
 The report at the end compares with the previous build and lists what needs a look. Exit code 1 if a check fails.
 """
 import collections, csv, json, pathlib, subprocess, sys
@@ -62,9 +62,18 @@ for label, n in [('verified', sum(v['verified'] for v in lists)),
                  ('quorum checks (left out)', sum(v['result'] == 'quorum' for v in lists))]:
     print(f'  {label:<24} {n}')
 print(f"  {'with a declared ballot':<24} {sum(bool(v['declared']) for v in lists)}   (ballots: {len(ballots)}, "
-      f"of them corrections: {sum(b['was'] is not None for b in ballots)}; "
+      f"of them corrections: {sum(b['was'] is not None for b in ballots)}, "
+      f"read through a damaged name: {sum('read' in b for b in ballots)}; "
       f"sentences naming nobody: {sum(len(v['notes']) for v in lists)})")
 print(f"  {'from scanned protocols':<24} {sum(v['scanned'] for v in lists)}")
+# A revote drops the vote before it, a vote printed twice its first print (analyze.py prints how many of those).
+print(f"  {'revotes':<24} {sum(v['kind'] == 'revote' for v in lists)}")
+# Votes the protocols print that the data does not have (parse.py): counts under a head it does not read, with a
+# roll call no vote took. They are not counted anywhere; a rise means a new form of head to read.
+missed = load(data / 'missed-results.json')
+print(f"  {'result lines not read, with a roll call':<24} {len(missed)}")
+for m in missed:
+    print(f"    {m['session_id']} p.{m['page']} ({m['names']} names): {m['line'][:90]}")
 
 print(f'roll-call votes: {sum(after.values())} in {len(after)} sessions')
 new = sorted(set(after) - set(before))

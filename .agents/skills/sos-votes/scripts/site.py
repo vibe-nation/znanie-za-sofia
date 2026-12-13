@@ -3,9 +3,9 @@
 usage: python3 -I site.py <data dir> <committees.json> <councillors.json> <out> [--checked <date> <votes> <protocols>]
 
 <data dir> is the folder analyze.py writes to: decisions.csv (the votes that count), ballots.csv, seats.csv,
-declared.csv, with votes-mandate.json, sessions.json and protocols-text/ beside them. <committees.json> gives the
-committees' ids and labels, <councillors.json> the three names and the party colours; supervisory-board-vote.json,
-beside it, the colours of the groups that are no one party's. --checked records that a sample was checked by hand
+declared.csv, with votes-mandate.json, missed-results.json (parse.py), sessions.json and protocols-text/ beside
+them. <committees.json> gives the committees' ids and labels, <councillors.json> the three names and the party
+colours; supervisory-board-vote.json, beside it, the colours of the groups that are no one party's. --checked records that a sample was checked by hand
 against the PDF files (the day, how many votes, how many protocols); without it the record of the file already at
 <out> is kept, the one field that outlives a run.
 
@@ -18,10 +18,16 @@ The file is compact, as it holds some 140 000 ballots: one line, no indentation,
             committee that led the report, with the protocol's words, only where lead.py recognised it;
   votes     a character for each seat of the session, in the order of `seats`: f за, a против, s въздържал се,
             - no ballot, d no ballot and one declared after the roll call, c a recorded ballot the councillor
-            declared afterwards (as wrong, or again); `declared` holds what was declared. `counted` is the roll
-            call as recorded, `announced` what the chair read out; `reasons` say why a vote is not verified,
-            and a vote without them is verified;
+            declared afterwards (as wrong, or again); `declared` holds what was declared: `vote`, `was` (the
+            ballot the councillor says the roll call has, where they say so), `recorded` on a c seat (the roll
+            call's ballot, f/a/s, so that the sides add up to `counted`), `quote`, and `read` where the name was
+            read through OCR damage (the text's form of it). `counted` is the roll call as recorded, `announced`
+            what the chair read out; `reasons` say why a vote is not verified, and a vote without them is verified;
   audit     how many votes, how many verified, by reason, the declared ballots and the votes of scanned protocols;
+            `missed`, the votes the protocols print that the file does not have: lines with the counts of „за“ and
+            „против“ under a head the parser does not read ("Гласували:", a head OCR garbled), followed by a
+            numbered roll call that no vote took, as parse.py lists them in missed-results.json. A result without a
+            roll call of its own (a secret ballot) is not counted, nor one whose names a vote took;
   check     stats.summarize over the verified votes, with only the recorded ballots of sure seats: the numbers the
             page's own TypeScript has to give.
 """
@@ -263,8 +269,11 @@ def main():
             sys.exit(f'{vid}: ballots of people without a seat at the session: {sorted(strays)}')
         ballots = ''.join(('c' if n in said else on_record[n]) if n in on_record else ('d' if n in said else '-')
                           for n, _, _ in seats[sid])
+        # `recorded` on a c seat: the roll call's own ballot, which `was` (the councillor's word, and absent where
+        # they say they did not vote at all) does not always give; without it the card's sides fall one short.
         entries = [compact({'member': member[x['name']], 'vote': LETTER[x['vote']],
-                            'was': LETTER[x['was']] if x['was'] else None, 'quote': x['quote']})
+                            'was': LETTER[x['was']] if x['was'] else None, 'recorded': on_record.get(x['name']),
+                            'quote': x['quote'], 'read': x.get('read')})
                    for x in declared[vid]]
         announced = [v['announced'][k] for k in ('for', 'against', 'abstain')]
         votes.append(compact({
@@ -317,7 +326,7 @@ def main():
         'points': points,
         'votes': votes,
         'audit': {'votes': len(votes), 'verified': verified, 'reasons': dict(reasons), 'declared': written_declared,
-                  'scanned': scanned, 'checkedByHand': checked},
+                  'scanned': scanned, 'missed': len(load(data / 'missed-results.json')), 'checkedByHand': checked},
         'check': {key: summarize(check_votes[key]) for key in ['all'] + sorted(k for k in check_votes if k != 'all')},
     }
     raw = json.dumps(doc, ensure_ascii=False, separators=(',', ':')) + '\n'

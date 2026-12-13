@@ -6,13 +6,13 @@ Writes decisions.csv, ballots.csv (with the group at the time), declared.csv, me
 Group changes, name aliases and substitutes come from groups.json (next to this script by default).
 Only votes with a roll call of 20+ names count; a quorum check is no decision and is left out; a vote followed by
 a revote in the same session is dropped, also when the revote has no roll call of its own or a quorum check
-stands between the two.
+stands between the two; so is the first print of a vote the protocol prints twice (printed_twice).
 
 A ballot or a seat is `unsure` when the councillor's group on that day rests on no dated source (between
 unsureFrom and sureFrom of a move in groups.json), or the voter is a substitute groups.json marks unsure. Such a
 ballot is written out with the group it would have, flagged, and enters none of the numbers of summary.json.
 """
-import collections, csv, json, os, pathlib, sys
+import collections, csv, json, os, pathlib, re, sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))  # -I keeps the script's folder out of the path
 from stats import is_contested, summarize  # noqa: E402
@@ -66,7 +66,36 @@ for v in votes:
 decided = [v for v in votes if v['result'] != 'quorum']
 for a, b in zip(decided, decided[1:] + [None]):
     a['superseded'] = b is not None and b['session_id'] == a['session_id'] and b['kind'] == 'revote'
-roll = [v for v in decided if len(v['votes']) >= 20 and not v['superseded']]
+
+
+def heading_of(v):
+    """The last line above the vote's result, page numbers left out: the protocol's heading of the vote."""
+    lines = [c.strip() for c in v.get('context', '').split(' / ') if c.strip() and not c.strip().isdigit()]
+    return lines[-1] if lines else ''
+
+
+def printed_twice(a, b):
+    """True when b is a's vote printed again.
+
+    The agenda is printed twice at nearly every session: under "Гласуване на дневния ред" (OCR: "па дневния ред"),
+    then under "Окончателно гласуване на дневен ред", each with its own roll call. There the roll call of 40-60
+    names decides: the same name by name is one vote, whatever OCR and the stenographer made of the counts and the
+    words of the two prints. Elsewhere it takes the same counts, the same roll call and the same words of the
+    chairman, the second under "Окончателно гласуване": two votes of one point that came out alike differ in one
+    of these, or the second has another heading (a revote is "Прегласуване")."""
+    if a['session_id'] != b['session_id'] or a['item'] != b['item'] or not a['votes'] or a['votes'] != b['votes']:
+        return False
+    if (a['item'] == 0 and re.match(r'Гласуване\s+[нп]а\s+дневния\s+ред', heading_of(a))
+            and re.match(r'Окончателно\s+гласуване\s+на\s+дневен\s+ред', heading_of(b))):
+        return True
+    squeeze = lambda text: re.sub(r'\s+', ' ', text).strip()
+    return (a['announced'] == b['announced'] and squeeze(a['outcome']) == squeeze(b['outcome'])
+            and heading_of(b).startswith('Окончателно гласуване'))
+
+
+for a, b in zip(votes, votes[1:] + [None]):
+    a['twice'] = b is not None and printed_twice(a, b)
+roll = [v for v in decided if len(v['votes']) >= 20 and not v['superseded'] and not v['twice']]
 for v in roll:
     v['contested'] = is_contested(v['totals'], v['passed'])
     v['groups'] = {n: group_at(n, v['date']) for n in v['votes']}
@@ -116,6 +145,7 @@ for y in sorted({v['date'][:4] for v in roll}):
 json.dump(summary, open(f'{outdir}/summary.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 print(f"{len(votes)} votes, {len(roll)} roll-call (after revotes and quorum checks), sessions "
       f"{len({v['session_id'] for v in roll})}; unknown group: {unknown}")
+print(f"printed twice (the first print left out): {sum(v['twice'] for v in votes)}")
 unsure = collections.Counter(n for v in roll for n in v['unsure'])
 print(f"unsure ballots (left out of summary.json): {sum(unsure.values())}", dict(sorted(unsure.items())))
 for k, s in summary.items():
@@ -147,10 +177,11 @@ print('seats per session:', sorted(sizes.items()))
 # declared.csv: the ballots councillors declared after the roll call ("не успях да гласувам, да се зачете „За“"),
 # for the votes of decisions.csv. A declaration is only theirs to make for a seat they hold: one naming somebody
 # without a seat that day (the councillor a substitute stood in for, a misread name) is left out and counted.
+# `read` is the name as the text has it, where OCR damaged it (protocol.declared).
 written = left_out = 0
 with out('declared.csv') as f:
     w = csv.writer(f)
-    w.writerow(['vote_id', 'name', 'vote', 'was', 'group', 'unsure', 'quote'])
+    w.writerow(['vote_id', 'name', 'vote', 'was', 'group', 'unsure', 'quote', 'read'])
     for v in roll:
         for d in v['declared']:
             n = d['name']
@@ -159,5 +190,5 @@ with out('declared.csv') as f:
                 continue
             written += 1
             w.writerow([vid(v), n, LABEL[d['vote']], LABEL[d['was']] if d['was'] else '', group_at(n, v['date']),
-                        flag(unsure_at(n, v['date'])), d['quote']])
+                        flag(unsure_at(n, v['date'])), d['quote'], d.get('read', '')])
 print(f'declared ballots: {written} written, {left_out} left out (no seat at the session)')

@@ -6,26 +6,27 @@ Reads protokol-<id>.ocr.txt when it exists, else protokol-<id>.layer.txt.
 Every vote gets the announced totals, the roll call, and named_totals (the roll call counted):
 the two must agree, and the last lines printed list the votes where they do not.
 
+A vote starts at a result line (protocol.read_result): its head and „за“ … „против“ … „въздържали се“, also
+when OCR left a count unreadable, so that the vote and its roll call are not lost with the count. The results it
+does not read (counts under another head, "Гласували:" or one OCR garbled) that have a numbered roll call no vote
+took go to missed-results.json beside <out>: votes the protocols print and the data does not have.
+
 Every vote also says how sure it is. `announced` is the counts as the protocol prints them (None where OCR left
 no number), `result` the chairman's words read by protocol.read_outcome, `declared` the ballots councillors
-declare after the roll call. `verified` holds only when all three counts were read, equal the roll call, and the
-outcome was read; `reasons` says what failed. `totals` keeps its old meaning (an unread count replaced by the
-roll call's) for the dashboard, which counts every vote.
+declare after the roll call (a damaged surname only for a seat with no ballot in the roll call, with `read`).
+`verified` holds only when all three counts were read, equal the roll call, and the outcome was read; `reasons`
+says what failed. `totals` keeps its old meaning (an unread count replaced by the roll call's) for the dashboard,
+which counts every vote. `kind` is `revote` when the chairman calls a revote („Прегласува…“, „Режим на
+прегласуване“, the head „Резултат от прегласуването:“) anywhere between the vote before's roll call and the result,
+within the agenda item; a returned act put to the vote again is no revote (protocol.revote_said).
 """
 import json, os, pathlib, re, sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))  # -I keeps the script's folder out of the path
-from protocol import clean_subject, declared, paged_lines, printed_page, read_count, read_outcome  # noqa: E402
+from protocol import (clean_subject, counts_line, declared, paged_lines, printed_page, read_count,  # noqa: E402
+                      read_outcome, read_result, revote_said, three_counts)
 
 sessions_path, txt_dir, roster_path, out = sys.argv[1:5]
-
-Q = r"[^\wА-Яа-я\d]{0,3}"
-NUM = r"([\dOОoо()|\[\]ЗзбБПпдДlI]{0,4})"
-RESULT = re.compile(
-    r"(Общинският съвет гласува и със|Резултат от гласуването:|Оспорено гласуване:)\s*"
-    + Q + r"за" + Q + r"\s*[-–—~]\s*" + NUM + r"\s*[,.]?\s*"
-    + Q + r"против" + Q + r"\s*[-–—~]\s*" + NUM + r"\s*(?:и|,)?\s*"
-    + Q + r"въздържали\s*се" + Q + r"\s*[-–—~]\s*" + NUM + r"\s*\.?\s*(.*)", re.I)
 
 
 def num(s):
@@ -39,6 +40,7 @@ GROUPS = json.load(open(pathlib.Path(__file__).with_name('groups.json'), encodin
 # Whom a declared ballot may name: every seat of the term under the name its roll call gives it, so the roster,
 # the voting system's other form of a name ("Драгомир Иванов", aliased in groups.json) and the substitutes.
 SEATS = ROSTER + [n for part in ('aliases', 'substitutes') for n in GROUPS[part] if n != '_']
+ALIASES = {k: v for k, v in GROUPS['aliases'].items() if k != '_'}
 
 
 def resolve(raw):
@@ -96,6 +98,7 @@ def canonicalize(votes):
         v['votes'] = {display[mapping[key(n)]]: val for n, val in v['votes'].items() if mapping[key(n)]}
     return {display[mapping[k]]: freq[k] for k in freq if mapping[k]}
 ITEM = re.compile(r"^\s*Точка\s+(\d+)\s*\(([^)]*)\)\s*$")
+ANY_ITEM = re.compile(r"^\s*Точка\s+\d+\b")  # an item heading, also one OCR damaged
 PAGE_NO = re.compile(r"^\s*\d{1,3}\s*$")
 VALUE = {'за': 'for', 'против': 'against', 'въздържал се': 'abstain', 'въздържалсе': 'abstain'}
 
@@ -121,7 +124,7 @@ def item_heading(lines, i):
     numbers. Only this is searched for the subject, so that a speaker's "относно" never becomes one."""
     block = []
     for line in lines[i + 1:i + 25]:
-        if HEADING_END.match(line) or ITEM.match(line) or RESULT.search(line):
+        if HEADING_END.match(line) or ITEM.match(line) or read_result(line):
             break
         if line.strip() and not PAGE_NO.match(line):
             block.append(line.strip())
@@ -164,7 +167,7 @@ def verdict(v):
 
 
 sessions = json.load(open(sessions_path, encoding='utf-8'))
-votes, problems = [], []
+votes, problems, missed = [], [], []
 for s in sessions:
     try:
         base = f"{txt_dir}/protokol-{s['id']}"  # OCR text if made, else the PDF's text layer
@@ -180,7 +183,11 @@ for s in sessions:
     for page, line in paged:
         page_lines.setdefault(page, []).append(line)
     item, subject, heading, seq = 0, 'Дневен ред и процедурни въпроси', None, 0
-    i, last_end = 0, 0
+    # last_end: where the previous vote's scan stopped (or the item began), for the motion; vote_end: the line after
+    # the previous vote's roll call (or its result line, without one), for a revote's call; None before the item's
+    # first vote.
+    i, last_end, vote_end = 0, 0, None
+    taken = set()  # the lines of roll-call names some vote of this session took
     while i < len(lines):
         line = lines[i]
         m = ITEM.match(line)
@@ -189,19 +196,20 @@ for s in sessions:
             block = item_heading(lines, i)
             subject = item_subject(block) if item else 'Дневен ред и процедурни въпроси'
             heading = block[0] if block else None
-            last_end = i
+            last_end, vote_end = i, None
             i += 1
             continue
-        m = RESULT.search(line)
+        m = read_result(line)
         if not m:
             i += 1
             continue
-        tot = tuple(num(x) for x in m.group(2, 3, 4))
+        tot = tuple(num(x) for x in m['counts'])
         # Where the roll call is looked for: after the outcome's lines, and never past the next result, whose roll
-        # call it would be (a closing-debate vote and the vote on the report a few lines below it).
+        # call it would be (a closing-debate vote and the vote on the report a few lines below it), also one under a
+        # head read_result does not read.
         j = i + 1
-        while (j < len(lines) and lines[j].strip() and not NAME.match(lines[j]) and not RESULT.search(lines[j])
-               and j - i < 6):
+        while (j < len(lines) and lines[j].strip() and not NAME.match(lines[j]) and not read_result(lines[j])
+               and not three_counts(lines[j]) and j - i < 6):
             j += 1
         context = [l.strip() for l in lines[max(0, i - 6):i] if l.strip()][-4:]
         # the motion: last "Подлагам на гласуване …" (or similar) since the previous vote or item heading
@@ -210,37 +218,50 @@ for s in sessions:
         for mm in re.finditer(r'(Подлагам на гласуване|Подлагам на гласуване|Преминаваме към гласуване|Гласуваме|Да гласуваме)\s*(.{0,260})', between):
             pass
         motion = re.split(r'(?<=[.!?])\s+(?=[А-Я])', (mm.group(1) + ' ' + mm.group(2)).strip())[0][:260] if mm else ''
-        names, k, gap, first_name = {}, j, 0, None
+        names, k, gap, first_name, last_name = {}, j, 0, None, None
         while k < len(lines) and gap < (4 if names else 12):
-            if RESULT.search(lines[k]) or ITEM.match(lines[k]):
+            # Another result ends the search, also one under a head read_result does not read: its names are its own
+            # (2024-11-28-24 p.21, a vote with no names printed and then its revote under a garbled head).
+            if read_result(lines[k]) or ITEM.match(lines[k]) or three_counts(lines[k]):
                 break
             n = NAME.match(lines[k])
+            if n:
+                taken.add(k)
             who = resolve(n.group(1)) if n else None
             if who:
                 names[who] = VALUE[re.sub(r'\s+', ' ', n.group(2).lower())]
                 first_name = k if first_name is None else first_name
-                gap = 0
+                last_name, gap = k, 0
             elif lines[k].strip() and not PAGE_NO.match(lines[k]):
                 gap += 1
             k += 1
         # The chairman's words are all that stands between the counts and the roll call: a list of declared
         # ballots can run for lines before "Приема се", so the text is not cut short. The roll call's own header
         # ("Общо гласували: 51 / За 51 …") ends it. Without a roll call the old few lines stand.
-        outcome = [m.group(5)]
+        outcome = [m['rest']]
         for later in lines[i + 1:j if first_name is None else first_name]:
             if ROLL_HEADER.match(later):
                 break
             if not PAGE_NO.match(later):
                 outcome.append(later)
         outcome = re.sub(r'\s+', ' ', ' '.join(outcome)).strip()
-        ballots, notes = declared(outcome, SEATS)
         result = read_outcome(outcome)
         seq += 1
         cnt = (sum(v == 'for' for v in names.values()), sum(v == 'against' for v in names.values()),
                sum(v == 'abstain' for v in names.values()))
-        kind = ('revote' if any('Прегласуване' in c for c in context[-2:]) else
+        # A revote is called anywhere after the vote before it, within the item: "Прегласуване, колеги." can stand
+        # lines above the heading "Окончателно гласуване:", or at the foot of the page before it. A call above the
+        # vote before's roll call called that vote. The analysis drops the vote before a revote, so only the vote
+        # this one could replace counts: none for the item's first vote (the call is of a vote the protocol does not
+        # print, or of another item's), and none when a result the parser does not read stands between them
+        # ("Гласували: …", the very vote called again) or an item heading OCR damaged ("Точка 10 Десета)").
+        window = lines[vote_end:i] if vote_end is not None else []
+        called = (vote_end is not None
+                  and (revote_said(' '.join(window)) or 'прегласуването' in m['head'])  # "Резултат от прегласуването:"
+                  and not any(counts_line(w) or ANY_ITEM.match(w) for w in window))
+        kind = ('revote' if called else
                 'main' if any('основен въпрос' in c or 'Окончателно гласуване' in c for c in context[-3:]) else
-                'disputed' if m.group(1).startswith('Оспорено') else 'other')
+                'disputed' if m['head'].startswith('Оспорено') else 'other')
         page = page_of[i]
         v = {'session': s['no'], 'session_id': s['id'], 'date': s['date'], 'seq': seq, 'item': item, 'subject': subject,
              'heading': heading, 'kind': kind, 'motion': motion, 'context': ' / '.join(context),
@@ -248,18 +269,41 @@ for s in sessions:
              # A scan's printed number is the page's own, and paged_lines takes it for the page marker: what is
              # left at the foot of an OCR'd page is a stray number, so a scanned protocol gives none.
              'printed_page': None if scanned else printed_page(page_lines[page]),
-             'quote': quote_of(line[m.start():]), 'scanned': scanned,
+             'quote': quote_of(line[m['start']:]), 'scanned': scanned,
              'outcome': outcome, 'result': result, 'passed': result == 'passed',
-             'announced': dict(zip(KEYS, (read_count(g) for g in m.group(2, 3, 4)))),
+             'announced': dict(zip(KEYS, (read_count(g) for g in m['counts']))),
              'totals': {'for': tot[0], 'against': tot[1], 'abstain': tot[2]},
-             'unclear': [k for k, g in zip(KEYS, m.group(2, 3, 4)) if not g.isdigit()],
+             'unclear': [k for k, g in zip(KEYS, m['counts']) if not g.isdigit()],
              'named_totals': dict(zip(KEYS, cnt)),
-             'declared': ballots, 'notes': notes,
              'votes': names}
         if cnt != tot:
             problems.append((s['id'], seq, item, tot, cnt))
         votes.append(v)
+        # Without a roll call the vote ends with its result line: the lines after it that the search for names
+        # passed over hold the chairman's words, and often the call of the revote that follows.
+        vote_end = last_name + 1 if last_name is not None else i + 1
         i = last_end = k
+
+    # What the file does not have: a result line under a head read_result does not read ("Гласували:", a head OCR
+    # garbled), followed by a numbered roll call no vote took. Either reader finds the line: counts_line one whose
+    # counts OCR spoiled, three_counts one with no dash after „за“ ("'за'. 43", 2024-06-13-13 p.141). A secret ballot prints its counts with no roll call, and a result whose names a vote took is that
+    # vote's (or wrongly given to it): neither is counted.
+    for r, line in enumerate(lines):
+        if not (counts_line(line) or three_counts(line)) or read_result(line):
+            continue
+        own, k, gap = [], r + 1, 0
+        while k < len(lines) and gap < (4 if own else 12):
+            if read_result(lines[k]) or ITEM.match(lines[k]) or counts_line(lines[k]) or three_counts(lines[k]):
+                break
+            if NAME.match(lines[k]) and re.match(r'^\s*\d+\s*\.', lines[k]):
+                own.append(k)
+                gap = 0
+            elif lines[k].strip() and not PAGE_NO.match(lines[k]):
+                gap += 1
+            k += 1
+        if own and not taken & set(own):
+            missed.append({'session_id': s['id'], 'page': page_of[r], 'line': re.sub(r'\s+', ' ', line).strip()[:160],
+                           'names': len(own)})
 
 canonicalize(votes)
 for v in votes:
@@ -271,8 +315,16 @@ for v in votes:
             v['unclear'] = [k for k in v['totals'] if v['totals'][k] != v['named_totals'][k]]
             v['totals'] = dict(v['named_totals'])
     v['verified'], v['reasons'] = verdict(v)
+    # Declared ballots are read once the roll call's names are the roster's: a seat whose name OCR garbled in the
+    # roll call would otherwise look as if it had no ballot (protocol.declared). A seat voting under another form
+    # of its name (groups.json `aliases`) has its ballot under either form.
+    voted = {ALIASES.get(n, n) for n in v['votes']}
+    v['declared'], v['notes'] = declared(v['outcome'], SEATS, [s for s in SEATS if ALIASES.get(s, s) not in voted])
 problems = [(v['session_id'], v['seq'], v['item'], tuple(v['totals'].values()), tuple(v['named_totals'].values())) for v in votes if v['totals'] != v['named_totals']]
 json.dump(votes, open(out, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+json.dump(missed, open(pathlib.Path(out).with_name('missed-results.json'), 'w', encoding='utf-8'), ensure_ascii=False,
+          indent=1)
+print(len(missed), 'result lines not read, with a roll call no vote took')
 print(len(votes), 'votes;', len(problems), 'with named list ≠ totals')
 print('unresolved names:', sorted(UNKNOWN.items(), key=lambda x: -x[1])[:30])
 for p in problems[:40]:

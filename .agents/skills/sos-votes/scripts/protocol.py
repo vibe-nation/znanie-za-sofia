@@ -1,4 +1,5 @@
-"""Readers of the protocol text: pages, counts, outcomes and the ballots declared after a roll call.
+"""Readers of the protocol text: pages, result lines, counts, outcomes, revotes and the ballots declared after a roll
+call.
 
 Pure functions, standard library only, so they can be tried on any text without the downloaded protocols.
 parse.py reads the roll calls; this module reads what the chairman and the councillors say around them.
@@ -77,19 +78,116 @@ def read_count(raw):
     return int(digits) if re.fullmatch(r'\d+', digits) else None
 
 
+# A result line: one of three heads, then the counts after „за“, „против“ and „въздържали се“, then the chairman's
+# words. The strict form is the line as printed, with OCR's look-alikes in the counts; the loose form takes any line
+# with the head and the three words, so that a count OCR made unreadable ("против" - Г", № 66 p.81) costs the count
+# and not the vote, whose roll call would otherwise go to nobody. Two plain variants of the heads are heads too:
+# "Резултат от прегласуването:" and a comma for the colon ("Резултат от гласуването, за - 45"). A head OCR garbled
+# ("^зултатТт гласуването:") or "Гласували:" is not guessed at.
+_HEAD = r'(Общинският съвет гласува и със|Резултат от (?:пре)?гласуването\s*[:,]|Оспорено гласуване\s*[:,])'
+_Q = r"[^\wА-Яа-я\d]{0,3}"
+_NUM = r"([\dOОoо()|\[\]ЗзбБПпдДlI]{0,4})"
+_STRICT = re.compile(
+    _HEAD + r"\s*"
+    + _Q + r"за" + _Q + r"\s*[-–—~]\s*" + _NUM + r"\s*[,.]?\s*"
+    + _Q + r"против" + _Q + r"\s*[-–—~]\s*" + _NUM + r"\s*(?:и|,)?\s*"
+    + _Q + r"въздържали\s*се" + _Q + r"\s*[-–—~]\s*" + _NUM + r"\s*\.?\s*(.*)", re.I)
+_LOOSE = re.compile(_HEAD + r"\s*" + _Q + r"за(.{0,16}?)против(.{0,16}?)въздържали\s*се(.*)", re.I)
+# A count in the loose form is read only as the strict form reads it, after its dash: a letter that is no look-alike,
+# digits glued to the word ("въздържали се111", OCR for the quotes) and a figure without its dash ("'въздържали се'
+# 1.") leave it unread. That figure may well be right, but a count is taken only in the form it is printed in.
+_COUNT = r"[^\w]{0,3}\s*[-–—~]\s*" + _NUM
+_MIDDLE = re.compile(_COUNT + r"\s*[,.]?\s*(?:и|,)?\s*[^\w]{0,3}")
+_LAST = re.compile(_COUNT + r"\s*\.?\s*")
+
+
+def read_result(line):
+    """The result line in `line`, or None: {'start', 'head', 'counts', 'rest'}.
+
+    `counts` are the raw for/against/abstain as printed, for read_count; '' where the count cannot be read (no
+    number or look-alike after a dash, or missing), which read_count gives as None. `rest` is what follows on the
+    line: the start of the chairman's words. A line the strict form reads is read as before; the loose form only
+    adds lines it missed.
+    """
+    m = _STRICT.search(line)
+    if m:
+        return {'start': m.start(), 'head': m.group(1), 'counts': m.group(2, 3, 4), 'rest': m.group(5)}
+    m = _LOOSE.search(line)
+    if not m:
+        return None
+    counts = []
+    for chunk in m.group(2, 3):
+        c = _MIDDLE.fullmatch(chunk)
+        counts.append(c.group(1) if c else '')
+    last = _LAST.match(m.group(4))
+    counts.append(last.group(1) if last else '')
+    rest = m.group(4)[last.end():] if last else re.sub(r'^[^А-Яа-яA-Za-z]*', '', m.group(4))
+    return {'start': m.start(), 'head': m.group(1), 'counts': tuple(counts), 'rest': rest}
+
+
+# "Прегласуване:", "Прегласуваме, колеги", "Режим на прегласуване": the chairman calls the vote again. A capital
+# "П" only: a speaker's "да прегласуваме" in the middle of a sentence calls nothing. "Прегласуване на кворума" checks
+# the quorum again, which revotes nothing.
+_REVOTE = re.compile(r'(?:Прегласува\w*(?!\w)|(?i:режим на прегласуване))(?!\s+(?:на\s+)?кворума)')
+# Two readers of a result under any head, for results read_result does not read ("Гласували:", a head OCR garbled).
+# counts_line asks only for „за“ - something, then „против“: whatever OCR made of the rest ("против - (и! али се - 1",
+# 2025-06-12-40 p.219), a result stands there. It is used where a false hit costs little: it keeps a vote from being
+# marked a revote, and it finds the results the file misses (whose roll call must also go to no vote). three_counts
+# asks for a figure after each of the three words, a dash or not ("'за'. 43"), and is used where a false hit would
+# cost a vote its names: it ends the outcome's lines and the search for a roll call. Neither holds the other: the
+# missed results are looked for with both.
+_COUNTS = re.compile(r'\bза' + _Q + r'\s*[-–—~]\s*[^\s,.]{1,4}\s*[,.]?\s*' + _Q + r'против', re.I)
+
+
+# An act the mayor or the governor returned is voted on again in the law's sense: a new vote on it, not the council
+# taking its previous vote again ("Подлагам на прегласуване доклада, както е върнат в цялост", 2024-03-28-07).
+_RETURNED = re.compile(r'прегласува.*върнат|върнат.*прегласува', re.I)
+
+
+def revote_said(text):
+    """True when the text between a vote and the next result calls a revote.
+
+    A sentence that calls the vote again and says the act was returned ("върнат", "върнатото") calls none, and
+    nothing else said there does: "Прегласуване искат колегите" right after it is the same new vote."""
+    if any(_RETURNED.search(s) for s in re.split(r'(?<=[.!?])\s+', text)):
+        return False
+    return bool(_REVOTE.search(text))
+
+
+# The three counts, each a figure, under any head or none: "Гласували: 'за' - 30, 'против' -17 и 'въздържали се' - 0".
+_THREE = re.compile(r'\bза' + _Q + r'\s*[-–—~]?\s*\d{1,2}\b.{0,30}?против' + _Q + r'\s*[-–—~]?\s*\d{1,2}\b'
+                    r'.{0,30}?въздърж\S*\s*се' + _Q + r'\s*[-–—~]?\s*\d{1,2}\b', re.I)
+
+
+def three_counts(line):
+    """True when the line prints a figure for „за“, „против“ and „въздържали се“, whatever its head."""
+    return bool(_THREE.search(line))
+
+
+def counts_line(line):
+    """True when the line prints the counts of a vote, whatever its head: „за“ - N, … „против“."""
+    return bool(_COUNTS.search(line))
+
+
 def read_outcome(text):
     """'quorum', 'no-quorum', 'passed', 'failed' or 'unread', from the chairman's words after a result.
 
     A rejection is cut out before acceptance is looked for ("не се приема" holds "се приема"); words of both
     kinds, or of neither, leave the outcome unread for a person to settle. "No decision for want of quorum" is
-    'no-quorum' only when it is all the chairman says of the outcome and names the quorum. An outcome the
+    'no-quorum' only when it is all the chairman says of the outcome and names the quorum; so is a rejection that
+    names the quorum in the same sentence ("Не се приема решение, тъй като няма кворум"). An outcome the
     chairman qualifies "Реално …" is unread, agreeing or not: the motion was a committee's opinion on the report, and
     what a ballot on it meant for the report is not for the parser to settle.
     """
     if _IN_EFFECT.search(text):
         return 'unread'
-    if _NO_DECISION.search(text):
-        rest = _NO_DECISION.sub(' ', text)
+    # A rejection that names the quorum in its own sentence is no rejection, whatever the words: "Не се приема
+    # решение, тъй като няма кворум за това" (2025-07-24-43-88), "… поради липса на кворум". A rejection in one
+    # sentence and "Няма кворум" in another stay apart: that is a rejection and a quorum check.
+    sentences = re.split(r'(?<=[.!?])\s+', text)
+    want = [re.search(r'кворум', s, re.I) and (_NO_DECISION.search(s) or _REJECTED.search(s)) for s in sentences]
+    if any(want) or _NO_DECISION.search(text):
+        rest = _NO_DECISION.sub(' ', ' '.join(s for s, w in zip(sentences, want) if not w))
         plain = re.search(r'кворум', text, re.I) and not (_REJECTED.search(rest) or _ACCEPTED.search(rest))
         return 'no-quorum' if plain else 'unread'
     rejected = bool(_REJECTED.search(text))
@@ -132,13 +230,57 @@ def _resolve(segment, seats):
     return found[0] if len(found) == 1 else None
 
 
-def declared(text, seats):
+def _one_edit(a, b):
+    """True when a and b differ by at most one letter replaced, missing or added."""
+    if abs(len(a) - len(b)) > 1:
+        return False
+    if len(a) == len(b):
+        return sum(x != y for x, y in zip(a, b)) <= 1
+    short, long = sorted((a, b), key=len)
+    return any(long[:i] + long[i + 1:] == short for i in range(len(long)))
+
+
+def _resolve_damaged(segment, seats, without_ballot):
+    """The seat a name with an OCR-damaged surname ("г-жа В. 1агарева") stands for, or None.
+
+    Only a surname of at least 6 Cyrillic letters as read, within one edit of exactly one seat's surname, with an
+    initial that agrees where it is read as letters, and only a seat with no ballot in the roll call: one that voted
+    has no ballot to declare, so a name near theirs is somebody else's or a misprint, and stays a note. Every word
+    before the surname that reads as letters is taken for the initial: a title OCR cut short ("г-ж Л. Радева") is
+    no letters and is passed over, and a father's name that is no start of the first name leaves a note."""
+    tokens = _PREFIX.sub('', segment.strip()).split()
+    if not 2 <= len(tokens) <= 3:
+        return None
+    letters = lambda word: re.sub(r'[^а-я]', '', word.lower())
+    surname = letters(tokens[-1])
+    if len(surname) < 6:
+        return None
+    near = [s for s in seats if _one_edit(surname, letters(s.split()[-1]))]
+    if len(near) != 1 or near[0] not in without_ballot:
+        return None
+    first = near[0].split()[0].lower()
+    initials = [t.rstrip('.').lower() for t in tokens[:-1] if re.fullmatch(r'[А-Яа-я]+', t.rstrip('.'))]
+    if any(not first.startswith(initial) for initial in initials):
+        return None
+    return near[0]
+
+
+# "не е успял(а) да гласува", "не са успели да гласуват": a ballot the roll call lacks, not a correction of one.
+_MISSED = re.compile(r'не\s+(?:е\s+успял[аи]?|са\s+успели)\s+да\s+гласува', re.I)
+
+
+def declared(text, seats, without_ballot=None):
     """Ballots declared after a roll call, and the sentences that name nobody uniquely.
 
     "Г-н Х. Y казва, че не е успял да гласува и гласът му да се зачете „За“" gives a ballot for the seat Х. Y;
     "…че е гласувал „За“, но гласът му да се зачете „Против“" keeps the recorded vote as `was`. Several names
     in one sentence each get the ballot. A name that is not exactly one seat is never guessed: its sentence
     goes to the notes (once), and the names of that sentence that did resolve still count.
+
+    `without_ballot`, the seats with no ballot in this vote's roll call, lets one kind of damaged name through: in
+    a sentence of the "не е успял да гласува" kind, a surname that OCR damaged by one letter resolves when the
+    seat it is near is one of these (see _resolve_damaged). Its ballot carries `read`, the name as the text has
+    it, so that a reader sees it was read through damage. Without `without_ballot` no damaged name resolves.
     """
     text = re.sub(r'(?i)([гд]-)\s+(н|жа|р)', r'\1\2', re.sub(r'\s+', ' ', text))
     text = re.sub(r'(?i)([гд]-(?:н|жа|р))(?=[А-Я])', r'\1 ', text)
@@ -162,11 +304,19 @@ def declared(text, seats):
         quote = text[start:ballot.end()].strip()
         prev_end = ballot.end()
         was = _WAS.search(text, verb.end(), ballot.start())
-        names = [_resolve(segment, seats) for segment in _NAME_SPLIT.split(text[start:verb.start()]) if segment.strip()]
-        for name in names:
+        missed = not was and _MISSED.search(text, verb.end(), ballot.start())
+        names = []
+        for segment in _NAME_SPLIT.split(text[start:verb.start()]):
+            if not segment.strip():
+                continue
+            name, read = _resolve(segment, seats), None
+            if not name and missed and without_ballot is not None:
+                name = _resolve_damaged(segment, seats, without_ballot)
+                read = segment.strip() if name else None
+            names.append(name)
             if name:
-                ballots.append({'name': name, 'vote': _vote(ballot),
-                                'was': _vote(was) if was else None, 'quote': quote})
+                ballots.append({'name': name, 'vote': _vote(ballot), 'was': _vote(was) if was else None,
+                                'quote': quote, **({'read': read} if read else {})})
         if not names or None in names:
             notes.append(quote)
     return ballots, notes
