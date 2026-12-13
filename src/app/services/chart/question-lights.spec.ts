@@ -214,6 +214,13 @@ describe('checkQuestions', () => {
     expect(problemsWith({ chip: { id: 'group:nope' } })).toEqual([jasmine.stringContaining('group:nope')]);
   });
 
+  it('reports a chip named with a term in which it lights no mandate', () => {
+    /* The group was formed in the council of 2023, and nobody was independent in 2019. */
+    expect(problemsWith({ chip: { id: 'group:ss', term: '2019' } })).toEqual([jasmine.stringContaining('group:ss')]);
+    expect(problemsWith({ chip: { id: 'independent', term: '2019' } })).toEqual([jasmine.stringContaining('2019')]);
+    expect(problemsWith({ chip: { id: 'group:ss', term: '2023' } })).toEqual([]);
+  });
+
   it('reports a committee the file does not have', () => {
     expect(problemsWith({ posts: [{ committee: 'nope' }] })).toEqual([jasmine.stringContaining('nope')]);
     const parts = [...sound.parts!, { text: '.', card: { committee: 'nope', role: 'chair' as const, fullName: VUCHEV } }];

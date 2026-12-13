@@ -27,7 +27,7 @@
   },
   {
     "id": "committees-vote-2024",
-    "question": "Знаеш ли чии гласове избраха ръководствата на комисиите през 2024 г.?",
+    "question": "Знаеш ли как гласуваха независимите от листата на „Възраждане“, когато съветът избра ръководствата на комисиите през 2024 г.?",
     "parts": [
       {
         "text": "На 8 февруари 2024 г. "
@@ -94,7 +94,7 @@
         "strong": true
       },
       {
-        "text": " – "
+        "text": ", четирима от тях независими от същия ден – "
       },
       {
         "text": "гласуват „за“",
@@ -153,7 +153,7 @@
         "text": " от "
       },
       {
-        "text": "ГЕРБ",
+        "text": "ГЕРБ–СДС",
         "strong": true
       },
       {
@@ -162,6 +162,7 @@
       {
         "text": "Антон Хекимян",
         "id": "committees-vote-2024-corruption",
+        "strong": true,
         "posts": [
           {
             "committee": "corruption",
@@ -253,6 +254,27 @@
             "committee": "economy",
             "body": "gerb",
             "from": "2011-11-14",
+            "to": "2015-11-12",
+            "only": true
+          },
+          {
+            "committee": "economy",
+            "body": "gerb",
+            "from": "2015-11-16",
+            "to": "2019-11-12",
+            "only": true
+          },
+          {
+            "committee": "economy",
+            "body": "gerb",
+            "from": "2019-11-19",
+            "to": "2023-11-13",
+            "only": true
+          },
+          {
+            "committee": "economy",
+            "body": "gerb",
+            "from": "2024-02-22",
             "to": null,
             "only": true
           }
@@ -269,20 +291,48 @@
             "committee": "finance",
             "body": "gerb",
             "from": "2011-11-14",
+            "to": "2015-11-12",
+            "only": true
+          },
+          {
+            "committee": "finance",
+            "body": "gerb",
+            "from": "2015-11-16",
+            "to": "2019-11-12",
+            "only": true
+          },
+          {
+            "committee": "finance",
+            "body": "gerb",
+            "from": "2019-11-19",
+            "to": "2023-11-13",
+            "only": true
+          },
+          {
+            "committee": "finance",
+            "body": "gerb",
+            "from": "2024-02-22",
             "to": null,
             "only": true
           }
         ]
       },
       {
-        "text": " председателите са от "
+        "text": " председателите са избрани от листите на "
       },
       {
         "text": "ГЕРБ",
         "strong": true
       },
       {
-        "text": " четири мандата подред."
+        "text": " (от 2019 г. – на "
+      },
+      {
+        "text": "ГЕРБ–СДС",
+        "strong": true
+      },
+      {
+        "text": ") четири мандата подред."
       }
     ],
     "posts": [
@@ -290,6 +340,27 @@
         "committee": "economy",
         "body": "gerb",
         "from": "2011-11-14",
+        "to": "2015-11-12",
+        "only": true
+      },
+      {
+        "committee": "economy",
+        "body": "gerb",
+        "from": "2015-11-16",
+        "to": "2019-11-12",
+        "only": true
+      },
+      {
+        "committee": "economy",
+        "body": "gerb",
+        "from": "2019-11-19",
+        "to": "2023-11-13",
+        "only": true
+      },
+      {
+        "committee": "economy",
+        "body": "gerb",
+        "from": "2024-02-22",
         "to": null,
         "only": true
       },
@@ -297,6 +368,27 @@
         "committee": "finance",
         "body": "gerb",
         "from": "2011-11-14",
+        "to": "2015-11-12",
+        "only": true
+      },
+      {
+        "committee": "finance",
+        "body": "gerb",
+        "from": "2015-11-16",
+        "to": "2019-11-12",
+        "only": true
+      },
+      {
+        "committee": "finance",
+        "body": "gerb",
+        "from": "2019-11-19",
+        "to": "2023-11-13",
+        "only": true
+      },
+      {
+        "committee": "finance",
+        "body": "gerb",
+        "from": "2024-02-22",
         "to": null,
         "only": true
       }

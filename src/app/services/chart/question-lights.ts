@@ -112,7 +112,13 @@ export function checkQuestions(questions: readonly CouncilQuestion[], council: C
         say(`no councillor ${fullName}${term === undefined ? '' : ` in the term ${term}`}`);
       }
     }
-    if (lights.chip && !chips.has(lights.chip.id)) say(`no chip „${lights.chip.id}“ in the legend`);
+    /* A chip of the legend lights some mandate, but not in every term: one
+       named with a term must hold a mandate in it, as a councillor's must. */
+    const chip = lights.chip;
+    if (chip && !chips.has(chip.id)) say(`no chip „${chip.id}“ in the legend`);
+    else if (chip && !council.councillors.some(mandateMatcher({ chip })!)) {
+      say(`no mandate of the chip „${chip.id}“${chip.term === undefined ? '' : ` in the term ${chip.term}`}`);
+    }
     for (const target of lights.posts ?? []) checkPost(target, say);
     if (lights.ballots) checkBallots(lights.ballots, say);
   }
