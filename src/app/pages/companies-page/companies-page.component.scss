@@ -547,3 +547,10 @@
   font-size: 0.85rem;
   color: var(--pg-ink-2);
 }
+
+/* The lists end on a card's border, with no padding under them that would
+   set the line „Последна актуализация“ apart, as the roster does on the
+   timeline. */
+app-last-updated {
+  margin-top: 1.5rem;
+}

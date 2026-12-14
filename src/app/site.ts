@@ -59,3 +59,9 @@ export function shareUrl(path: string): string {
 export function fileUrl(path: string): string {
   return `${SITE_URL}/${path.replace(/^\/+/, '')}`;
 }
+
+/** The day the data was last brought up to date, as an ISO day: the line
+    „Последна актуализация“ at the end of the timeline, `/obshtinski-savetnitsi` and
+    `/obshtinski-druzhestva` (`component/last-updated`).
+    Set by hand when the data changes. */
+export const LAST_UPDATED = '2026-12-10';

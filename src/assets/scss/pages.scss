@@ -30,6 +30,13 @@
   max-width: 100rem;
 }
 
+/* A page that ends on the line „Последна актуализация“ leaves the room
+   under it to the line's own padding, so that it stands as far over the
+   footer as it does on the timeline. */
+.pg:has(> app-last-updated) {
+  padding-bottom: 0;
+}
+
 /* The councillors' chart: a column a term, as wide as the window, so the
    names in the bars are cut as little as the screen allows. */
 .pg--full {

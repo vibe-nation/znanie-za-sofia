@@ -1,0 +1,17 @@
+/* The last line of the page's content, centred, a little smaller than the
+   text and a shade quieter. The width and the side padding are those of the section
+   above it (`management-roster`), whose bottom padding already sets it apart,
+   so it keeps little room of its own above the footer. */
+:host {
+  display: block;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 1.375rem 1.5rem;
+  color: #64748b;
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+p {
+  margin: 0;
+}

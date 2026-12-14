@@ -10,6 +10,7 @@ import { NavigationComponent } from '../../component/navigation/navigation.compo
 import { CouncillorsChartComponent } from '../../component/councillors-chart/councillors-chart.component';
 import { CommitteesChartComponent } from '../../component/committees-chart/committees-chart.component';
 import { CouncilQuestionsComponent } from '../../component/council-questions/council-questions.component';
+import { LastUpdatedComponent } from '../../component/last-updated/last-updated.component';
 import { DetailCardBodyComponent } from '../../component/detail-card-body/detail-card-body.component';
 import type { PersonEntry, TimelineEvent } from '../../models';
 import { councillorOfBar } from '../../services/chart/bar-person';
@@ -53,7 +54,7 @@ const DESCRIPTION =
  */
 @Component({
   selector: 'app-councillors-page',
-  imports: [NavigationComponent, CouncilQuestionsComponent, CouncillorsChartComponent, CommitteesChartComponent, DetailCardBodyComponent],
+  imports: [NavigationComponent, CouncilQuestionsComponent, CouncillorsChartComponent, CommitteesChartComponent, DetailCardBodyComponent, LastUpdatedComponent],
   providers: [provideEchartsCore({ echarts })],
   styleUrl: './councillors-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -101,6 +102,7 @@ const DESCRIPTION =
       } @placeholder {
         <p class="council-text pg-lead">Столичен общински съвет от 1995 г. насам.</p>
       }
+      <app-last-updated />
     </main>
 
     <div class="detail-panel" [class.open]="!!content()">

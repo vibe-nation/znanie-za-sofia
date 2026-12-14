@@ -110,6 +110,7 @@ import { SegmentedComponent, SegmentedOption } from '../component/segmented/segm
 import { LinesLegendComponent } from '../component/lines-legend/lines-legend.component';
 import { DatedItem, adjustImpreciseOverlaps, civilDay } from '../services/utils';
 import { ToplofikaciaGovernanceComponent } from '../component/toplofikacia-governance/toplofikacia-governance.component';
+import { LastUpdatedComponent } from '../component/last-updated/last-updated.component';
 import { ManagementRosterComponent } from '../component/management-roster/management-roster.component';
 import { CompanyParties, tieRoleParties } from '../services/chart/company-parties';
 import { EMPTY_MANAGEMENT, ManagementRoster, managementRoster } from '../services/management-roster';
@@ -526,6 +527,7 @@ function prefersReducedMotion(): boolean {
     SegmentedComponent,
     ToplofikaciaGovernanceComponent,
     ManagementRosterComponent,
+    LastUpdatedComponent,
   ],
   templateUrl: './index.component.html',
   providers: [provideEchartsCore({ echarts })],

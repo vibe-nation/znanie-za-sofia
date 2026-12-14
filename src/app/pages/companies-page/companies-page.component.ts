@@ -8,6 +8,7 @@ import { DataZoomComponent, GridComponent, MarkLineComponent, TooltipComponent }
 import { CanvasRenderer } from 'echarts/renderers';
 import { catchError, forkJoin, map, of } from 'rxjs';
 import { CompaniesChartComponent } from '../../component/companies-chart/companies-chart.component';
+import { LastUpdatedComponent } from '../../component/last-updated/last-updated.component';
 import { DetailCardBodyComponent } from '../../component/detail-card-body/detail-card-body.component';
 import { NavigationComponent } from '../../component/navigation/navigation.component';
 import { FoldTextComponent } from '../../component/fold-text/fold-text.component';
@@ -41,7 +42,7 @@ const DESCRIPTION =
  */
 @Component({
   selector: 'app-companies-page',
-  imports: [NgTemplateOutlet, NavigationComponent, CompaniesChartComponent, DetailCardBodyComponent, FoldTextComponent],
+  imports: [NgTemplateOutlet, NavigationComponent, CompaniesChartComponent, DetailCardBodyComponent, FoldTextComponent, LastUpdatedComponent],
   providers: [provideEchartsCore({ echarts })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:keydown.escape)': 'close()' },
@@ -231,6 +232,7 @@ const DESCRIPTION =
           <p class="pg-empty">Избраното в търсенето е сред видовете дружества, скрити с филтъра над графиката.</p>
         </div>
       }
+      <app-last-updated />
     </main>
 
     <div class="detail-panel" [class.open]="!!content()">
