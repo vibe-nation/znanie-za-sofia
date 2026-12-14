@@ -22,11 +22,10 @@
     </button>
   }
 
-  <!-- The chart's view controls, in the header: the bars in
-       colour or grey, then how the lines under the roles state their amounts —
-       their numbers on or off, the magnitude, the currency — after the
-       arrows through the events while one is selected. At the header's right
-       edge; on a narrow header a row of their own under the picks. -->
+  <!-- The chart's view controls, in the header: the arrows through the
+       events while one is selected. At the header's right edge; on a narrow
+       header a row of their own under the picks. How the lines state their
+       amounts is set over the chart, beside its title. -->
   <div class="view-controls">
     <!-- Prev/next event, shown while an event is selected. Among the view
          controls, so stepping through events doesn't move with the card. The
@@ -56,13 +55,6 @@
       </span>
     }
 
-    @if (lines().length) {
-      <div class="money-controls">
-        <app-segmented [options]="labelOptions" [value]="lineLabels()" (selected)="toggleLineLabels()" />
-        <app-segmented label="Мерна единица" [options]="scales()" [value]="scaleShown()" (selected)="setMagnitude($event)" />
-        <app-segmented label="Валута" [options]="currencies" [value]="money().currency" (selected)="setCurrency($event)" />
-      </div>
-    }
   </div>
 </app-navigation>
 
@@ -78,7 +70,21 @@
       <!-- The chart's title: what its bars and lines are about, in the words
            of the site's description (`site.ts`), so a reader coming from the
            band above knows the chart answers to the same subject. -->
-      <h2 class="dossier-title" id="dossier-title">Управлението и финансите на „Топлофикация София“</h2>
+      <div class="dossier-head">
+        <div class="dossier-head-row">
+          <h2 class="dossier-title" id="dossier-title">Управлението и финансите на „Топлофикация София“</h2>
+          <!-- How the lines state their amounts — their numbers on the points
+               or not, the magnitude, the currency: on the chart they change,
+               beside its title, at its right edge, over the lines' legend. -->
+          @if (lines().length) {
+            <div class="money-controls">
+              <app-segmented [options]="labelOptions" [value]="lineLabels()" (selected)="toggleLineLabels()" />
+              <app-segmented label="Мерна единица" [options]="scales()" [value]="scaleShown()" (selected)="setMagnitude($event)" />
+              <app-segmented label="Валута" [options]="currencies" [value]="money().currency" (selected)="setCurrency($event)" />
+            </div>
+          }
+        </div>
+      </div>
       <div class="dossier-canvas-wrap">
         <div
           #dossierCanvas

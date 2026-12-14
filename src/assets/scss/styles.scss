@@ -1087,12 +1087,51 @@ body:has(.roles-panel.open) {
   overflow: hidden;
 }
 
+/* The row over the canvas: the chart's title in the middle, the lines' money
+   switches at its right edge. Three columns, the outer two of a width, so the
+   title stays centred on the chart whatever the switches take. Where the
+   chart is too narrow for the three side by side (the switches are about
+   385px, the title about 405px: 1203px with the gaps), the switches go under
+   the title, centred too. */
+.dossier-head {
+  container: dossier-head / inline-size;
+  padding: 0.75rem 1.375rem 0.25rem;
+}
+
+.dossier-head-row {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 0.5rem 1rem;
+
+  > .dossier-title {
+    grid-column: 2;
+  }
+
+  > .money-controls {
+    grid-column: 3;
+    justify-self: end;
+  }
+}
+
+@container dossier-head (max-width: 1240px) {
+  .dossier-head-row {
+    grid-template-columns: 1fr;
+
+    > .dossier-title,
+    > .money-controls {
+      grid-column: 1;
+      justify-self: center;
+      justify-content: center;
+    }
+  }
+}
+
 /* The chart's title, over the canvas: centred and in ink, at the size of the
    governance band's headings above it, a step bolder, as it names the whole
    chart and not one of its parts. */
 .dossier-title {
   margin: 0;
-  padding: 0.75rem 1.375rem 0.25rem;
   text-align: center;
   font-size: 1.05rem;
   font-weight: 600;
@@ -2478,11 +2517,11 @@ button.person-token-remove {
   }
 }
 
-/* The chart's view controls, at the header's right edge: the lines' money
-   switches — the numbers on the points, the magnitude, the currency. They
-   keep together, and on a phone wrap among themselves, to the right. */
+/* The chart's view controls, at the header's right edge (the arrows
+   through the events), and the lines' money switches over the chart — the
+   numbers on the points, the magnitude, the currency. Each keeps together,
+   and on a phone wraps among itself, to the right. */
 .view-controls,
-/* Shrinks with the view controls on a phone, so its own wrap can work. */
 .money-controls {
   flex: 0 1 auto;
   min-width: 0;
