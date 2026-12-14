@@ -24,6 +24,12 @@
     "photoPage": "https://sbplr-pancharevo.com/екип/"
   },
   {
+    "name": "Анна Николаева Славова",
+    "photo": "assets/company-people/anna-slavova.jpg",
+    "photoSource": "https://mbalklementina.com/wp-content/uploads/2022/11/annaslavova.jpeg",
+    "photoPage": "https://mbalklementina.com/ръководство/"
+  },
+  {
     "name": "Антоний Венциславов Кръстев",
     "photo": "assets/company-people/antoniy-krastev.jpg",
     "photoSource": "https://upload.wikimedia.org/wikipedia/commons/d/de/Antoniy_Krustev_%2841NS%29.png",
@@ -148,6 +154,12 @@
     "photo": "assets/company-people/zornitsa-ivanova.jpg",
     "photoSource": "https://www.registryagency.bg/media/filer_public/2018/04/18/zornica_daskalova.jpg",
     "photoPage": "https://www.registryagency.bg/bg/prestsentar/novini/nov-izplnitelen-direktor-agenciya-po-vpisvaniya/"
+  },
+  {
+    "name": "Ивайло Касчиев",
+    "photo": "assets/company-people/ivaylo-kaschiev.jpg",
+    "photoSource": "https://greentransition.bg/storage/speakers/01KSJC18WMY7S9SFDNZWF13YBC.jpg",
+    "photoPage": "https://greentransition.bg/govoritel/ivaylo-kastchiev"
   },
   {
     "name": "Иван Атанасов Костов",
