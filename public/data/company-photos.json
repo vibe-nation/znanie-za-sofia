@@ -18,10 +18,28 @@
     "photoPage": "https://www.samokov.bg/en/angel-djorgov"
   },
   {
+    "name": "Андрей Иванов Андреев",
+    "photo": "assets/company-people/andrey-andreev.jpg",
+    "photoSource": "https://sbplr-pancharevo.com/wp-content/uploads/2026/02/dr-andrei-andreev.jpg",
+    "photoPage": "https://sbplr-pancharevo.com/екип/"
+  },
+  {
     "name": "Антоний Венциславов Кръстев",
     "photo": "assets/company-people/antoniy-krastev.jpg",
     "photoSource": "https://upload.wikimedia.org/wikipedia/commons/d/de/Antoniy_Krustev_%2841NS%29.png",
     "photoPage": "https://commons.wikimedia.org/wiki/File:Antoniy_Krustev_(41NS).png"
+  },
+  {
+    "name": "Аркади Георгиев Иванов",
+    "photo": "assets/company-people/arkadi-ivanov.jpg",
+    "photoSource": "https://web.archive.org/web/2024id_/http://www.4mbal.bg/wp-content/uploads/2015/08/arkadi-ivanov.150x150.jpg",
+    "photoPage": "https://web.archive.org/web/20241104085709/https://4mbal.bg/управление/"
+  },
+  {
+    "name": "Борил Петров Петров",
+    "photo": "assets/company-people/boril-petrov.jpg",
+    "photoSource": "https://mbalklementina.com/wp-content/uploads/2022/11/r1.jpeg",
+    "photoPage": "https://web.archive.org/web/20240415213321/https://mbalklementina.com/%D1%80%D1%8A%D0%BA%D0%BE%D0%B2%D0%BE%D0%B4%D1%81%D1%82%D0%B2%D0%BE/"
   },
   {
     "name": "Борислав Арнаудов",
@@ -34,6 +52,12 @@
     "photo": "assets/company-people/borislav-milanov.jpg",
     "photoSource": "http://old.sds.bg/assets/2017/06/BMilanov%20(2)-1498638899.jpg",
     "photoPage": "https://old.sds.bg/faces/7705-borislav-milanov"
+  },
+  {
+    "name": "Борислав Хараламбиев Димитров",
+    "photo": "assets/company-people/borislav-dimitrov.jpg",
+    "photoSource": "https://sbalozsofia.com/wp-content/uploads/2023/03/dimitrov.jpg",
+    "photoPage": "https://sbalozsofia.com/upravlenie/"
   },
   {
     "name": "Венцислав Бенов",
@@ -66,10 +90,22 @@
     "photoPage": "https://www.24chasa.bg/novini/article/480474"
   },
   {
+    "name": "Гергана Кирилова Коларова",
+    "photo": "assets/company-people/gergana-kolarova.jpg",
+    "photoSource": "https://web.archive.org/web/20180114194744id_/http://1agb.com/media/1363/д-р-гергана-коларова.jpg",
+    "photoPage": "https://web.archive.org/web/20180114194744/http://1agb.com/za-bolnicata/ekip/"
+  },
+  {
     "name": "Деляна Антонова Панайотова",
     "photo": "assets/company-people/delyana-panayotova.jpg",
     "photoSource": "https://webnews.bg/uploads/images/29/3529/583529/1200x675.jpg?_=1660027484",
     "photoPage": "https://news.bg/politics/delyana-panayotova-poema-dnsk.html"
+  },
+  {
+    "name": "Димитър Делчев Русенов",
+    "photo": "assets/company-people/dimitar-rusenov.jpg",
+    "photoSource": "https://mbalklementina.com/wp-content/uploads/2022/11/r2.png",
+    "photoPage": "https://mbalklementina.com/ръководство/"
   },
   {
     "name": "Димитър Здравков Георгиев",
@@ -114,16 +150,34 @@
     "photoPage": "https://www.registryagency.bg/bg/prestsentar/novini/nov-izplnitelen-direktor-agenciya-po-vpisvaniya/"
   },
   {
+    "name": "Иван Атанасов Костов",
+    "photo": "assets/company-people/ivan-kostov.jpg",
+    "photoSource": "https://img.capital.bg/shimg/zx1278_4521066.jpg",
+    "photoPage": "https://www.capital.bg/politika_i_ikonomika/zdraveopazvane/2023/08/25/4521065_bashtin_dom/"
+  },
+  {
     "name": "Йовелина Нейчева Тихова",
     "photo": "assets/company-people/yovelina-tihova.jpg",
     "photoSource": "https://stolica.bg/wp-content/uploads/2026/05/share_collage_(2).jpg",
     "photoPage": "https://stolica.bg/oshte/iovelina-tihova-e-noviyat-oblasten-upravitel-na-sofiya"
   },
   {
+    "name": "Константин Иванов Маленов",
+    "photo": "assets/company-people/konstantin-malenov.jpg",
+    "photoSource": "https://1agb.com/media/1025/константин-маленов.jpg",
+    "photoPage": "https://web.archive.org/web/20210507041241/http://1agb.com/za-bolnicata/ekip/"
+  },
+  {
     "name": "Лозан Александров Такев",
     "photo": "assets/company-people/lozan-takev.jpg",
     "photoSource": "https://bnt.bg/f/media_video/o/410/9de7a15a219160665230be8ec3439444.png",
     "photoPage": "https://bnt.bg/news/edna-legenda-na-80-bogatata-tvorcheska-biografiya-na-lozan-takev-v410998-347206news.html"
+  },
+  {
+    "name": "Любомир Димитров Денчев",
+    "photo": "assets/company-people/lyubomir-denchev.jpg",
+    "photoSource": "https://mbalklementina.com/wp-content/uploads/2025/12/Неозаглавен-дизайн.jpg",
+    "photoPage": "https://mbalklementina.com/ръководство/"
   },
   {
     "name": "Любомир Иванов Ковачев",
@@ -136,6 +190,12 @@
     "photo": "assets/company-people/margarita-aleksandrova-manova.jpg",
     "photoSource": "https://abcnews.bg/pic/posts/2021-07/16258304881640/gals/IMG-20210709-WA0002.webp",
     "photoPage": "https://abcnews.bg/bg/news/16258304881640/vnuchkata-na-lichniya-lekar-na-tsar-boris-iii-e-kandidat-za-deputat-ot-gerb-"
+  },
+  {
+    "name": "Маржена Луция Риш-Панова",
+    "photo": "assets/company-people/marzhena-rish-panova.jpg",
+    "photoSource": "https://1agb.com/images/2021/09/мажена-панова.jpg",
+    "photoPage": "https://1agb.com/za-bolnicata/ekip.html"
   },
   {
     "name": "Марчело Трифонов Доковски",
@@ -186,6 +246,12 @@
     "photoPage": "https://fakti.bg/bulgaria/888005-polina-vitanova-malko-chlenove-na-sik-shte-poluchat-bonusa-ot-25-lv"
   },
   {
+    "name": "Румен Любенов Велев",
+    "photo": "assets/company-people/rumen-velev.jpg",
+    "photoSource": "https://cdn4.focus.bg/fakti/photos/original/099/d-r-rumen-velev-balgarkite-vse-po-chesto-rajdat-poveche-ot-dve-deca-1.webp",
+    "photoPage": "https://www.fakti.bg/en/bulgaria/999985-d-r-rumen-velev-balgarkite-vse-po-chesto-rajdat-poveche-ot-dve-deca"
+  },
+  {
     "name": "Румяна Маринова Милова",
     "photo": "assets/company-people/rumyana-milova.jpg",
     "photoSource": "https://cache2.24chasa.bg/Images/Cache/752/Image_23559752_1200_0.jpg",
@@ -228,6 +294,12 @@
     "photoPage": "https://offnews.bg/obshtestvo/stoian-bratoev-veche-ne-e-shef-na-metroto-843267.html"
   },
   {
+    "name": "Таня Любомирова Андреева",
+    "photo": "assets/company-people/tanya-andreeva.jpg",
+    "photoSource": "https://upload.wikimedia.org/wikipedia/commons/8/8b/Tanya_Andreeva_%2842NS%29.png",
+    "photoPage": "https://www.parliament.bg/bg/MP/1478"
+  },
+  {
     "name": "Тони Владов Попов",
     "photo": "assets/company-people/toni-popov.jpg",
     "photoSource": "https://kritichno.bg/wp-content/uploads/2023/10/Тони.jpg",
@@ -244,6 +316,12 @@
     "photo": "assets/company-people/hristo-prodanov.jpg",
     "photoSource": "https://m.netinfo.bg/media/images/48660/48660141/orig-orig-hristo-prodanov.jpg",
     "photoPage": "https://dariknews.bg/novini/bylgariia/koj-e-hristo-prodanov-ministyr-na-turizma-2293859"
+  },
+  {
+    "name": "Цветомир Иванов Димитров",
+    "photo": "assets/company-people/tsvetomir-dimitrov.jpg",
+    "photoSource": "https://upmbal-sofia.com/wp-content/uploads/2026/04/Проф.-Д-р-Цветомир-Димитров.png",
+    "photoPage": "https://upmbal-sofia.com/ (страница „Управление“, копие в tmp/companies/health/web/raw-A/mbal-1-upravlenie.html)"
   },
   {
     "name": "Цветомир Петров Паунов",
