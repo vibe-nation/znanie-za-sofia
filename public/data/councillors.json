@@ -372,7 +372,8 @@
           "to": {
             "date": "2019-11-12"
           },
-          "quote": "The first sitting of Sofia municipal council after the local elections is held on November 12."
+          "quote": "Първото заседание на Столичния общински съвет след местните избори се провежда на 12 ноември.",
+          "quoteOriginal": "The first sitting of Sofia municipal council after the local elections is held on November 12."
         }
       ],
       "election": "2015-10-25"
@@ -4868,7 +4869,8 @@
           "from": {
             "date": "2008-04-19"
           },
-          "quote": "Bulgaria's weightlifting champion Galabin Boevski announced Saturday he is to hand in his resignation as a municipal councilor after his son shot at himself with a gas pistol while playing Russian roulette in a classroom."
+          "quote": "Българският шампион по вдигане на тежести Галабин Боевски обяви в събота, че ще подаде оставка като общински съветник, след като синът му стреля по себе си с газов пистолет, докато играе на руска рулетка в класна стая.",
+          "quoteOriginal": "Bulgaria's weightlifting champion Galabin Boevski announced Saturday he is to hand in his resignation as a municipal councilor after his son shot at himself with a gas pistol while playing Russian roulette in a classroom."
         },
         {
           "name": "СОС, Заседание No 13 от 29.05.2008 (дневен ред)",
@@ -5410,7 +5412,8 @@
         {
           "name": "Wikipedia, 41st National Assembly of Bulgaria (list of members)",
           "link": ["https://en.wikipedia.org/wiki/41st_National_Assembly_of_Bulgaria"],
-          "quote": "Sofia 24 | KzB | Petar Kurumbashev"
+          "quote": "София 24 | КзБ | Петър Курумбашев",
+          "quoteOriginal": "Sofia 24 | KzB | Petar Kurumbashev"
         },
         {
           "name": "СОС, Решение № 576 от 10.09.2009 г. (Протокол № 46) – промени в поименния състав на постоянните комисии (сканиран PDF; цитатът е преписан от изображението)",
@@ -6026,7 +6029,8 @@
         {
           "name": "Wikipedia, 41st National Assembly of Bulgaria (list of members)",
           "link": ["https://en.wikipedia.org/wiki/41st_National_Assembly_of_Bulgaria"],
-          "quote": "V. Tarnovo | Attack | Borislav Stoyanov"
+          "quote": "В. Търново | Атака | Борислав Стоянов",
+          "quoteOriginal": "V. Tarnovo | Attack | Borislav Stoyanov"
         },
         {
           "name": "СОС, Решение № 576 от 10.09.2009 г. (Протокол № 46) – промени в поименния състав на постоянните комисии (сканиран PDF; цитатът е преписан от изображението)",

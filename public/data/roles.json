@@ -343,7 +343,8 @@
             "to": {
               "date": "2011-11-08"
             },
-            "quote": "Yordanka Fandakova, and the new Sofia municipal councilors took Tuesday the oath of office."
+            "quote": "Йорданка Фандъкова и новите общински съветници на София положиха клетва във вторник.",
+            "quoteOriginal": "Yordanka Fandakova, and the new Sofia municipal councilors took Tuesday the oath of office."
           }
         ]
       },
@@ -368,7 +369,8 @@
             "from": {
               "date": "2011-11-08"
             },
-            "quote": "Yordanka Fandakova, and the new Sofia municipal councilors took Tuesday the oath of office."
+            "quote": "Йорданка Фандъкова и новите общински съветници на София положиха клетва във вторник.",
+            "quoteOriginal": "Yordanka Fandakova, and the new Sofia municipal councilors took Tuesday the oath of office."
           },
           {
             "name": "Йорданка Фандъкова се закле и встъпи в длъжност",
@@ -413,7 +415,8 @@
             "to": {
               "date": "2019-11-12"
             },
-            "quote": "The mayor of Sofia, Yordanka Fandakova, took an oath as the mayor of Sofia."
+            "quote": "Кметът на София Йорданка Фандъкова положи клетва като кмет на София.",
+            "quoteOriginal": "The mayor of Sofia, Yordanka Fandakova, took an oath as the mayor of Sofia."
           }
         ]
       },
@@ -438,7 +441,8 @@
             "from": {
               "date": "2019-11-12"
             },
-            "quote": "The mayor of Sofia, Yordanka Fandakova, took an oath as the mayor of Sofia."
+            "quote": "Кметът на София Йорданка Фандъкова положи клетва като кмет на София.",
+            "quoteOriginal": "The mayor of Sofia, Yordanka Fandakova, took an oath as the mayor of Sofia."
           },
           {
             "name": "Йорданка Фандъкова – Уикипедия",
@@ -857,7 +861,8 @@
           {
             "name": "BNT, „Sofia municipal council holds first sitting after the local elections“ (12.11.2019)",
             "link": ["https://bntnews.bg/news/sofia-municipal-council-holds-first-sitting-after-the-local-elections-1311133news.html"],
-            "quote": "The first sitting of Sofia municipal council after the local elections is held on November 12.",
+            "quote": "Първото заседание на Столичния общински съвет след местните избори се провежда на 12 ноември.",
+            "quoteOriginal": "The first sitting of Sofia municipal council after the local elections is held on November 12.",
             "to": {
               "date": "2019-11-12"
             }
@@ -1277,7 +1282,8 @@
             "link": [
               "https://www.publics.bg/en/news/1823/District_Heating_Sofia_is_again_owned_by_the_municipality.html"
             ],
-            "quote": "Yesterday the municipal council of the Bulgarian capital decided to take back from the state the ownership of the utility company"
+            "quote": "Вчера общинският съвет на българската столица реши да си върне от държавата собствеността върху дружеството",
+            "quoteOriginal": "Yesterday the municipal council of the Bulgarian capital decided to take back from the state the ownership of the utility company"
           },
           {
             "name": "District Heating Sofia is again owned by the municipality",
@@ -1286,7 +1292,8 @@
             "link": [
               "https://www.publics.bg/en/news/1823/District_Heating_Sofia_is_again_owned_by_the_municipality.html"
             ],
-            "quote": "The decision was taken with 40 votes “for”, 6 “against” and 5 “neutral”."
+            "quote": "Решението е взето с 40 гласа „за“, 6 „против“ и 5 „въздържал се“.",
+            "quoteOriginal": "The decision was taken with 40 votes “for”, 6 “against” and 5 “neutral”."
           }
         ]
       },
@@ -1328,7 +1335,8 @@
             "link": [
               "https://www.publics.bg/en/news/1823/District_Heating_Sofia_is_again_owned_by_the_municipality.html"
             ],
-            "quote": "Yesterday the municipal council of the Bulgarian capital decided to take back from the state the ownership of the utility company"
+            "quote": "Вчера общинският съвет на българската столица реши да си върне от държавата собствеността върху дружеството",
+            "quoteOriginal": "Yesterday the municipal council of the Bulgarian capital decided to take back from the state the ownership of the utility company"
           },
           {
             "name": "Одитен доклад „Топлофикация София“ ЕАД – Сметна палата",

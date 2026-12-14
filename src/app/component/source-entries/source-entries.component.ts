@@ -14,8 +14,9 @@ const KIND_ICON: Record<Exclude<SourceKind, 'pdf'>, string> = {
   document: 'file-text',
 };
 
-/** An event's sources: the lead one under „Източник“, the rest under „Други
- *  източници и контекст“. Shared by the timeline's side panel and the event page. */
+/** An event's sources, all under one heading: „Източник“, or „Източници“ for
+ *  more than one, as in the sibling projects. Shared by the timeline's side
+ *  panel and the event page. */
 @Component({
   selector: 'app-source-entries',
   imports: [LucideDynamicIcon, HumanDatePipe, HumanDateDiff, NgTemplateOutlet, TipDirective],
@@ -29,13 +30,12 @@ export class SourceEntriesComponent {
   /** The entries alone, in the data's order: the heading is whoever shows them's. */
   readonly bare = input(false, { transform: booleanAttribute });
 
-  readonly primarySource = computed<SourceRow | null>(() => this.sources()[0] ?? null);
-  /** „Други източници и контекст“ oldest first (undated ones last), in the side
-   *  panel and on the event page alike; the lead source stays where the dataset
-   *  puts it. */
-  readonly otherSources = computed<readonly SourceRow[]>(() =>
-    [...this.sources().slice(1)].sort((a, b) => (a.date ?? '\uffff').localeCompare(b.date ?? '\uffff'))
-  );
+  /** The lead source where the dataset puts it, then the rest oldest first
+   *  (undated ones last), in the side panel and on the event page alike. */
+  readonly ordered = computed<readonly SourceRow[]>(() => {
+    const [lead, ...rest] = this.sources();
+    return lead ? [lead, ...rest.sort((a, b) => (a.date ?? '\uffff').localeCompare(b.date ?? '\uffff'))] : [];
+  });
 
   iconFor(kind: Exclude<SourceKind, 'pdf'>): string {
     return KIND_ICON[kind];

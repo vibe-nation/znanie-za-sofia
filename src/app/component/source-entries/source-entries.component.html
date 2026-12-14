@@ -1,40 +1,26 @@
 <div class="dcb-src-root">
   @if (bare()) {
     <div class="dcb-source-list">
-      @for (row of sources(); track $index) {
+      @for (row of ordered(); track $index) {
         <ng-container *ngTemplateOutlet="sourceItem; context: { $implicit: row }" />
       }
     </div>
-  } @else if (primarySource(); as row) {
+  } @else if (ordered().length) {
     <section class="dcb-sources">
       <h4 class="dcb-section-title">
-        <span class="dcb-section-title-text">Източник</span>
+        <span class="dcb-section-title-text">{{ ordered().length === 1 ? 'Източник' : 'Източници' }}</span>
         <span class="dcb-section-title-rule"></span>
       </h4>
 
       <div class="dcb-source-list">
-        <ng-container *ngTemplateOutlet="sourceItem; context: { $implicit: row }" />
-      </div>
-    </section>
-  }
-
-  @if (!bare() && otherSources().length) {
-    <section class="dcb-sources">
-      <h4 class="dcb-section-title">
-        <span class="dcb-section-title-text">Други източници и контекст</span>
-        <span class="dcb-section-title-rule"></span>
-      </h4>
-
-      <div class="dcb-source-list">
-        @for (row of otherSources(); track $index) {
+        @for (row of ordered(); track $index) {
           <ng-container *ngTemplateOutlet="sourceItem; context: { $implicit: row }" />
         }
       </div>
     </section>
   }
 
-  <!-- One source renderer, used both for the lead source above and the list
-       below. What the document says leads the entry when there is a quote, and
+  <!-- One source renderer, used for every entry of the list above. What the document says leads the entry when there is a quote, and
        the document's own line — title, other copies, publisher and date —
        follows it as the citation, the way an attribution reads under a pull
        quote. Without a quote the title is all there is and heads the entry.
