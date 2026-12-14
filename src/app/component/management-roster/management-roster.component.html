@@ -5,10 +5,11 @@
     <!-- Today's people, a column a body, in the columns of the lists of
          those before them below, so that each body reads down from who sits
          there today to who sat there first. The executive director also
-         sits on the management board, and is under both. -->
+         sits on the management board, and is under both. No heading of
+         their own: the section's title says who runs the company, in the
+         present, and each one's „от …“ says since when. -->
     @if (roster().current.length) {
-      <h3 class="mgmt-sub">Днес</h3>
-      <div class="mgmt-bodies">
+      <div class="mgmt-bodies mgmt-bodies--today">
         @for (body of roster().current; track body.heading) {
           <section class="mgmt-body">
             <h4 class="mgmt-body-title">{{ body.heading }}</h4>

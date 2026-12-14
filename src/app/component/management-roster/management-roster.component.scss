@@ -146,6 +146,12 @@
   align-items: start;
 }
 
+/* Today's bodies come straight under the section's title, with no heading
+   of their own between: the room that heading took. */
+.mgmt-bodies--today {
+  margin-top: 1.5rem;
+}
+
 .mgmt-body-title {
   margin: 0 0 0.4rem;
   font-size: 1rem;
