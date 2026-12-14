@@ -1022,7 +1022,7 @@ describe('a question’s lights', () => {
     const widened = committeesChart(older, three, { roles, narrow: true, question: early }).dataZoom[0];
     expect(opening.start).toBeGreaterThan(0);
     expect(widened.start).toBeLessThan(opening.start);
-    expect(widened.end).toBe(100);
+    expect(widened.end).toBe(opening.end);
   });
 });
 

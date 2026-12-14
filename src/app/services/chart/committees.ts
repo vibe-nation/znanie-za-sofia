@@ -12,6 +12,7 @@ import {
   fade,
   mayorPartyText,
   mayorTenures,
+  openingWindow,
   runningCouncilTerm,
   stripes,
   windowHolding,
@@ -833,7 +834,8 @@ export function committeesChart(data: CommitteesData, council: CouncillorsData, 
   });
 
   /* The councils the elections will elect, by name over the empty years. */
-  const expected = expectedCouncils(runningCouncilTerm(council), elections);
+  const sitting = runningCouncilTerm(council);
+  const expected = expectedCouncils(sitting, elections);
   const min = new Date(firstSitting - DAY_MS);
   const max = new Date(
     Math.max(
@@ -844,9 +846,11 @@ export function committeesChart(data: CommitteesData, council: CouncillorsData, 
       ...elections.map((e) => ms(e.date))
     )
   );
-  const span = max.getTime() - min.getTime();
   const lastTwo = ms(terms.at(-2)?.value[0] ?? null) - DAY_MS;
-  const opening = window ?? { start: narrow && terms.length > 2 ? ((lastTwo - min.getTime()) / span) * 100 : 0, end: 100 };
+  /* The chart opens from its start, the last two councils alone on a phone,
+     to a day past the end of the council that sits today: the councils
+     still to be elected are there to scroll to. */
+  const opening = window ?? openingWindow(min.getTime(), max.getTime(), sitting, narrow && terms.length > 2 ? lastTwo : min.getTime());
   /* A question's posts out of view widen it, from the earliest start to the
      latest end, a post that still runs ending today. */
   const shown = held.filter(asks);

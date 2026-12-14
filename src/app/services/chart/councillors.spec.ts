@@ -7,7 +7,7 @@ import {
   FULL_WINDOW,
   TERMS_SERIES_ID,
   fade,
-  defaultWindow,
+  openingWindow,
   councillorFacts,
   councillorHits,
   councillorRowTop,
@@ -420,14 +420,26 @@ describe('years in the council', () => {
 });
 
 describe('the opening window', () => {
-  it('shows the last twenty years of a longer axis', () => {
-    const w = defaultWindow(new Date('1995-11-18'), new Date('2025-11-18'));
-    expect(w.end).toBe(100);
-    expect(w.start).toBeCloseTo(33.3, 0);
+  const day = 24 * 3600 * 1000;
+  const min = Date.parse('1995-11-17');
+  const max = Date.parse('2035-11-01');
+  const term = { value: ['2023-11-14', '2027-11-14'] as [string, string] };
+
+  it('runs from the axis’ start to a day past the end of the sitting council', () => {
+    const w = openingWindow(min, max, term);
+    expect(w.start).toBe(0);
+    expect(min + (w.end / 100) * (max - min)).toBeCloseTo(Date.parse('2027-11-14') + day, -3);
   });
 
-  it('shows all of an axis shorter than twenty years', () => {
-    expect(defaultWindow(new Date('2019-11-12'), new Date('2025-11-18'))).toEqual(FULL_WINDOW);
+  it('starts where it is told to', () => {
+    const from = Date.parse('2019-11-11');
+    const w = openingWindow(min, max, term, from);
+    expect(min + (w.start / 100) * (max - min)).toBeCloseTo(from, -3);
+  });
+
+  it('runs to the axis’ end without a sitting council, and no further than it', () => {
+    expect(openingWindow(min, max, undefined)).toEqual(FULL_WINDOW);
+    expect(openingWindow(min, Date.parse('2027-11-14'), term).end).toBe(100);
   });
 });
 

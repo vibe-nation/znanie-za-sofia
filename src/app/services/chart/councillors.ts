@@ -510,6 +510,7 @@ export function councillorRowTop(data: CouncillorsData, fullNames: readonly stri
 }
 
 const YEAR_MS = 365.25 * 24 * 3600 * 1000;
+const DAY_MS = 24 * 3600 * 1000;
 
 /**
  * How long each person sat on the council, in whole years: every mandate's
@@ -578,15 +579,19 @@ export interface ZoomWindow {
 
 export const FULL_WINDOW: ZoomWindow = { start: 0, end: 100 };
 
-/** How many years the chart opens on, the latest. */
-export const DEFAULT_YEARS = 20;
-
-/** The window of the last `DEFAULT_YEARS` of the axis, the whole of it if shorter. */
-export function defaultWindow(min: Date | undefined, max: Date): ZoomWindow {
-  if (!min) return FULL_WINDOW;
-  const span = max.getTime() - min.getTime();
-  const start = ((max.getTime() - DEFAULT_YEARS * YEAR_MS - min.getTime()) / span) * 100;
-  return { start: Math.max(0, start), end: 100 };
+/** The window the council's charts open on, in per cent of an axis from
+    `min` to `max` (ms): from `from` (the axis' start without it) to a day
+    past the end of the council that sits today, `term`. The axis runs on
+    to the end of the councils the elections still to come will elect, an
+    empty stretch to scroll to rather than to open on; the day more keeps
+    the mandate's last day in view. Without a sitting council, to the
+    axis' end. */
+export function openingWindow(min: number, max: number, term: Pick<Term, 'value'> | undefined, from = min): ZoomWindow {
+  const span = max - min;
+  if (span <= 0) return FULL_WINDOW;
+  const percent = (t: number) => Math.min(100, Math.max(0, ((t - min) / span) * 100));
+  const end = term?.value[1] ? percent(ms(term.value[1]) + DAY_MS) : 100;
+  return { start: Math.min(percent(from), end), end };
 }
 
 /** The window, if it holds `from`–`to` (ms, on an axis from `min` to `max`);
@@ -805,7 +810,7 @@ export function councillorsChart(
      leaves out a mark line that falls on the axis' very edge, and with it
      the first council's name. */
   const firstSitting = data.terms.map((t) => t.value[0]).sort()[0];
-  const min = firstSitting ? new Date(new Date(firstSitting).getTime() - 24 * 3600 * 1000) : undefined;
+  const min = firstSitting ? new Date(new Date(firstSitting).getTime() - DAY_MS) : undefined;
   const mayorTerm = offset ? runningTerm(mayors?.mandate, Date.now()) : undefined;
   const max = new Date(
     Math.max(
@@ -814,9 +819,10 @@ export function councillorsChart(
       ...elections.map((e) => ms(e.date))
     )
   );
-  /* The chart opens on the last twenty years, the five latest councils;
-     the slider and the wheel reach back to 1995. */
-  const view = window ?? defaultWindow(min, max);
+  /* The chart opens on all the councils, from 1995 to a day past the end of
+     the one that sits today; the slider and the wheel reach the councils
+     still to be elected. */
+  const view = window ?? (min ? openingWindow(min.getTime(), max.getTime(), term) : FULL_WINDOW);
   /* A question's bars out of view widen it, from the earliest start to the
      latest end, a mandate that still runs ending today. */
   const asks = asked ? data.councillors.filter(asked) : [];
