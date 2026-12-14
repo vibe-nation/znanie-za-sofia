@@ -105,7 +105,6 @@ import {
   storeLabels,
   storeMoney,
 } from '../services/chart/money';
-import { ChartZoomNoteComponent } from '../component/chart-zoom-note/chart-zoom-note.component';
 import { SegmentedComponent, SegmentedOption } from '../component/segmented/segmented.component';
 import { LinesLegendComponent } from '../component/lines-legend/lines-legend.component';
 import { DatedItem, adjustImpreciseOverlaps, civilDay } from '../services/utils';
@@ -512,7 +511,6 @@ function prefersReducedMotion(): boolean {
     NgTemplateOutlet,
     NavigationComponent,
     NgxEchartsDirective,
-    ChartZoomNoteComponent,
     DetailCardBodyComponent,
     CdkDropList,
     CdkDrag,

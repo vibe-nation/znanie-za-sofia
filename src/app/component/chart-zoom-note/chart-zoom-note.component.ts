@@ -13,7 +13,9 @@ export class ZoomKnown {
 /* What zooms a chart: a line under its right end and, when the wheel is turned
    over the chart without Ctrl, the same at the foot of the window. It is also
    what keeps such a turn from the chart (`ctrl-wheel.ts`), so a chart whose
-   ECharts option zooms by the wheel needs one under it. */
+   ECharts option zooms by the wheel needs one under it, unless the wheel alone
+   is meant to zoom it: the timeline's chart, which fills the window under the
+   toolbar, so a reader scrolling the page is not caught in it. */
 @Component({
   selector: 'app-chart-zoom-note',
   templateUrl: './chart-zoom-note.component.html',

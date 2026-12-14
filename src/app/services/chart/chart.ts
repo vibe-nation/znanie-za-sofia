@@ -401,6 +401,9 @@ export function timeline(
          clip themselves (`clipRectByRect` in `buildGanttChart`), and the value
          axes are ranged from the window by the page, not from what is kept. */
       filterMode: 'none',
+      /* The wheel alone zooms the years, with no Ctrl (`ctrl-wheel.ts` is not
+         set on this chart): it fills the window under the toolbar, so the page
+         has little to scroll past it. */
     },
   ];
 

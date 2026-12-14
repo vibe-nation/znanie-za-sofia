@@ -2275,39 +2275,11 @@ button.person-token-remove {
    read; centred, a little under the years of its axis. Drawn up into the room the canvas leaves under them,
    but less than that room: further up it ran into them. */
 .dossier-hint {
-  margin: 0;
+  margin: -0.75rem 1.375rem 0.75rem;
   text-align: center;
   font-size: 0.8rem;
   line-height: 1.3;
   color: var(--ink-2);
-}
-
-/* The line under the chart: the hint in its middle, what zooms the chart at its
-   right end. A narrow window has no room for both on one line. */
-.dossier-foot {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: baseline;
-  gap: 0.25rem 1rem;
-  margin: -0.75rem 1.375rem 0.75rem;
-
-  > .dossier-hint {
-    grid-column: 2;
-  }
-
-  @media (max-width: 1400px) {
-    grid-template-columns: minmax(0, 1fr);
-
-    > .dossier-hint {
-      grid-column: 1;
-    }
-  }
-}
-
-.dossier-zoom-note p:first-child {
-  margin: 0;
-  font-size: 0.8rem;
-  line-height: 1.3;
 }
 
 /* ───── RESPONSIVE ────────────────────────────────────────────────── */
