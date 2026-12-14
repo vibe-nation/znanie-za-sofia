@@ -1,5 +1,5 @@
 import { Component, input, output } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
+import { DeferBlockState, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 
@@ -22,6 +22,7 @@ class CompaniesChartStub {
   readonly selected = input<unknown>();
   readonly picked = output<GanttContent>();
   readonly hid = output<ReadonlySet<string>>();
+  readonly narrowed = output<ReadonlySet<string> | null>();
 }
 
 @Component({ selector: 'app-detail-card-body', template: '' })
@@ -97,6 +98,42 @@ describe('CompaniesPageComponent', () => {
     fixture.componentInstance.hide(new Set());
     fixture.detectChanges();
     expect(names()).toEqual(['companies-metro', 'companies-toplo', 'companies-dkc-7']);
+  });
+
+  it('narrows the lists to the companies the chart’s name search picked, and says when the filter hides them all', async () => {
+    const fixture = create([table('metro'), table('toplo'), table('dkc-7', { health: true })]);
+    const el: HTMLElement = fixture.nativeElement;
+    const names = () => [...el.querySelectorAll('.companies-company')].map((row) => row.querySelector('.companies-table')?.id);
+    const empty = () => el.querySelector('.pg-empty')?.textContent?.trim() ?? null;
+    /* The chart waits for the browser to idle. */
+    const [chartBlock] = await fixture.getDeferBlocks();
+    await chartBlock.render(DeferBlockState.Complete);
+    const chart = fixture.debugElement.query((d) => d.componentInstance instanceof CompaniesChartStub).componentInstance as CompaniesChartStub;
+    const emit = (narrowed: ReadonlySet<string> | null) => {
+      chart.narrowed.emit(narrowed);
+      fixture.detectChanges();
+    };
+
+    emit(new Set(['metro', 'dkc-7']));
+    expect(names()).toEqual(['companies-metro', 'companies-dkc-7']);
+    expect(empty()).toBeNull();
+
+    fixture.componentInstance.hide(new Set(['metro', 'dkc-7']));
+    fixture.detectChanges();
+    expect(names()).toEqual([]);
+    expect(empty()).toBe('Избраното в търсенето е сред видовете дружества, скрити с филтъра над графиката.');
+
+    fixture.componentInstance.hide(new Set());
+    emit(null);
+    expect(names()).toEqual(['companies-metro', 'companies-toplo', 'companies-dkc-7']);
+    expect(empty()).toBeNull();
+  });
+
+  it('keeps the card open whatever the search picks, as the chart keeps every row', () => {
+    const page = create([table('metro'), table('toplo')]).componentInstance;
+    page.open({ id: 'company|toplo|executive|А Б В|1' } as GanttContent);
+    page.narrowed.set(new Set(['metro']));
+    expect(page.content()).not.toBeNull();
   });
 
   it('closes the card of a company the chart no longer draws, and no other', () => {

@@ -1,5 +1,147 @@
 @if (options(); as opts) {
   <section class="committees" aria-label="Ръководства на общинските дружества">
+    <!-- The name search, the councillors' chart's own (`.name-search` in
+         styles.scss): a company or someone who sat in one; a hit pressed
+         lights its bars and fades the rest, writes a person's name on the bars
+         of their companies, and the page scrolls to the row; the lists under
+         the chart narrow to the companies picked. The picks stay as tokens
+         after the field until their ✕. Before anything is typed, the list
+         offers what was last picked. -->
+    <div class="name-search" [style.padding-inline.px]="narrow() ? SIDE_PX / 2 : SIDE_PX">
+      <div class="name-search-box">
+        <div class="person-search-field" [class.is-miss]="!!query().trim() && !suggestions().length">
+          <svg class="person-search-icon" viewBox="0 0 16 16" width="19" height="19" aria-hidden="true">
+            <circle cx="7" cy="7" r="4.25" fill="none" stroke="currentColor" stroke-width="1.5" />
+            <path d="M10.2 10.2 L13.5 13.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+          </svg>
+          <input
+            #searchInput
+            type="text"
+            class="person-search-input"
+            placeholder="Търси дружество или човек…"
+            autocomplete="off"
+            role="combobox"
+            aria-autocomplete="list"
+            aria-controls="companies-search-list"
+            aria-label="Търсене по име на дружество или на човек от ръководството му"
+            [attr.aria-expanded]="listShown()"
+            [attr.aria-activedescendant]="active() >= 0 ? 'companies-option-' + active() : null"
+            [value]="query()"
+            (input)="setQuery($event)"
+            (focus)="listOpen.set(true)"
+            (click)="listOpen.set(true)"
+            (blur)="listOpen.set(false)"
+            (keydown)="onSearchKeydown($event)" />
+          @if (query()) {
+            <button type="button" class="person-search-clear" (click)="clearQuery()" aria-label="Изчисти търсенето">✕</button>
+          }
+        </div>
+
+        @if (listShown()) {
+          <!-- A press anywhere in the list keeps focus in the field, so the
+               blur that shuts the list does not come before the press lands. -->
+          <ul
+            class="name-search-list"
+            id="companies-search-list"
+            role="listbox"
+            aria-label="Дружества и хора"
+            aria-multiselectable="true"
+            (mousedown)="$event.preventDefault()">
+            @if (listsRecent()) {
+              <li class="person-suggestions-head" role="presentation">
+                <span>Последни търсения</span>
+                <button type="button" class="person-suggestions-head-clear" tabindex="-1" (click)="clearRecent()" title="Забрави последните търсения">
+                  Изчисти
+                </button>
+              </li>
+            }
+            @for (s of suggestions(); track s.key; let i = $index) {
+              <li role="presentation">
+                <button
+                  type="button"
+                  class="person-suggestion name-search-hit"
+                  [id]="'companies-option-' + i"
+                  role="option"
+                  tabindex="-1"
+                  [attr.aria-selected]="s.selected"
+                  [class.is-active]="active() === i"
+                  [class.is-picked]="s.selected"
+                  (click)="togglePick(s.key)"
+                  (mouseenter)="active.set(i)">
+                  <span class="person-suggestion-check" aria-hidden="true">
+                    <svg viewBox="0 0 12 12" width="10" height="10">
+                      <path d="M2.5 6 L5 8.5 L9.5 3.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                  </span>
+                  @if (s.photo ?? s.logo; as image) {
+                    <img class="person-suggestion-avatar" [class.name-search-logo]="!!s.logo" [src]="image" alt="" loading="lazy" aria-hidden="true" />
+                  } @else {
+                    <span class="person-suggestion-avatar person-suggestion-avatar--initials" aria-hidden="true">{{ s.initials }}</span>
+                  }
+                  <span class="name-search-hit-text">
+                    <span class="person-suggestion-name">{{ s.name }}</span>
+                    <span class="name-search-hit-sub">{{ s.sub }}</span>
+                  </span>
+                </button>
+              </li>
+            }
+            @if (overflow()) {
+              <li class="person-suggestions-more" role="presentation">…и още {{ overflow() }}</li>
+            }
+          </ul>
+        }
+      </div>
+
+      <!-- The teaser, where the picks will go: one example, turning every few
+           seconds; a press picks it. Keyed on the example so each new one fades in. -->
+      @if (teaserShown()) {
+        <div class="name-search-teaser">
+          @for (t of [teaser()!]; track t.key) {
+            <button
+              #teaserButton
+              type="button"
+              class="person-teaser"
+              [title]="t.name + ' — покажи в графиката'"
+              [attr.aria-label]="'Покажи ' + t.token + ' в графиката'"
+              (click)="togglePick(t.key)">
+              @if (t.photo ?? t.logo; as image) {
+                <img class="person-token-avatar" [class.name-search-logo]="!!t.logo" [src]="image" alt="" aria-hidden="true" />
+              } @else {
+                <span class="person-token-avatar person-token-avatar--initials" aria-hidden="true">{{ t.initials }}</span>
+              }
+              <span class="person-teaser-name">{{ t.token }}</span>
+            </button>
+          }
+        </div>
+      }
+
+      <!-- What was picked, right after the field: the body scrolls to its
+           row, the ✕ lets it go, and with more than one a word after them
+           lets go of all. Of the two forms of the name the styles show the
+           longer that fits. -->
+      @if (pickedHits().length) {
+        <div class="name-search-picked" role="group" aria-label="Избрани" [attr.data-count]="pickedHits().length > 8 ? 9 : pickedHits().length">
+          @for (p of pickedHits(); track p.key) {
+            <span class="person-token">
+              <button type="button" class="person-token-body" [title]="p.name" [attr.aria-label]="'Покажи ' + p.token + ' в графиката'" (click)="scrollTo(p.key)">
+                @if (p.photo ?? p.logo; as image) {
+                  <img class="person-token-avatar" [class.name-search-logo]="!!p.logo" [src]="image" alt="" loading="lazy" aria-hidden="true" />
+                } @else {
+                  <span class="person-token-avatar person-token-avatar--initials" aria-hidden="true">{{ p.initials }}</span>
+                }
+                <span class="person-token-name name-search-picked-full">{{ p.token }}</span>
+                <span class="person-token-name name-search-picked-short">{{ p.short }}</span>
+              </button>
+              <button type="button" class="person-token-remove" [attr.aria-label]="'Премахни ' + p.token" (click)="togglePick(p.key)">✕</button>
+            </span>
+          }
+          @if (pickedHits().length > 1) {
+            <button type="button" class="name-search-picked-clear" (click)="clearPicks()">Изчисти</button>
+          }
+        </div>
+      }
+    </div>
+
     <div class="committees-head" [style.padding-inline.px]="narrow() ? SIDE_PX / 2 : SIDE_PX">
       <div class="committees-controls">
         <button type="button" class="committees-all" [attr.aria-pressed]="allOpen()" [disabled]="!names().ids.length" (click)="toggleAll()">

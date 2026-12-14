@@ -100,3 +100,55 @@ describe('CouncillorsChartComponent and a question', () => {
     expect(chart.pickedNames()).toEqual([]);
   });
 });
+
+/* The teaser beside the name search: Орлин Алексиев and whoever sat on the
+   council for 19 years or more, while nothing is picked and nothing typed. */
+describe('CouncillorsChartComponent’s teaser', () => {
+  const mandate = (fullName: string, value: [string, string]) => ({
+    name: `${fullName.split(' ')[0]} ${fullName.split(' ').at(-1)}`,
+    fullName,
+    party: 'a',
+    list: 'A',
+    term: 't1',
+    value,
+  });
+  const data: CouncillorsData = {
+    parties: [{ id: 'a', name: 'A', color: '#111111' }],
+    terms: [{ id: 't1', name: '1995 – 2027', election: '1995-10-29', value: ['1995-11-13', null] }],
+    councillors: [
+      mandate('Орлин Иванов Алексиев', ['2011-11-08', '2015-11-12']),
+      mandate('Дълго Седял Човек', ['1995-11-13', '2015-11-12']),
+      mandate('Почти Деветнайсет Години', ['1995-11-13', '2013-11-12']),
+      mandate('Кратко Седял Човек', ['2019-11-12', '2023-11-13']),
+      mandate('Борислав Иванов Бориславов', ['1995-11-13', '2016-11-12']),
+    ],
+  };
+
+  const create = () => {
+    TestBed.configureTestingModule({
+      imports: [CouncillorsChartComponent],
+      providers: [{ provide: DataService, useValue: { getData: (name: string) => of(name === 'councillors.json' ? data : null) } }],
+    });
+    TestBed.overrideTemplate(CouncillorsChartComponent, '<div #canvas></div>');
+    const fixture = TestBed.createComponent(CouncillorsChartComponent);
+    fixture.detectChanges();
+    return fixture.componentInstance;
+  };
+
+  it('offers Орлин Алексиев and whoever sat for 19 years or more but Борислав Бориславов, and no one else', () => {
+    const chart = create();
+    const names = chart['teaserPool']().map((hit) => hit.fullName);
+    expect(names.sort()).toEqual(['Дълго Седял Човек', 'Орлин Иванов Алексиев']);
+    expect(chart['teaser']()?.name).toMatch(/^(Орлин Алексиев|Дълго Човек)$/);
+  });
+
+  it('gives way to a pick and to a query', () => {
+    const chart = create();
+    expect(chart['teaserShown']()).toBeTrue();
+    chart['query'].set('о');
+    expect(chart['teaserShown']()).toBeFalse();
+    chart['query'].set('');
+    chart['togglePick']('Орлин Иванов Алексиев');
+    expect(chart['teaserShown']()).toBeFalse();
+  });
+});

@@ -1140,11 +1140,11 @@ body:has(.roles-panel.open) {
   color: var(--ink);
 }
 
-/* The field a name is typed into in the institutions panel — the
-   same pill as the people page's (`.pg-search` in pages.scss): white, a rim
-   that holds its own against the page (`--search-rim`), the magnifier in
-   ink; the rim darkens on hover and turns ink under a soft ring on focus.
-   As tall as the view controls' pills. */
+/* The site's one search field: the name searches of the institutions panel
+   and of the councillors' chart, and `app-search-field` (the people, the
+   municipal companies). White, a rim that holds its own against the page
+   (`--search-rim`), the magnifier in ink; the rim darkens on hover and turns
+   ink under a soft ring on focus. As tall as the view controls' pills. */
 .person-search-field {
   --glyph: 17px;
   box-sizing: border-box;
@@ -1175,9 +1175,11 @@ body:has(.roles-panel.open) {
   }
 }
 
-/* A miss („няма“ in the count): the rim and the magnifier turn red, so the
-   field says what the list cannot. */
-.person-search-field:has(.person-search-count.is-miss) {
+/* A miss („няма“ in the count of the institutions panel's search; `is-miss`
+   on the field of the name searches, which have no count): the rim and the
+   magnifier turn red, so the field says what the list cannot. */
+.person-search-field:has(.person-search-count.is-miss),
+.person-search-field.is-miss {
   border-color: #eba3a3;
   color: #b91c1c;
 
@@ -1334,6 +1336,253 @@ body:has(.roles-panel.open) {
   padding: 0.45rem 0.55rem;
   font-size: 13.5px;
   color: var(--ink-4);
+}
+
+/* The name search over the councillors' and the companies' charts, one
+   behaviour and one look: the field, its list of hits under it, then what was
+   picked as tokens beside it, wrapping under it on a narrow screen. The
+   field, the rows and the tokens are the timeline's own (above). The page
+   pads the row's sides as its chart's bars are. Set from the top, so the
+   field stays put when the picks take a second line. */
+.name-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  /* Everything but the field stands at the right, on any line. */
+  justify-content: flex-end;
+  gap: 0.4rem;
+  margin: 0.75rem 0 0.5rem;
+}
+
+/* The list hangs from the field's box. */
+.name-search-box {
+  position: relative;
+  flex: 0 1 22rem;
+  min-width: min(100%, 16rem);
+  margin-right: auto;
+}
+
+/* Over the chart, from the field's left edge, wider than the field: a full
+   name with a line under it needs the room. */
+.name-search-list {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  left: 0;
+  z-index: 30;
+  width: 28rem;
+  min-width: 100%;
+  max-width: calc(100vw - 2.5rem);
+  max-height: 24rem;
+  margin: 0;
+  padding: 0.3rem;
+  overflow-y: auto;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.85rem;
+  box-shadow:
+    0 1px 2px rgba(15, 17, 21, 0.06),
+    0 12px 28px -12px rgba(15, 17, 21, 0.3);
+}
+
+.name-search-hit {
+  align-items: flex-start;
+
+  .person-suggestion-check,
+  .person-suggestion-avatar {
+    margin-top: 0.1rem;
+  }
+}
+
+.name-search-hit-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* The line under the name (the councils, the posts): smaller and lighter
+   than the name, as the offices under an office-holder's. */
+.name-search-hit-sub {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-3);
+}
+
+/* What was picked, after the field, in the room the row leaves. Where that
+   is too little for even one name, the row breaks before them. */
+.name-search-picked {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+  flex: 1 1 14rem;
+  min-width: 0;
+  container: name-search-picked / inline-size;
+
+  > .person-token {
+    max-width: 100%;
+  }
+}
+
+.name-search-picked-short {
+  display: none;
+}
+
+/* Full names while they fit, then „Б. Борисов“, then that without the disc of
+   initials before it, which says the same again (few councillors have a
+   photograph); past it the tokens take a second line. The room's width says
+   nothing of how many are in it, so each count gets its own steps: a token is
+   about 215px with the full name and 165px with the short one, and the word
+   after them 75px. On a phone the tokens wrap from the start. */
+@media (min-width: 641px) {
+  @for $count from 1 through 9 {
+    $word: min($count - 1, 1) * 75;
+
+    @container name-search-picked (max-width: #{$count * 215 + $word - 1}px) {
+      [data-count='#{$count}'] > .person-token .name-search-picked-full {
+        display: none;
+      }
+
+      [data-count='#{$count}'] > .person-token .name-search-picked-short {
+        display: inline;
+      }
+    }
+
+    @container name-search-picked (max-width: #{$count * 165 + $word - 1}px) {
+      [data-count='#{$count}'] > .person-token .person-token-avatar--initials {
+        display: none;
+      }
+
+      [data-count='#{$count}'] > .person-token:has(.person-token-avatar--initials) {
+        padding-left: 0.75rem;
+      }
+    }
+  }
+}
+
+@media (max-width: 640px) {
+  .name-search-picked {
+    flex-basis: 100%;
+  }
+}
+
+.name-search-picked-clear {
+  flex: none;
+  padding: 0.2rem 0.3rem;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ink-4);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--ink);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 1px;
+    border-radius: 2px;
+  }
+}
+
+/* The teaser's room, where the picks will go: right after the field, as the
+   picks stand (`.name-search-picked`), and gone once there is one. */
+.name-search-teaser {
+  display: flex;
+  align-items: center;
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+/* The teaser (`services/teaser.ts`), as on the Prehod site: an example beside
+   the field while nothing is picked, in the token's shape but quieter — a
+   dashed rim and grey ink — so it reads as an offer rather than a pick. It
+   fades in as each example turns. */
+.person-teaser {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 16rem;
+  height: 2.25rem;
+  padding: 0 0.75rem 0 0.2rem;
+  background: var(--surface);
+  border: 1px dashed var(--ink-5);
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.15;
+  color: var(--ink-3);
+  white-space: nowrap;
+  cursor: pointer;
+  animation: person-teaser-in 400ms ease both;
+  transition:
+    color 180ms ease,
+    border-color 180ms ease;
+
+  &:hover {
+    color: var(--ink);
+    border-color: var(--ink);
+    border-style: solid;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  .person-token-avatar {
+    opacity: 0.85;
+  }
+
+  /* The portrait in black and white, an offer's rather than a pick's; a
+     company's logo too. */
+  img.person-token-avatar {
+    filter: grayscale(1);
+  }
+
+  &:hover .person-token-avatar {
+    opacity: 1;
+  }
+}
+
+.person-teaser-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@keyframes person-teaser-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .person-teaser {
+    animation: none;
+  }
+}
+
+/* A company's logo in a row of the list or on a token, where a person has a
+   portrait: whole, on white, not cut to the circle. Two classes, to win
+   over the avatars' own rules further down. */
+.person-suggestion-avatar.name-search-logo,
+.person-token-avatar.name-search-logo {
+  object-fit: contain;
+  background: #ffffff;
+  box-shadow: inset 0 0 0 1px var(--border);
 }
 
 /* A token — a person picked, under the institutions panel's search — is a

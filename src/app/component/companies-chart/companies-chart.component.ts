@@ -20,11 +20,23 @@ import { ChartZoomNoteComponent } from '../chart-zoom-note/chart-zoom-note.compo
 import { HoverDimSwitchComponent } from '../hover-dim-switch/hover-dim-switch.component';
 import { DataService } from '../../services/data.service';
 import { HoverDim } from '../../services/hover-dim';
-import type { PersonPhoto } from '../../services/person-photo';
+import { indexPeople, initialsOf, shortNameOf, type PersonPhoto } from '../../services/person-photo';
+import { readRecentSearches, storeRecentSearches, withRecentSearch } from '../../services/recent-searches';
+import { shuffled, teaserTurn } from '../../services/teaser';
 import type { MayorRole } from '../../services/chart/committees';
 import { COMPANIES_SERIES_ID, NAMES_PX, companiesChart, companiesLayout, namesToggle } from '../../services/chart/companies';
 import { readHiddenGroups, writeHiddenGroups } from '../../services/company-groups';
-import { shownCompanies, type CompaniesData, type CompanyGroup } from '../../services/chart/companies-data';
+import {
+  allCompanyHits,
+  calledBy,
+  companyHits,
+  companyPortrait,
+  markOf,
+  shownCompanies,
+  type CompaniesData,
+  type CompanyGroup,
+  type CompanyHit,
+} from '../../services/chart/companies-data';
 import type { CompanyParties } from '../../services/chart/company-parties';
 import type { GanttContent } from '../../services/chart/content';
 import type { CouncillorsData, ZoomWindow } from '../../services/chart/councillors';
@@ -32,6 +44,28 @@ import { SIDE_PX } from '../../services/chart/councillors-layout';
 
 /* As in the committees' chart, whose looks (the .scss) this one wears too. */
 const NARROW_PX = 640;
+
+/* As in the councillors' search. */
+const MAX_SUGGESTIONS = 12;
+
+/* The companies and the people last picked in the name search. */
+const RECENT_STORAGE_KEY = 'znanie-za-sofia.recentCompanyPicks.v1';
+
+/* The examples the teaser beside the field turns through, by `CompanyHit.key`:
+   the company the site began with, and who runs it today. One the data no
+   longer holds, or of a kind the filter hides, is skipped. */
+const TEASER_KEYS: readonly string[] = ['company:toplofikacia', 'person:Петър Руменов Петров'];
+
+/** A hit as its row of the list and its token show it: a company's logo, or its mark where it has none; a person's portrait,
+    or their initials. */
+interface ShownHit extends CompanyHit {
+  photo?: string;
+  logo?: string;
+  initials: string;
+  /** On a token: a company's label; a person's two names, as a councillor's token has them, or `short` where they do not fit. */
+  token: string;
+  short: string;
+}
 
 /* The chart of /obshtinski-druzhestva: who ran each company the municipality
    owns, and who sat on its board, in the colour of the group of whoever was a
@@ -56,6 +90,8 @@ export class CompaniesChartComponent {
   readonly picked = output<GanttContent>();
   /** The ids of the companies no longer drawn, as the kinds chosen change: the page closes the card of one of them and leaves them out of its lists. */
   readonly hid = output<ReadonlySet<string>>();
+  /** The companies of what the name search picked, by id, which the page's lists narrow to; `null` with nothing picked. */
+  readonly narrowed = output<ReadonlySet<string> | null>();
 
   protected readonly SIDE_PX = SIDE_PX;
   /** The column of the companies' names, which a name may not run past (the .scss). */
@@ -80,6 +116,8 @@ export class CompaniesChartComponent {
   /** Whether the filter's panel, the kinds of company to show, is open. */
   protected readonly filterOpen = signal(false);
   private readonly filter = viewChild<ElementRef<HTMLElement>>('filter');
+  private readonly searchInput = viewChild<ElementRef<HTMLInputElement>>('searchInput');
+  private readonly canvas = viewChild<ElementRef<HTMLElement>>('canvas');
 
   /** The kinds the reader hid; `null` until they press a box, when the stored ones stand. */
   private readonly chosen = signal<ReadonlySet<string> | null>(null);
@@ -104,6 +142,68 @@ export class CompaniesChartComponent {
     if (!groups.length) return null;
     const hidden = this.hiddenGroups();
     return new Set(groups.flatMap((group) => (hidden.has(group.id) ? [] : [group.id])));
+  });
+
+  /* ---- The name search over the chart, as over the councillors' ---- */
+
+  /** What is typed in the field. */
+  protected readonly query = signal('');
+  /** The list hangs under the field while it has focus and something to offer. */
+  protected readonly listOpen = signal(false);
+  /** The row the arrow keys and the pointer highlight, -1 for none. */
+  protected readonly active = signal(-1);
+  /** What was picked, by `CompanyHit.key`, in the order picked: their bars are lit and the rest faded. */
+  readonly pickedKeys = signal<readonly string[]>([]);
+  /** What was last picked, latest first, kept across visits. */
+  private readonly recentKeys = signal<readonly string[]>(readRecentSearches(RECENT_STORAGE_KEY));
+
+  /* Every hit there is, of the kinds shown, by key: the picks and the recent ones are looked up here. */
+  private readonly hitsByKey = computed(() => {
+    const data = this.data();
+    return new Map(data ? allCompanyHits(data, this.shownGroups()).map((hit) => [hit.key, hit]) : []);
+  });
+  private readonly allHits = computed(() => {
+    const data = this.data();
+    return data ? companyHits(data, this.query(), this.shownGroups()) : [];
+  });
+  /** The field is empty: the list offers what was last picked. */
+  protected readonly listsRecent = computed(() => !this.query().trim());
+  protected readonly suggestions = computed(() => {
+    const picked = new Set(this.pickedKeys());
+    const hits = this.listsRecent() ? this.recentKeys().flatMap((key) => this.hitsByKey().get(key) ?? []) : this.allHits();
+    return hits.slice(0, MAX_SUGGESTIONS).map((hit) => ({ ...this.show(hit), selected: picked.has(hit.key) }));
+  });
+  protected readonly overflow = computed(() => Math.max(0, this.allHits().length - MAX_SUGGESTIONS));
+  protected readonly listShown = computed(() => this.listOpen() && this.suggestions().length > 0);
+  /** The picks as tokens. One of a kind the filter now hides stays, though it lights nothing, until its ✕. */
+  protected readonly pickedHits = computed(() => {
+    const data = this.data();
+    const byKey = new Map(data ? allCompanyHits(data).map((hit) => [hit.key, hit]) : []);
+    return this.pickedKeys().flatMap((key) => {
+      const hit = byKey.get(key);
+      return hit ? [this.show(hit)] : [];
+    });
+  });
+
+  /* The teaser beside the field (`services/teaser.ts`): one example at a time,
+     while nothing is picked and nothing typed. */
+  private readonly teaserButton = viewChild<ElementRef<HTMLElement>>('teaserButton');
+  private readonly teaserIndex = teaserTurn(() => this.teaserButton()?.nativeElement);
+  private readonly teaserPool = computed(() => shuffled(TEASER_KEYS.flatMap((key) => this.hitsByKey().get(key) ?? [])));
+  protected readonly teaser = computed(() => {
+    const pool = this.teaserPool();
+    return pool.length ? this.show(pool[this.teaserIndex() % pool.length]) : null;
+  });
+  protected readonly teaserShown = computed(() => !!this.teaser() && !this.pickedKeys().length && !this.query());
+
+  /** What the picks light, for the chart; `null` with nothing picked. */
+  private readonly lit = computed(() => {
+    const picked = this.pickedHits();
+    if (!picked.length) return null;
+    return {
+      people: new Set(picked.flatMap((hit) => (hit.kind === 'person' ? [hit.name] : []))),
+      companies: new Set(picked.flatMap((hit) => (hit.kind === 'company' ? hit.companies : []))),
+    };
   });
 
   protected readonly layout = computed(() => {
@@ -140,6 +240,7 @@ export class CompaniesChartComponent {
       selected: this.selected(),
       parties: this.parties(),
       hoverDim: this.hoverDim(),
+      lit: this.lit(),
     });
   });
 
@@ -153,6 +254,10 @@ export class CompaniesChartComponent {
       return new Set(data ? data.companies.flatMap((company) => (shown.has(company.id) ? [] : [company.id])) : []);
     });
     effect(() => this.hid.emit(hiddenCompanies()));
+    effect(() => {
+      const picked = this.pickedHits();
+      this.narrowed.emit(picked.length ? new Set(picked.flatMap((hit) => hit.companies)) : null);
+    });
     afterNextRender(() => {
       this.browser.set(true);
       const observer = new ResizeObserver(() => this.narrow.set(host.clientWidth < NARROW_PX));
@@ -163,6 +268,101 @@ export class CompaniesChartComponent {
 
   private file<T>(name: string) {
     return toSignal(this.dataService.getData<T>(name).pipe(catchError(() => of(null))), { initialValue: null });
+  }
+
+  /* A row of the list and a token: a company by its logo, or its mark; a
+     person by their portrait, found as on the cards under the chart. */
+  private show(hit: CompanyHit): ShownHit {
+    if (hit.kind === 'company') {
+      const company = this.data()?.companies.find((c) => c.id === hit.companies[0]);
+      return { ...hit, ...(company?.logo ? { logo: company.logo } : {}), initials: markOf(hit.name), token: hit.name, short: hit.name };
+    }
+    const data = this.data();
+    const name = data ? calledBy(data, hit.name) : hit.name;
+    const photo = companyPortrait(this.photos(), hit.companies[0], { name, fullName: hit.name, councillor: hit.councillor }, !!hit.health);
+    return { ...hit, ...(photo ? { photo } : {}), initials: initialsOf(name), token: name, short: shortNameOf(name) };
+  }
+
+  private readonly photos = computed(() => indexPeople(this.people()));
+
+  protected setQuery(event: Event): void {
+    this.query.set((event.target as HTMLInputElement).value);
+    this.listOpen.set(true);
+    this.active.set(-1);
+  }
+
+  protected clearQuery(): void {
+    this.query.set('');
+    this.active.set(-1);
+    this.searchInput()?.nativeElement.focus();
+  }
+
+  /** A press on a hit picks it, or lets it go if already picked. A person
+      picked has their names written on the bars of their companies, and the
+      page scrolls to the first of their rows, as to a councillor's. */
+  protected togglePick(key: string): void {
+    const adding = !this.pickedKeys().includes(key);
+    this.keepWindow();
+    this.pickedKeys.update((keys) => (adding ? [...keys, key] : keys.filter((k) => k !== key)));
+    this.query.set('');
+    this.listOpen.set(false);
+    this.active.set(-1);
+    if (!adding) return;
+    this.setRecent(withRecentSearch(this.recentKeys(), key));
+    const hit = this.hitsByKey().get(key);
+    if (hit?.kind === 'person') this.open.update((open) => new Set([...open, ...hit.companies]));
+    this.scrollTo(key);
+  }
+
+  /** „Изчисти“ after the picks: lets them all go. */
+  protected clearPicks(): void {
+    this.keepWindow();
+    this.pickedKeys.set([]);
+  }
+
+  /** „Изчисти“ over the recent searches: forgets them. */
+  protected clearRecent(): void {
+    this.setRecent([]);
+  }
+
+  private setRecent(keys: readonly string[]): void {
+    this.recentKeys.set(keys);
+    storeRecentSearches(RECENT_STORAGE_KEY, keys);
+  }
+
+  protected onSearchKeydown(event: KeyboardEvent): void {
+    const options = this.suggestions();
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      if (!options.length) return;
+      event.preventDefault();
+      this.listOpen.set(true);
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      this.active.set((this.active() + step + options.length) % options.length);
+    } else if (event.key === 'Enter') {
+      /* Enter with nothing highlighted takes the first hit, so a name typed
+         in full needs no arrow. In an empty field it answers nothing. */
+      const target = options[this.active()] ?? (this.listsRecent() ? undefined : options[0]);
+      if (!target) return;
+      event.preventDefault();
+      this.togglePick(target.key);
+    } else if (event.key === 'Escape' && (this.listShown() || this.query())) {
+      /* The page's own Escape closes its side card: not while the field has something to shut first. */
+      event.stopPropagation();
+      if (this.listShown()) this.listOpen.set(false);
+      else this.clearQuery();
+    }
+  }
+
+  /** Scrolls the page so the first row of the pick is in view: the chart is
+      taller than a screen. Left alone when the row is already on screen. */
+  protected scrollTo(key: string): void {
+    const hit = this.hitsByKey().get(key) ?? this.pickedHits().find((h) => h.key === key);
+    const row = this.layout().rows.find((r) => r.kind === 'company' && !!hit?.companies.includes(r.id));
+    const el = this.canvas()?.nativeElement;
+    if (!row || !el || typeof window === 'undefined') return;
+    const y = el.getBoundingClientRect().top + row.top;
+    if (y > 80 && y < window.innerHeight - 80) return;
+    window.scrollTo({ top: window.scrollY + y - window.innerHeight / 3, behavior: 'smooth' });
   }
 
   /* The mouse alone: after a tap there is no leaving the name. */

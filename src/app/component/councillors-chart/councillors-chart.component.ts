@@ -9,6 +9,7 @@ import { DataService } from '../../services/data.service';
 import { HoverDim } from '../../services/hover-dim';
 import { type PersonPhoto, councillorPhoto, indexPeople, initialsOf, shortNameOf } from '../../services/person-photo';
 import { readRecentSearches, storeRecentSearches, withRecentSearch } from '../../services/recent-searches';
+import { shuffled, teaserTurn } from '../../services/teaser';
 import type { GanttContent } from '../../services/chart/content';
 import { MAYOR, type CommitteesData, type MayorRole } from '../../services/chart/committees';
 import {
@@ -36,13 +37,23 @@ const MAX_SUGGESTIONS = 12;
 /* The councillors last picked in the search, by `fullName`. */
 const RECENT_STORAGE_KEY = 'znanie-za-sofia.recentCouncillors.v1';
 
+/* The examples the teaser beside the field turns through: these, by their
+   three names in councillors.json (one the file no longer holds is skipped), and
+   whoever sat on the council for this many years or more, all mandates
+   together and rounded as the slider of the years counts them
+   (`yearsInCouncil`), so the list follows the data. */
+const TEASER_NAMES: readonly string[] = ['Орлин Иванов Алексиев', 'Иван Янчов Таков', 'Иван Михайлов Алексиев', 'Карлос Арналдо Контрера'];
+const TEASER_MIN_YEARS = 19;
+/* Left out of the teaser, whatever their years. */
+const TEASER_LEFT_OUT: ReadonlySet<string> = new Set(['Борислав Иванов Бориславов']);
+
 /* What a press may land on without letting go of the pressed party, besides the
    chart itself: the controls that work beside it, the card of a pressed bar,
    and the questions of „Познаваш ли СОС“ with their strip, whose lights take
    over from the party without erasing it. The click that lights a question
    reaches this chart before the question does, so it has to be told apart
    by where it lands. */
-const KEEPS_PARTY = '.councillors-legend-bar button, .councillors-search-box, .councillors-years, .hover-dim-switch, .detail-panel, app-council-questions';
+const KEEPS_PARTY = '.councillors-legend-bar button, .name-search-box, .councillors-years, .hover-dim-switch, .detail-panel, app-council-questions';
 
 /* The page /obshtinski-savetnitsi: everyone who sat on the Sofia municipal council since
    2007, a bar a mandate in the colour of the list it was won on, a row a seat.
@@ -221,6 +232,24 @@ export class CouncillorsChartComponent {
   });
   /** The slider's far end: the longest time anyone sat. */
   protected readonly yearsMax = computed(() => Math.max(1, ...this.yearsOf().values()));
+  /* The teaser beside the field (`services/teaser.ts`): one example at a time,
+     while nothing is picked and nothing typed. */
+  private readonly teaserButton = viewChild<ElementRef<HTMLElement>>('teaserButton');
+  private readonly teaserIndex = teaserTurn(() => this.teaserButton()?.nativeElement);
+  private readonly teaserPool = computed(() => {
+    const data = this.data();
+    if (!data) return [];
+    const longest = [...this.yearsOf()].flatMap(([fullName, years]) => (years >= TEASER_MIN_YEARS ? [fullName] : []));
+    const names = [...new Set([...TEASER_NAMES, ...longest])].filter((name) => !TEASER_LEFT_OUT.has(name));
+    return shuffled(names.flatMap((name) => councillorHits(data, name).find((hit) => hit.fullName === name) ?? []));
+  });
+  protected readonly teaser = computed(() => {
+    const pool = this.teaserPool();
+    if (!pool.length) return null;
+    const hit = pool[this.teaserIndex() % pool.length];
+    return { ...hit, photo: councillorPhoto(indexPeople(this.people()), hit), initials: initialsOf(hit.name) };
+  });
+  protected readonly teaserShown = computed(() => !!this.teaser() && !this.pickedNames().length && !this.query());
   /** Where the slider's two handles stand. They are not held in order: either
       can pass the other, and the range is whatever lies between them, so a
       handle caught where the two meet moves both ways. The second is `null`

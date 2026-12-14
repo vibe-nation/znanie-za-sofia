@@ -219,108 +219,15 @@
   margin-bottom: 1.5rem;
 }
 
-/* The same pill as the timeline's name searches (`.person-search-field` in
-   styles.scss), in the same colours (`--search-rim` and its kin): white, a
-   rim that reads at rest, the magnifier in ink; the rim darkens on hover and
-   turns ink under a soft ring on focus. A size up, as it is the page's one
-   control. */
-.pg-search {
-  flex: 0 1 24rem;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  height: 2.75rem;
-  padding: 0 0.45rem 0 1rem;
-  border: 1px solid var(--search-rim);
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--ink-2);
-  cursor: text;
-  transition:
-    border-color 160ms ease,
-    box-shadow 160ms ease;
-
-  &:hover {
-    border-color: var(--search-rim-hover);
-  }
-
-  &:focus-within {
-    border-color: var(--ink);
-    box-shadow: 0 0 0 3px var(--search-ring);
-  }
+/* The people's search (`app-search-field`) beside the title, on a line of
+   its own on a phone. */
+.pg-title-row app-search-field {
+  flex: 0 1 22rem;
+  min-width: min(100%, 16rem);
 
   @media (max-width: 34rem) {
     flex-basis: 100%;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    transition: none;
-  }
-}
-
-.pg-search-icon {
-  flex: none;
-
-  circle,
-  path {
-    stroke-width: 1.7;
-  }
-}
-
-/* The header's type: the name in semibold ink behind the brand's red caret,
-   the placeholder a step lighter. */
-.pg-search-input {
-  flex: 1;
-  min-width: 0;
-  height: 100%;
-  padding: 0;
-  border: 0;
-  outline: none;
-  background: transparent;
-  font: inherit;
-  font-size: 1rem;
-  font-weight: 600;
-  letter-spacing: -0.005em;
-  color: var(--ink);
-  caret-color: #ff2a2a;
-
-  &::placeholder {
-    font-weight: 500;
-    color: var(--ink-3);
-  }
-
-  /* Our own clear button stands in for the browser's. */
-  &::-webkit-search-cancel-button,
-  &::-webkit-search-decoration {
-    appearance: none;
-  }
-}
-
-.pg-search-clear {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 1.85rem;
-  height: 1.85rem;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: rgba(15, 17, 21, 0.07);
-  color: var(--ink-3);
-  cursor: pointer;
-  transition:
-    color 160ms ease,
-    background-color 160ms ease;
-
-  &:hover {
-    background: var(--ink);
-    color: #fff;
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--ink);
-    outline-offset: 1px;
+    max-width: none;
   }
 }
 

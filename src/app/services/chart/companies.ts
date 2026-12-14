@@ -183,6 +183,9 @@ export interface CompaniesView {
   hoverDim?: boolean;
   /** The groups of companies shown, by `CompanyGroup.id`; absent or `null` shows all. */
   groups?: ReadonlySet<string> | null;
+  /** What the name search picked: the people, by their three names, whose bars stay lit, and the companies whose every bar
+      does; the rest fade, as around a pressed bar. Absent or `null` with nothing picked. */
+  lit?: { people: ReadonlySet<string>; companies: ReadonlySet<string> } | null;
 }
 
 export interface CompaniesRow {
@@ -382,7 +385,7 @@ function restOfTerm(bar: Bar, term: Term | undefined, content: Pick<GanttContent
 
 /** The companies' chart. The rows' names are the page's to write, where `companiesLayout` says. */
 export function companiesChart(data: CompaniesData, council: CouncillorsData, view: CompaniesView = {}): any {
-  const { people = [], window = null, narrow = false, roles = null, open, selected = null, parties = null, hoverDim = true } = view;
+  const { people = [], window = null, narrow = false, roles = null, open, selected = null, parties = null, hoverDim = true, lit = null } = view;
   const photos = indexPeople(people);
   const healthGroups = new Set(data.groups?.filter((group) => group.health).map((group) => group.id));
   const health = new Set(data.companies.flatMap((company) => (company.group && healthGroups.has(company.group) ? [company.id] : [])));
@@ -566,6 +569,11 @@ export function companiesChart(data: CompaniesData, council: CouncillorsData, vi
     if (bar.person) barsOf.set(bar.person, [...(barsOf.get(bar.person) ?? []), i]);
   });
   const person = personOfBar(selected);
+  /* Lit: the person of the pressed bar with those the search picked, as on
+     the councillors' chart, and every bar of a company picked. */
+  const litPeople = new Set([...(lit?.people ?? []), ...(person === null ? [] : [person])]);
+  const litCompanies = lit?.companies ?? new Set<string>();
+  const lighting = litPeople.size > 0 || litCompanies.size > 0;
 
   const terms = council.terms.filter((t) => ms(t.value[0]) >= start);
   const min = new Date(start - DAY_MS);
@@ -657,8 +665,8 @@ export function companiesChart(data: CompaniesData, council: CouncillorsData, vi
           const x0 = api.coord([bar.from, 0])[0];
           const x1 = api.coord([bar.to, 0])[0];
           const pressed = !!bar.content && bar.content.id === selected;
-          const related = !pressed && bar.person !== null && bar.person === person;
-          const dimmed = person !== null && !pressed && !related;
+          const related = !pressed && ((bar.person !== null && litPeople.has(bar.person)) || litCompanies.has(bar.row.id));
+          const dimmed = lighting && !pressed && !related;
           const grow = pressed ? PRESSED_GROWTH_PX : 0;
           const box = echarts.graphic.clipRectByRect(
             { x: x0, y: bar.y - grow, width: Math.max(1, x1 - x0), height: bar.height + 2 * grow },

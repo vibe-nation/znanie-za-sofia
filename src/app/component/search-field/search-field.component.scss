@@ -1,0 +1,35 @@
+/* As wide as the name search's field (`.name-search-box`); the page
+   may set it otherwise. The list hangs from here. */
+:host {
+  position: relative;
+  display: block;
+  width: 100%;
+  max-width: 22rem;
+}
+
+/* The recent searches, under the field and as wide: the name search's list
+   (`.name-search-list`), whose rows (`.person-suggestion`) these are. */
+.search-field-list {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  left: 0;
+  right: 0;
+  z-index: 30;
+  max-height: 24rem;
+  margin: 0;
+  padding: 0.3rem;
+  overflow-y: auto;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.85rem;
+  box-shadow:
+    0 1px 2px rgba(15, 17, 21, 0.06),
+    0 12px 28px -12px rgba(15, 17, 21, 0.3);
+}
+
+/* A clock: a search made before, not a hit of this one. */
+.search-field-recent-icon {
+  flex: none;
+  color: var(--ink-4);
+}

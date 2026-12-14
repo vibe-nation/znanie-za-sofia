@@ -1,6 +1,8 @@
 import type { Source } from '../../models';
 import type { Ballot } from '../council-vote';
+import { textHasQueryWords } from '../name-query';
 import { councillorPhoto, exactNameKey, type PersonIndex } from '../person-photo';
+import { latinToCyrillic } from '../translit';
 import { humanDate } from '../utils';
 
 /* Apart from the chart (`companies.ts`): the page's resolver writes the tables
@@ -230,7 +232,7 @@ function electedBy(post: CompanyPost, decision: CompanyDecision | undefined): st
    in quotes is left out („МБАЛ „Княгиня Клементина““ → „МБАЛ“), and a number
    kept, so that the 21 ДКЦ, the four МБАЛ and the two САГБАЛ tell apart:
    „ДКЦ 7“, „II МБАЛ“, „МЦ 31“, „Дентален център 2“ → „Дц 2“. */
-function markOf(label: string): string {
+export function markOf(label: string): string {
   const [first, ...rest] = label
     .split('„')[0]
     .trim()
@@ -275,6 +277,97 @@ const tableSource = ({ name, link, quote }: Source): TableSource => ({ label: na
 
 /* „https://www.metropolitan.bg/“ → „metropolitan.bg“: a site's address as one reads it out. */
 const siteLabel = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
+
+/** One hit of the name search over the companies' chart: a company, or
+    someone who sat in one, as the councillors' search lists a councillor. */
+export interface CompanyHit {
+  /** What a pick is kept by: `company:<id>` or `person:<three names>`. */
+  key: string;
+  kind: 'company' | 'person';
+  /** The company's short label, or the person's three names. */
+  name: string;
+  /** The line under the name: the company's kind, or where and when the person sat. */
+  sub: string;
+  /** The companies the hit stands for, in the file's order: the company itself, or every one the person sat in. */
+  companies: string[];
+  /** The person's three names in councillors.json, for their portrait. */
+  councillor?: string;
+  /** The person sat in a healthcare company first (`companies[0]`): their portrait is looked up as there. */
+  health?: true;
+}
+
+/* „2012 – днес“, „2009 – 2013“, „2015“: the years of someone's posts. */
+function yearSpan(from: string, to: string | null): string {
+  const [a, b] = [from.slice(0, 4), to === null ? 'днес' : to.slice(0, 4)];
+  return a === b ? a : `${a} – ${b}`;
+}
+
+/* The words a hit is found by: the company's label with every name it went
+   by; the person's three names with the two they go by. Apart, so that
+   „Иван Иванов“ is one person's name and not one board member's first name
+   and another's last. */
+function hitWords(data: CompaniesData, hit: CompanyHit): string {
+  if (hit.kind === 'person') return `${hit.name} ${calledBy(data, hit.name)}`;
+  const company = data.companies.find((c) => c.id === hit.companies[0]);
+  return [company?.label, ...(company?.names.map((n) => n.name) ?? [])].join(' ');
+}
+
+/** Every hit there is among the companies of the kinds shown (`groups`, as
+    `shownCompanies`), each company and each person once: the companies in
+    the file's order, then the people by name. Whoever left before the chart
+    begins is left out, as the tables leave them. */
+export function allCompanyHits(data: CompaniesData, groups?: ReadonlySet<string> | null): CompanyHit[] {
+  const start = ms(WINDOW_FROM);
+  const shown = shownCompanies(data, groups);
+  const order = new Map(shown.map((company, i) => [company.id, i]));
+  const kinds = new Map(data.groups?.map((group) => [group.id, group]));
+  const companies: CompanyHit[] = shown.map((company) => ({
+    key: `company:${company.id}`,
+    kind: 'company',
+    name: company.label,
+    sub: (company.group && kinds.get(company.group)?.label) || company.names.at(-1)?.name || '',
+    companies: [company.id],
+  }));
+  const posts = new Map<string, CompanyPost[]>();
+  for (const post of data.posts) {
+    if (!order.has(post.company) || ms(post.value[1]) <= start) continue;
+    posts.set(post.fullName, [...(posts.get(post.fullName) ?? []), post]);
+  }
+  const people: CompanyHit[] = [...posts].map(([fullName, own]) => {
+    const ids = [...new Set(own.map((post) => post.company))].sort((a, b) => order.get(a)! - order.get(b)!);
+    const labels = ids.map((id) => shown[order.get(id)!].label);
+    const where = labels.length > 2 ? `${labels.slice(0, 2).join(', ')} и още ${labels.length - 2}` : labels.join(', ');
+    const from = own.reduce((a, b) => (b.value[0] < a ? b.value[0] : a), own[0].value[0]);
+    const to = own.some((post) => post.value[1] === null) ? null : own.reduce((a, b) => ((b.value[1] ?? '') > a ? b.value[1]! : a), '');
+    const first = shown[order.get(ids[0])!];
+    const healthy = !!first.group && !!kinds.get(first.group)?.health;
+    const councillor = data.councillors[fullName]?.as;
+    return {
+      key: `person:${fullName}`,
+      kind: 'person' as const,
+      name: fullName,
+      sub: `${where} · ${yearSpan(own.some((post) => post.before) ? WINDOW_FROM : from, to)}`,
+      companies: ids,
+      ...(councillor ? { councillor } : {}),
+      ...(healthy ? { health: true as const } : {}),
+    };
+  });
+  return [...companies, ...people.sort((a, b) => a.name.localeCompare(b.name, 'bg'))];
+}
+
+/** The hits a query finds: every word of it begins a word of the company's
+    names or of the person's, in any order (`textHasQueryWords`), so „дкц 7“
+    is not „ДКЦ 17“ and „терзиев“ finds Терзиева. Latin typing is read as
+    Cyrillic too, so „metropoliten“ finds „Метрополитен“. */
+export function companyHits(data: CompaniesData, query: string, groups?: ReadonlySet<string> | null): CompanyHit[] {
+  const raw = query.trim();
+  if (!/[\p{L}\p{N}]/u.test(raw)) return [];
+  const cyrillic = latinToCyrillic(raw);
+  return allCompanyHits(data, groups).filter((hit) => {
+    const words = hitWords(data, hit);
+    return textHasQueryWords(words, raw) || textHasQueryWords(words, cyrillic);
+  });
+}
 
 /** Every company's people in words, the latest first: what the build writes into the page. */
 export function companyTables(data: CompaniesData): CompanyTable[] {

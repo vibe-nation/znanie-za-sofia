@@ -35,8 +35,9 @@ const DESCRIPTION =
  * its table. The list has two headings, „Дружества“ and „Лечебни заведения“:
  * the healthcare companies outnumber the rest two to one, and under one
  * heading the rest would be lost among them. The chart's filter of the kinds
- * of company leaves the hidden ones out of the lists too. A pressed bar opens
- * its card in the same side panel as on the timeline.
+ * of company leaves the hidden ones out of the lists too, and what its name
+ * search picks (a company, or someone who ran one) narrows them to those.
+ * A pressed bar opens its card in the same side panel as on the timeline.
  */
 @Component({
   selector: 'app-companies-page',
@@ -52,7 +53,13 @@ const DESCRIPTION =
         <app-fold-text [title]="title" name="companies-about" [texts]="aboutTexts()" />
       </div>
       @defer (on idle) {
-        <app-companies-chart [people]="people()" [selected]="content()?.id ?? null" (picked)="open($event)" (hid)="hide($event)" />
+        <app-companies-chart
+          [people]="people()"
+          [selected]="content()?.id ?? null"
+          (picked)="open($event)"
+          (hid)="hide($event)"
+          (narrowed)="narrowed.set($event)"
+        />
       } @placeholder {
         <!-- Keeps the tables from jumping down once the chart is drawn. -->
         <div class="companies-wait"></div>
@@ -219,6 +226,11 @@ const DESCRIPTION =
           }
         </section>
       }
+      @if (narrowed() && !shown().length) {
+        <div class="companies-list">
+          <p class="pg-empty">Избраното в търсенето е сред видовете дружества, скрити с филтъра над графиката.</p>
+        </div>
+      }
     </main>
 
     <div class="detail-panel" [class.open]="!!content()">
@@ -245,7 +257,14 @@ export class CompaniesPageComponent {
 
   /** The companies the chart's filter hides, by id: none until the chart, drawn in the browser alone, says which. */
   private readonly hidden = signal<ReadonlySet<string>>(new Set());
-  private readonly shown = computed(() => this.tables().filter((table) => !this.hidden().has(table.company)));
+
+  /** The companies of what the chart's name search picked, by id; `null` with nothing picked. The lists show only these. */
+  readonly narrowed = signal<ReadonlySet<string> | null>(null);
+
+  protected readonly shown = computed(() => {
+    const narrowed = this.narrowed();
+    return this.tables().filter((table) => !this.hidden().has(table.company) && (!narrowed || narrowed.has(table.company)));
+  });
 
   /** Whose the companies are: from a resolver too. */
   readonly about = input<SourcedText | null>(null);

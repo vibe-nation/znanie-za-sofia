@@ -4,10 +4,11 @@ import { personOfBar } from './bar-person';
 import companiesJson from '../../../../public/data/companies.json';
 import companyPhotosJson from '../../../../public/data/company-photos.json';
 import pageTextsJson from '../../../../public/data/page-texts.json';
-import { COMPANY_PHOTOS_DIR, CompaniesData, CompanyPost, WINDOW_FROM, companyPortrait, companyTables } from './companies-data';
+import { COMPANY_PHOTOS_DIR, CompaniesData, CompanyPost, WINDOW_FROM, allCompanyHits, companyHits, companyPortrait, companyTables } from './companies-data';
 import { CompanyParties, PartyTie } from './company-parties';
 import { electionHtml, keepDatesWhole, partiesHtml } from './series';
 import {
+  type CompaniesView,
   COMPANIES_SERIES_ID,
   NEUTRAL_COLOR,
   companiesChart,
@@ -211,6 +212,115 @@ describe('companies by shown groups', () => {
     const ids = items.flatMap((i: any) => (i.rowId ? [i.rowId] : []));
     expect(ids).toEqual(['x1', 'x2']);
     expect(items.some((i: any) => i.content?.title === 'Б Б Б')).toBeFalse();
+  });
+});
+
+describe('the name search over the chart', () => {
+  const d = data(
+    [
+      post('Иван Петров Иванов', ['2012-01-01', null], { role: 'executive' }),
+      post('Мария Георгиева Колева', ['2012-01-01', '2015-06-01']),
+      post('Мария Георгиева Колева', ['2016-01-01', '2018-03-01'], { company: 'pazar' }),
+      post('Стар Член Преди', ['2004-01-01', '2006-01-01']),
+      post('Стоян Братоев Иванов', ['2012-01-01', null], { company: 'pazar' }),
+    ],
+    { shortNames: { 'Стоян Братоев Иванов': 'Стоян Братоев' } }
+  );
+  d.companies[0].names.unshift({ name: '„Метро“ ЕАД', from: '2000-01-01', to: '2008-01-01' });
+  const keys = (query: string, groups?: ReadonlySet<string>) => companyHits(d, query, groups).map((hit) => hit.key);
+
+  it('finds nothing for a blank query', () => {
+    expect(keys('')).toEqual([]);
+    expect(keys('  „“ ')).toEqual([]);
+  });
+
+  it('finds a company by its label, its name now and a name it went by', () => {
+    expect(keys('пазари')).toEqual(['company:pazar']);
+    expect(keys('„Метрополитен“ ЕАД')).toEqual(['company:metro']);
+    expect(keys('метро еад')).toEqual(['company:metro']);
+  });
+
+  it('finds a person by the start of each of their names, in any order, and the two they go by', () => {
+    expect(keys('иванов петров')).toEqual(['person:Иван Петров Иванов']);
+    expect(keys('братоев')).toEqual(['person:Стоян Братоев Иванов']);
+    /* „Иван“ begins „Иванов“ too; the people by name. */
+    expect(keys('иван')).toEqual(['person:Иван Петров Иванов', 'person:Стоян Братоев Иванов']);
+  });
+
+  it('does not join the names of two people into one', () => {
+    expect(keys('мария иванов')).toEqual([]);
+  });
+
+  it('leaves out whoever left before the chart begins, as the tables do', () => {
+    expect(keys('преди')).toEqual([]);
+  });
+
+  it('reads Latin typing as Cyrillic', () => {
+    expect(keys('koleva')).toEqual(['person:Мария Георгиева Колева']);
+  });
+
+  it('says under a person where and when they sat, and stands for every company of theirs', () => {
+    const [maria] = companyHits(d, 'колева');
+    expect(maria).toEqual(
+      jasmine.objectContaining({ name: 'Мария Георгиева Колева', sub: 'Метрополитен, Пазари Юг · 2012 – 2018', companies: ['metro', 'pazar'] })
+    );
+    const [ivan] = companyHits(d, 'иван петров');
+    expect(ivan.sub).toBe('Метрополитен · 2012 – днес');
+  });
+
+  it('lists the companies first, in the file’s order, then the people by name', () => {
+    expect(allCompanyHits(d).map((hit) => hit.key)).toEqual([
+      'company:metro',
+      'company:pazar',
+      'person:Иван Петров Иванов',
+      'person:Мария Георгиева Колева',
+      'person:Стоян Братоев Иванов',
+    ]);
+  });
+
+  it('finds nothing of a kind the filter hides', () => {
+    const grouped = {
+      ...d,
+      companies: d.companies.map((c) => ({ ...c, group: c.id })),
+      groups: [
+        { id: 'metro', label: 'М' },
+        { id: 'pazar', label: 'П' },
+      ],
+    };
+    expect(companyHits(grouped, 'иван', new Set(['metro'])).map((hit) => hit.key)).toEqual(['person:Иван Петров Иванов']);
+    expect(companyHits(grouped, 'пазари', new Set(['metro']))).toEqual([]);
+    /* Someone who sat in both stands for the shown one alone. */
+    expect(companyHits(grouped, 'колева', new Set(['metro']))[0].companies).toEqual(['metro']);
+  });
+
+  it('finds the companies of the real data by their numbers, and no other', () => {
+    const real = companiesJson as unknown as CompaniesData;
+    const companies = (query: string) => companyHits(real, query).flatMap((hit) => (hit.kind === 'company' ? [hit.key] : []));
+    expect(companies('ДКЦ 7')).toEqual(['company:dkc-7']);
+    expect(companies('клементина')).toEqual(['company:mbal-klementina']);
+    expect(companies('топлофикация')).toEqual(['company:toplofikacia']);
+  });
+
+  it('lights the bars of the people and the companies picked, and fades the rest', () => {
+    /* Each bar's person and whether it is faded, as drawn. */
+    const faded = (lit: CompaniesView['lit']) => {
+      const [series] = companiesChart(d, council, { lit }).series;
+      const api = { coord: ([t]: number[]) => [t / 1e9, 0] };
+      return Object.fromEntries(
+        series.data.flatMap((item: any, i: number) => {
+          if (!item.content?.title) return [];
+          const { children } = series.renderItem({ dataIndex: i, coordSys: { x: 0, y: 0, width: 1e7, height: 1e7 } }, api);
+          return [[item.content.title, children[0].style.opacity !== undefined]];
+        })
+      );
+    };
+    expect(Object.values(faded(null))).not.toContain(true);
+    expect(faded({ people: new Set(['Стоян Братоев Иванов']), companies: new Set() })).toEqual(
+      jasmine.objectContaining({ 'Стоян Братоев Иванов': false, 'Иван Петров Иванов': true })
+    );
+    expect(faded({ people: new Set(), companies: new Set(['metro']) })).toEqual(
+      jasmine.objectContaining({ 'Стоян Братоев Иванов': true, 'Иван Петров Иванов': false })
+    );
   });
 });
 

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NavigationComponent } from '../../component/navigation/navigation.component';
+import { SearchFieldComponent } from '../../component/search-field/search-field.component';
 import { PersonSummary } from '../../services/catalog';
 import { textMatchesQuery } from '../../services/name-query';
 import { initialsOf } from '../../services/person-photo';
@@ -12,7 +13,7 @@ import { breadcrumbs } from '../event-page/event-page.component';
 /** `/lichnosti`: everyone with a page, alphabetically. */
 @Component({
   selector: 'app-person-list',
-  imports: [RouterLink, NavigationComponent],
+  imports: [RouterLink, NavigationComponent, SearchFieldComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-navigation />
@@ -28,31 +29,13 @@ import { breadcrumbs } from '../event-page/event-page.component';
             }
           </span>
         </h1>
-        <label class="pg-search">
-          <svg class="pg-search-icon" viewBox="0 0 16 16" width="18" height="18" aria-hidden="true">
-            <circle cx="7" cy="7" r="4.25" fill="none" stroke="currentColor" stroke-width="1.5" />
-            <path d="M10.2 10.2 L13.5 13.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-          </svg>
-          <input
-            #searchInput
-            type="search"
-            class="pg-search-input"
-            placeholder="Търси по име или длъжност"
-            aria-label="Търсене сред хората"
-            autocomplete="off"
-            spellcheck="false"
-            [value]="query()"
-            (input)="query.set($any($event.target).value)"
-            (keydown.escape)="query.set('')"
-          />
-          @if (query()) {
-            <button type="button" class="pg-search-clear" aria-label="Изчисти търсенето" (click)="query.set(''); searchInput.focus()">
-              <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true">
-                <path d="M2.5 2.5 L9.5 9.5 M9.5 2.5 L2.5 9.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
-              </svg>
-            </button>
-          }
-        </label>
+        <app-search-field
+          placeholder="Търси по име или длъжност…"
+          label="Търсене сред хората"
+          recentKey="znanie-za-sofia.recentPeopleSearches.v1"
+          [miss]="!shown().length"
+          [(query)]="query"
+        />
       </div>
 
       @if (!shown().length) {
