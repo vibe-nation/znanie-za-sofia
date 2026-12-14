@@ -60,7 +60,7 @@ interface PostBar {
    question reaches this chart before the question does, so it has to be told
    apart by where it lands. */
 const KEEPS_FOCUS =
-  '.committees-card, .committees-legend button, .committees-all, .hover-dim-switch, .committees-canvas, .committees-name, .committees-tenures button, .committees-work a, .detail-panel, app-council-questions';
+  '.committees-card, .committees-legend button, .committees-all, .hover-dim-switch, .committees-canvas, .committees-name, .committees-tenures button, .committees-work a, .committees-work-person, .detail-panel, app-council-questions';
 
 /* What a group's share says under the mouse, as a card: the group and the
    committee, the time in full, then a line a chair with the years and the time
@@ -326,8 +326,9 @@ export class CommitteesChartComponent {
           short: money.note.length <= SHORT_NOTE,
           refs: sourceRefs(money.sources),
         },
-        /* The portrait, or the initials where there is none. */
-        chair: chair && { ...chair, photo: councillorPhoto(photos, chair), initials: initialsOf(chair.name) },
+        /* The portrait, or the initials where there is none; under the
+           mouse, the tooltip of their bar, as on the cards over the chart. */
+        chair: chair && { ...chair, photo: councillorPhoto(photos, chair), initials: initialsOf(chair.name), tip: () => this.chairTip(id, chair) },
       })),
     };
   });

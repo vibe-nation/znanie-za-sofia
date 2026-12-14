@@ -180,8 +180,18 @@
               <tr>
                 <th scope="row" class="committees-work-name">{{ row.label }}</th>
                 <td class="committees-work-led" data-label="Председател">
+                  <!-- As the chair of a card over the chart: their bar's tooltip
+                       under the mouse, with how the council voted where it
+                       published the roll call, and a press opens its card. -->
                   @if (row.chair; as chair) {
-                    <span class="committees-work-person">
+                    <button
+                      type="button"
+                      class="committees-work-person"
+                      #tip="appTip"
+                      [appTip]="chair.tip"
+                      [attr.aria-label]="'Председател: ' + chair.name"
+                      [attr.aria-pressed]="isChairOpen(row.id, chair)"
+                      (click)="tip.hide(); pickChair(row.id, chair)">
                       @if (chair.photo) {
                         <img class="committees-work-photo" [src]="chair.photo" alt="" loading="lazy" width="44" height="44" />
                       } @else {
@@ -193,7 +203,7 @@
                           <span class="committees-chair-body"><span class="committees-swatch" [style.background]="body.color" aria-hidden="true"></span>{{ body.name }}</span>
                         }
                       </span>
-                    </span>
+                    </button>
                   } @else {
                     <span class="committees-work-none" aria-label="няма председател">–</span>
                   }
@@ -243,7 +253,7 @@
          legend does. -->
     @if (tenures().rows.length) {
       <div class="committees-tenures" [style.padding-inline.px]="narrow() ? SIDE_PX / 2 : SIDE_PX">
-        <h3 class="committees-title">Кой колко е председателствал</h3>
+        <h3 class="committees-title">Години начело на комисиите</h3>
         <ul class="committees-tenures-rows" [class.is-narrow]="narrow()">
           @for (row of tenures().rows; track row.id) {
             <li class="committees-tenure" [class.is-all]="row.id === null">
