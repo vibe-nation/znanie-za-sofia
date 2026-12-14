@@ -56,6 +56,7 @@ import {
   lightGanttSeries,
   markLineHaloId,
   closedLine,
+  echoLineData,
   paintEventLineData,
   personOf,
   relatedTenuresIn,
@@ -269,9 +270,10 @@ const OPENING_FROM = '2006-01-01';
 /* The time axis begins this many years before the earliest date in the data,
    so the first bar has room on its left. */
 const AXIS_START_MARGIN_YEARS = 5;
-/* And it ends this many years after the last date still to come, so the line
-   of the last expected event stands clear of the edge. */
-const AXIS_END_MARGIN_YEARS = 3;
+/* And it ends this many days after the last date still to come: the line of
+   the last expected elections stands at the axis' end, as on the council's
+   charts, but not on its very edge, where ECharts leaves a mark line out. */
+const AXIS_END_MARGIN_DAYS = 14;
 
 /* The open detail card, mirrored into the query string so a reload — or a link
    pasted to someone else — comes back to the same card. Two shapes:
@@ -1782,7 +1784,7 @@ export class IndexComponent implements OnInit, OnDestroy {
     }
     if (parts.lines) {
       for (const id of this.eventLineSeriesIds) {
-        series.push({ id, markLine: { data: parts.lines.lines } });
+        series.push({ id, markLine: { data: id === EVENT_LINE_ECHO_SERIES_ID ? echoLineData(parts.lines.lines) : parts.lines.lines } });
         series.push({ id: markLineHaloId(id), markLine: { data: parts.lines.rims } });
       }
     }
@@ -2372,7 +2374,7 @@ export class IndexComponent implements OnInit, OnDestroy {
     return timeline(
       series,
       rolesCategories,
-      this.yearsAhead(),
+      this.axisEnd(),
       true,
       zoom.start,
       zoom.end,
@@ -2395,27 +2397,28 @@ export class IndexComponent implements OnInit, OnDestroy {
     );
   }
 
-  /* How far past today the time axis runs: a year, or far enough to show the
-     end of the longest fixed term still running (the striped bars past the now
-     line) and the last event still to come (the expected elections), with
-     `AXIS_END_MARGIN_YEARS` to spare. Taken from every office and event, not just the
-     shown ones, so toggling an office never moves the axis end — the zoom is
-     kept in percent of the axis, and a moving end would shift the view. */
-  private yearsAhead(): number {
+  /* Where the time axis ends, an ISO day: a year past today, or just past the
+     end of the longest fixed term still running (the striped bars past the
+     now line) and the last event still to come (the expected elections), with
+     `AXIS_END_MARGIN_DAYS` to spare. Taken from every office and event, not
+     just the shown ones, so toggling an office never moves the axis end — the
+     zoom is kept in percent of the axis, and a moving end would shift the
+     view. */
+  private axisEnd(): string {
     const now = Date.now();
-    const yearMs = 365.25 * 24 * 3600 * 1000;
+    const dayMs = 24 * 3600 * 1000;
     const lastEnd = this.roles
       .flatMap((g) => barsOf(g, 'mandate'))
       .map((m) => (m.value[1] ? new Date(m.value[1]).getTime() : 0))
       .concat(this.pinnedEvents().map((event) => new Date(event.date).getTime()))
       .filter(Number.isFinite)
       .reduce((a: number, b: number) => Math.max(a, b), now);
-    return Math.max(1, (lastEnd - now) / yearMs + AXIS_END_MARGIN_YEARS);
+    return civilDay(Math.max(now + 365 * dayMs, lastEnd + AXIS_END_MARGIN_DAYS * dayMs));
   }
 
   /* Where the time axis begins: a few years before the earliest date in the
      data, so the first bar has room on its left. Taken from every office and
-     event, not just the shown ones, for the same reason as `yearsAhead`. */
+     event, not just the shown ones, for the same reason as `axisEnd`. */
   private axisStart(): string {
     const years = this.roles
       .flatMap((g) => [...barsOf(g, 'items'), ...barsOf(g, 'mandate')])
@@ -2676,7 +2679,7 @@ export class IndexComponent implements OnInit, OnDestroy {
     );
     const lines = this.linesPaint();
     for (const id of this.eventLineSeriesIds) {
-      built(id).markLine!.data = lines.lines;
+      built(id).markLine!.data = id === EVENT_LINE_ECHO_SERIES_ID ? echoLineData(lines.lines) : lines.lines;
       built(markLineHaloId(id)).markLine!.data = lines.rims;
     }
 

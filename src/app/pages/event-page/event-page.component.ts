@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input } f
 import { RouterLink } from '@angular/router';
 import { NavigationComponent } from '../../component/navigation/navigation.component';
 import { PersonPillComponent } from '../../component/person-pill/person-pill.component';
-import { HumanDateDiff, HumanDatePipe } from '../../pipes/human-date.pipe';
+import { FromTodayPipe, HumanDatePipe } from '../../pipes/human-date.pipe';
 import { EventPageData } from '../../services/catalog';
 import { SeoService } from '../../services/seo.service';
 import { PATHS, SITE_IMAGE, SITE_NAME, SITE_URL, absoluteUrl, fileUrl } from '../../site';
@@ -12,7 +12,7 @@ import { SourceEntriesComponent } from '../../component/source-entries/source-en
 /** `/sabitie/<slug>`: one event of the chronicle as a page of its own. */
 @Component({
   selector: 'app-event-page',
-  imports: [RouterLink, NavigationComponent, PersonPillComponent, HumanDatePipe, HumanDateDiff, SourceEntriesComponent, NotFoundComponent],
+  imports: [RouterLink, NavigationComponent, PersonPillComponent, HumanDatePipe, FromTodayPipe, SourceEntriesComponent, NotFoundComponent],
   templateUrl: './event-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

@@ -1,6 +1,6 @@
 import moment from 'moment';
 import 'moment/locale/bg';
-import { HumanDateDiff, HumanDatePipe } from './human-date.pipe';
+import { FromTodayPipe, HumanDateDiff, HumanDatePipe } from './human-date.pipe';
 
 /* Same contract as the helpers in services/utils.spec.ts: a date-only epoch is
    UTC midnight of a civil day, and the pipes print that day whatever timezone
@@ -50,5 +50,21 @@ describe('HumanDateDiff', () => {
     } finally {
       jasmine.clock().uninstall();
     }
+  });
+});
+
+describe('FromTodayPipe', () => {
+  const DAY_MS = 24 * 3600 * 1000;
+  const pipe = new FromTodayPipe();
+  const civil = (ms: number) => moment(ms).format('YYYY-MM-DD');
+
+  it('says „преди“ of a day past and „след“ of one still to come', () => {
+    expect(pipe.transform(civil(Date.now() - 3 * DAY_MS))).toBe('преди 3 дни');
+    expect(pipe.transform(civil(Date.now() + 3 * DAY_MS))).toBe('след 3 дни');
+  });
+
+  it('says „днес“ on the day itself, and nothing without a day', () => {
+    expect(pipe.transform(civil(Date.now()))).toBe('днес');
+    expect(pipe.transform(undefined)).toBe('');
   });
 });

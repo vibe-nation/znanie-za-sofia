@@ -48,7 +48,7 @@
               {{ content().date | humanDate }}
             </button>
           </span>
-          <span class="dcb-meta-dur">преди {{ content().date | dateDiff: true : false }}</span>
+          <span class="dcb-meta-dur">{{ content().date | fromToday }}</span>
         }
       </div>
     }

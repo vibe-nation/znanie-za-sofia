@@ -31,7 +31,8 @@ import {
   shortDuration,
   withPartyOrder,
 } from '../../services/chart/committees';
-import type { GanttContent } from '../../services/chart/content';
+import type { DetailContent, GanttContent } from '../../services/chart/content';
+import type { TimelineEvent } from '../../models';
 import { memberCommittees, postMatcher } from '../../services/chart/question-lights';
 import type { CardTarget, QuestionLights } from '../../services/council-questions';
 import type { CouncillorsData, ZoomWindow } from '../../services/chart/councillors';
@@ -150,8 +151,11 @@ export class CommitteesChartComponent {
       councillors' chart: its person's bars stay lit and the rest are dimmed
       until the card closes. */
   readonly selected = input<string | null>(null);
-  /** A pressed bar's content, for the page's detail card. */
-  readonly picked = output<GanttContent>();
+  /** A pressed bar's content, or the expected elections' line's, for the
+      page's detail card. */
+  readonly picked = output<DetailContent>();
+  /** The local elections events.json expects, dashed lines past today. */
+  readonly elections = input<readonly TimelineEvent[]>([]);
   /** What the question of „Познаваш ли СОС“ shown on the page lights. While
       it holds any bar here, its posts alone stay lit, over the pressed group,
       the open card's person and the pressed committee, none of which it
@@ -401,6 +405,7 @@ export class CommitteesChartComponent {
       committee: this.pickedCard(),
       hoverDim: this.hoverDim(),
       question: this.matcher(),
+      elections: this.elections(),
     });
   });
 
@@ -564,7 +569,7 @@ export class CommitteesChartComponent {
   }
 
   protected onChartClick(event: ECElementEvent): void {
-    const content = (event?.data as { content?: GanttContent } | null | undefined)?.content;
+    const content = (event?.data as { content?: DetailContent } | null | undefined)?.content;
     if (content) this.picked.emit(content);
   }
 

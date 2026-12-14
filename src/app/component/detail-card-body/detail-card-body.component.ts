@@ -2,7 +2,7 @@ import { RouterLink } from '@angular/router';
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { httpResource } from '@angular/common/http';
 import { LucideCalendar, LucideChevronDown, LucideClock3, LucideDatabase, LucideDynamicIcon, LucidePencil, provideLucideIcons } from '@lucide/angular';
-import { HumanDateDiff, HumanDatePipe } from '../../pipes/human-date.pipe';
+import { FromTodayPipe, HumanDateDiff, HumanDatePipe } from '../../pipes/human-date.pipe';
 import { RelatedTenureRow } from '../../services/chart/utils';
 import { DetailContent } from '../../services/chart/content';
 import { PersonPhoto } from '../../services/person-photo';
@@ -26,7 +26,17 @@ interface TenureRow extends RelatedTenureRow {
 
 @Component({
   selector: 'app-detail-card-body',
-  imports: [RouterLink, LucideDynamicIcon, HumanDatePipe, HumanDateDiff, PartyTiesComponent, PersonPillComponent, TipDirective, SourceEntriesComponent],
+  imports: [
+    RouterLink,
+    LucideDynamicIcon,
+    HumanDatePipe,
+    HumanDateDiff,
+    FromTodayPipe,
+    PartyTiesComponent,
+    PersonPillComponent,
+    TipDirective,
+    SourceEntriesComponent,
+  ],
   templateUrl: './detail-card-body.component.html',
   styleUrl: './detail-card-body.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

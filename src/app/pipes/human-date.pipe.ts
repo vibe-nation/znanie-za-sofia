@@ -88,3 +88,21 @@ export class HumanDateDiff implements PipeTransform {
     return `${months} ${months !== 1 ? 'месеца' : 'месец'}`;
   }
 }
+
+/* An event's distance from today: „преди …“, or „след …“ for one still to
+   come (the expected elections), as the chart's tooltip words it; „днес“ on
+   its day, when there is no distance to give. */
+@Pipe({
+  name: 'fromToday',
+})
+export class FromTodayPipe implements PipeTransform {
+  private readonly diff = new HumanDateDiff();
+
+  transform(value: string | number | null | undefined): string {
+    if (value === null || value === undefined || value === '') return '';
+    const day = civilDay(value);
+    const today = civilDay(Date.now());
+    if (day === today) return 'днес';
+    return `${day > today ? 'след' : 'преди'} ${this.diff.transform(value, true, false)}`;
+  }
+}

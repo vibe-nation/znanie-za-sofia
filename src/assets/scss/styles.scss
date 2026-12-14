@@ -1800,7 +1800,8 @@ button.person-token-remove {
    viewport height. */
 .dossier-scroll-rail {
   position: absolute;
-  top: 4px;
+  /* chart.ts:ROLES_GRID_TOP_PX — the rail starts where the grid does. */
+  top: 20px;
   /* chart.ts:XAXIS_LABELS_PX — the rail ends where the grid does. */
   bottom: 20px;
   right: 0;

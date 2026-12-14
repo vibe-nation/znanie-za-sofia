@@ -5,7 +5,8 @@ import { buildCurrentDateRule, buildGanttChart, runningTerm } from './series';
 import { buildGanttCategories } from './utils';
 import { type GanttItem, V } from './content';
 import { type PersonPhoto, councillorPhoto, indexPeople } from '../person-photo';
-import type { Source } from '../../models';
+import type { Source, TimelineEvent } from '../../models';
+import { EXPECTED_COUNCIL_LABEL, electionLineSeries, expectedCouncils } from './expected-election';
 import { textMatchesQuery } from '../name-query';
 import type { MandateMatcher } from './question-lights';
 
@@ -166,6 +167,7 @@ export const GROUP_FOCUS_PREFIX = 'group:';
 /** The councils' names over the grid. */
 export const TERMS_SERIES_ID = 'council-terms';
 const NOW_SERIES_ID = 'council-now';
+const ELECTION_SERIES_ID = 'council-election';
 export const INDEPENDENT_STRIPE = 'rgba(255,255,255,0.55)';
 /* How strong a bar stays when the hover is on another person's, as in the
    committees' chart. */
@@ -616,7 +618,11 @@ export function councillorsChart(
   /* The mayors' row; none without it. */
   mayors: CouncilMayors | null = null,
   /* What a question of „Познаваш ли СОС“ lights; nothing without it. */
-  question: MandateMatcher | null = null
+  question: MandateMatcher | null = null,
+  /* The local elections events.json expects (`upcomingElections`), drawn
+     as dashed lines as on the timeline, with the council the next of them
+     elects; none without them. */
+  elections: readonly TimelineEvent[] = []
 ): any {
   /* The mayors' row first, an empty one, and the seats under them. */
   const tenures = mayorTenures(data, mayors);
@@ -626,6 +632,8 @@ export function councillorsChart(
   const terms = new Map(data.terms.map((t) => [t.id, t]));
   const rowCount = Math.max(offset, ...rows) + 1;
   const term = runningCouncilTerm(data);
+  /* The councils the elections will elect, by name over the empty years. */
+  const expected = expectedCouncils(term, elections);
 
   /* buildGanttChart lays out groups of bars; a group a seat keeps each seat
      in its own row. The group's name only keys the row — the bars carry the
@@ -790,15 +798,22 @@ export function councillorsChart(
   });
 
   /* The axis runs from the first council's first sitting to the end of the
-     last one, expected or past, or of the mayor's term, or to today if that
-     is later: no room on either side, so the bars take the page's whole
-     width. A day before the
-     sitting, not on it: ECharts leaves out a mark line that falls on the
-     axis' very edge, and with it the first council's name. */
+     last one, sitting, expected to sit after the elections still to come, or
+     past, or of the mayor's term, or to the last of the elections, or to
+     today, whichever is the latest: no room on either side, so the bars take
+     the page's whole width. A day before the sitting, not on it: ECharts
+     leaves out a mark line that falls on the axis' very edge, and with it
+     the first council's name. */
   const firstSitting = data.terms.map((t) => t.value[0]).sort()[0];
   const min = firstSitting ? new Date(new Date(firstSitting).getTime() - 24 * 3600 * 1000) : undefined;
   const mayorTerm = offset ? runningTerm(mayors?.mandate, Date.now()) : undefined;
-  const max = new Date(Math.max(Date.now(), ...[...data.terms, ...(term ? [term] : []), ...(mayorTerm ? [mayorTerm] : [])].map((t) => ms(t.value[1]))));
+  const max = new Date(
+    Math.max(
+      Date.now(),
+      ...[...data.terms, ...(term ? [term] : []), ...(mayorTerm ? [mayorTerm] : []), ...expected].map((t) => ms(t.value[1])),
+      ...elections.map((e) => ms(e.date))
+    )
+  );
   /* The chart opens on the last twenty years, the five latest councils;
      the slider and the wheel reach back to 1995. */
   const view = window ?? defaultWindow(min, max);
@@ -922,10 +937,15 @@ export function councillorsChart(
             color: '#334155',
             formatter: (p: any) => p.name,
           },
-          data: data.terms.map((t) => ({ name: t.name, xAxis: t.value[0] })),
+          /* And the councils still to be elected, paler. */
+          data: [
+            ...data.terms.map((t) => ({ name: t.name, xAxis: t.value[0] })),
+            ...expected.map((c) => ({ name: c.name, xAxis: c.value[0], label: EXPECTED_COUNCIL_LABEL })),
+          ],
         },
       },
       buildCurrentDateRule(NOW_SERIES_ID),
+      electionLineSeries(ELECTION_SERIES_ID, elections),
     ],
   };
 }

@@ -38,8 +38,10 @@ export const ROLES_MAX_VISIBLE_ROWS = 40;
 export const XAXIS_LABELS_PX = 20;
 /* The y-axis labels' inset from the axis line (ECharts' default). */
 const AXIS_LABEL_MARGIN = 8;
-/* A hairline above the grid. The scroll rail's `top` matches it. */
-const ROLES_GRID_TOP_PX = 4;
+/* Room above the grid for the word „Избори“ over the lines of the expected
+   elections (`electionLabel`), as on the council's charts. The scroll rail's
+   `top` matches it. */
+const ROLES_GRID_TOP_PX = 20;
 export const ROLES_SLIDER_RIGHT_PX = 12;
 export const ROLES_SLIDER_WIDTH_PX = 16;
 export const ROLES_SLIDER_ID = 'roles-slider';
@@ -355,7 +357,8 @@ export function rolesWindowStart(lane: number | null, current: number, total: nu
 export function timeline(
   series: any,
   yAxisRoles: { labels: string[]; isGroupStart: boolean[] },
-  yearsAhead = 6,
+  /* Where the time axis ends: an ISO day, or so many years past today. */
+  axisEnd: number | string = 6,
   slideZoom = false,
   startZoom = 0,
   endZoom = 100,
@@ -382,9 +385,8 @@ export function timeline(
   const gridRight = gridRightPx(legendRight, needsSlider);
   const linesBlock = linesBlockPx(linesView.height);
   const rolesBottom = hasLines ? linesBlock : XAXIS_LABELS_PX;
-  const toYear = moment().add(yearsAhead, 'years');
   const min = axisStart;
-  const max = toYear.format('YYYY-MM-DD');
+  const max = typeof axisEnd === 'string' ? axisEnd : moment().add(axisEnd, 'years').format('YYYY-MM-DD');
 
   const gridLeft = gridLeftFor(yAxisRoles.labels, lines, linesView);
 

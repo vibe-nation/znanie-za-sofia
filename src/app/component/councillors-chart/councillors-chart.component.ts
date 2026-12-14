@@ -10,7 +10,8 @@ import { HoverDim } from '../../services/hover-dim';
 import { type PersonPhoto, councillorPhoto, indexPeople, initialsOf, shortNameOf } from '../../services/person-photo';
 import { readRecentSearches, storeRecentSearches, withRecentSearch } from '../../services/recent-searches';
 import { shuffled, teaserTurn } from '../../services/teaser';
-import type { GanttContent } from '../../services/chart/content';
+import type { DetailContent } from '../../services/chart/content';
+import type { TimelineEvent } from '../../models';
 import { MAYOR, type CommitteesData, type MayorRole } from '../../services/chart/committees';
 import {
   type CouncilMayors,
@@ -70,8 +71,11 @@ const KEEPS_PARTY = '.councillors-legend-bar button, .name-search-box, .councill
 export class CouncillorsChartComponent {
   /** Portraits, so a councillor with a photo gets it in the tooltip and card. */
   readonly people = input<readonly PersonPhoto[]>([]);
-  /** A pressed bar's content, for the page's detail card. */
-  readonly picked = output<GanttContent>();
+  /** A pressed bar's content, or the expected elections' line's, for the
+      page's detail card. */
+  readonly picked = output<DetailContent>();
+  /** The local elections events.json expects, dashed lines past today. */
+  readonly elections = input<readonly TimelineEvent[]>([]);
   /** The councillor whose card the page has open (`fullName`): their bars
       stay lit and the rest fade, as for a pick in the name search, until the
       card closes. */
@@ -232,6 +236,7 @@ export class CouncillorsChartComponent {
   });
   /** The slider's far end: the longest time anyone sat. */
   protected readonly yearsMax = computed(() => Math.max(1, ...this.yearsOf().values()));
+
   /* The teaser beside the field (`services/teaser.ts`): one example at a time,
      while nothing is picked and nothing typed. */
   private readonly teaserButton = viewChild<ElementRef<HTMLElement>>('teaserButton');
@@ -296,7 +301,18 @@ export class CouncillorsChartComponent {
        reads the widened one back, so it stays. */
     const open = this.hasLit() ? null : this.open();
     const lit = open && !this.pickedNames().includes(open) ? [...this.pickedNames(), open] : this.pickedNames();
-    return councillorsChart(data, this.people(), this.focusParty(), this.window, lit, this.yearsRange(), this.hoverDim(), this.mayors(), this.matcher());
+    return councillorsChart(
+      data,
+      this.people(),
+      this.focusParty(),
+      this.window,
+      lit,
+      this.yearsRange(),
+      this.hoverDim(),
+      this.mayors(),
+      this.matcher(),
+      this.elections()
+    );
   });
 
   protected setQuery(event: Event): void {
@@ -442,7 +458,7 @@ export class CouncillorsChartComponent {
   }
 
   protected onChartClick(event: ECElementEvent): void {
-    const content = (event?.data as { content?: GanttContent } | null | undefined)?.content;
+    const content = (event?.data as { content?: DetailContent } | null | undefined)?.content;
     if (content) this.picked.emit(content);
   }
 }

@@ -466,7 +466,9 @@ export function buildMarkLineItems(items: any[], showLabels = false, seriesName 
        `event-styles.ts`. An unnamed one gets `plain`. */
     const lineStyle = eventLineStyle(item?.style);
 
-    const label = showLabels ? { show: true, position: 'start', formatter: item?.name ?? '' } : { show: false };
+    /* An event may bring a label of its own: the word „Избори“ over an
+       expected election's line (`electionLabel`). */
+    const label = item?.label ?? (showLabels ? { show: true, position: 'start', formatter: item?.name ?? '' } : { show: false });
 
     const content: EventContent = {
       name: item.name ?? seriesName,

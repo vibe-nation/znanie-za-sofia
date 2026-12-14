@@ -1,4 +1,6 @@
 import { EventStyleName, TimelineEvent, Source } from '../models';
+import { EXPECTED_ELECTIONS_TITLE, electionLabel } from './expected-election';
+import { eventLineColor } from './chart/event-style-presets';
 import { PersonPhoto } from './person-photo';
 import { PersonPill, eventPills } from './person-pill';
 
@@ -15,6 +17,8 @@ export interface EventLineInput {
   description?: string;
   comment?: string;
   sources: Source[];
+  /** The word over the line, for the expected elections alone (`electionLabel`). */
+  label?: ReturnType<typeof electionLabel>;
 }
 
 /** An event beside its line input, so the chart can filter by the one and draw the other. */
@@ -57,6 +61,7 @@ export function buildEventLines(events: readonly TimelineEvent[], people: readon
       description: event.description,
       comment: event.comment,
       sources: event.sources,
+      ...(event.title === EXPECTED_ELECTIONS_TITLE ? { label: electionLabel(eventLineColor(event.style)) } : {}),
     },
   }));
 }

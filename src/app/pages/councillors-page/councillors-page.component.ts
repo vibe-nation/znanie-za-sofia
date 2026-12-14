@@ -11,11 +11,13 @@ import { CouncillorsChartComponent } from '../../component/councillors-chart/cou
 import { CommitteesChartComponent } from '../../component/committees-chart/committees-chart.component';
 import { CouncilQuestionsComponent } from '../../component/council-questions/council-questions.component';
 import { DetailCardBodyComponent } from '../../component/detail-card-body/detail-card-body.component';
-import type { PersonEntry } from '../../models';
+import type { PersonEntry, TimelineEvent } from '../../models';
 import { councillorOfBar } from '../../services/chart/bar-person';
-import type { GanttContent } from '../../services/chart/content';
+import type { DetailContent } from '../../services/chart/content';
 import { type CardTarget, type CouncilQuestion, findLights, questionOf } from '../../services/council-questions';
 import { DataService } from '../../services/data.service';
+import { upcomingElections } from '../../services/expected-election';
+import { civilDay } from '../../services/utils';
 import { toPersonRoster } from '../../services/person-photo';
 import { SeoService } from '../../services/seo.service';
 import { PATHS, absoluteUrl } from '../../site';
@@ -81,6 +83,7 @@ const DESCRIPTION =
         <app-councillors-chart
           #councillorsChart
           [people]="people()"
+          [elections]="elections()"
           [open]="openCouncillor()"
           [question]="lights()"
           (picked)="open($event)"
@@ -89,6 +92,7 @@ const DESCRIPTION =
         <app-committees-chart
           #committeesChart
           [people]="people()"
+          [elections]="elections()"
           [selected]="content()?.id ?? null"
           [question]="lights()"
           (picked)="open($event)"
@@ -117,6 +121,16 @@ export class CouncillorsPageComponent {
   readonly people = toSignal(
     forkJoin([this.portraits('councillor-photos.json'), this.portraits('persons.json')]).pipe(map((lists) => toPersonRoster(lists.flat()))),
     { initialValue: [] }
+  );
+
+  /** The local elections events.json expects, which both charts draw past
+      today as the timeline does; none if the file does not load. */
+  readonly elections = toSignal(
+    this.dataService.getData<TimelineEvent[]>('events.json').pipe(
+      map((events) => upcomingElections(events, civilDay(Date.now()))),
+      catchError(() => of<TimelineEvent[]>([]))
+    ),
+    { initialValue: [] as TimelineEvent[] }
   );
 
   /**
@@ -152,8 +166,9 @@ export class CouncillorsPageComponent {
     return ballots ? { election: ballots.election, names: new Set(ballots.names) as ReadonlySet<string> } : null;
   });
 
-  /** The pressed bar's card; `null` while the panel is closed. */
-  readonly content = signal<GanttContent | null>(null);
+  /** The pressed bar's card, or the expected elections'; `null` while the
+      panel is closed. */
+  readonly content = signal<DetailContent | null>(null);
   /** Whose card is open, by the three names, for the councillors' chart to
       light all their bars, whichever chart the card was opened from. */
   readonly openCouncillor = computed(() => councillorOfBar(this.content()?.id));
@@ -191,7 +206,7 @@ export class CouncillorsPageComponent {
   }
 
   /** A second press on the open bar closes its card, as on the timeline. */
-  open(content: GanttContent): void {
+  open(content: DetailContent): void {
     this.content.update((current) => (current?.id === content.id ? null : content));
   }
 

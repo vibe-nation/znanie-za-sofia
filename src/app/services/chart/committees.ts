@@ -1,5 +1,5 @@
 import * as echarts from 'echarts/core';
-import type { Source } from '../../models';
+import type { Source, TimelineEvent } from '../../models';
 import { type Ballot, voteSides } from '../council-vote';
 import { partyLogo } from '../party-logos';
 import { councillorPhoto, indexPeople, type PersonPhoto } from '../person-photo';
@@ -20,6 +20,7 @@ import type { CouncilMandate, CouncillorsData, Term, ZoomWindow } from './counci
 import { SIDE_PX } from './councillors-layout';
 import type { ElectionCard, GanttContent } from './content';
 import type { PostMatcher } from './question-lights';
+import { EXPECTED_COUNCIL_LABEL, electionLineSeries, expectedCouncils } from './expected-election';
 import { buildCurrentDateRule, mandateHatch, runningTerm, timeRangeLabel } from './series';
 import { needsDarkText } from './utils';
 
@@ -160,6 +161,7 @@ export const POSTS_SERIES_ID = 'committee-posts';
 const GAPS_SERIES_ID = 'committee-gaps';
 const RULES_SERIES_ID = 'committee-rules';
 const NOW_SERIES_ID = 'committee-now';
+const ELECTION_SERIES_ID = 'committee-election';
 const FIRST_MEMBER_LANE = 3;
 
 /* The independents are no party's; the same grey as in the roles' row of the
@@ -591,6 +593,10 @@ export interface CommitteesView {
   hoverDim?: boolean;
   /** What a question of „Познаваш ли СОС“ lights; nothing without it. */
   question?: PostMatcher | null;
+  /** The local elections events.json expects (`upcomingElections`), drawn
+      as dashed lines as on the timeline, with the council the next of them
+      elects; none without them. */
+  elections?: readonly TimelineEvent[];
 }
 
 /** A row of the chart: where it stands, in px from the canvas' top, and where
@@ -715,7 +721,18 @@ function laneBox({ barsTop: top, open }: CommitteesRow, lane: number): { y: numb
  * page's to write, where `committeesLayout` says.
  */
 export function committeesChart(data: CommitteesData, council: CouncillorsData, view: CommitteesView = {}): any {
-  const { people = [], focus = null, window = null, narrow = false, roles = null, open, selected = null, hoverDim = true, question = null } = view;
+  const {
+    people = [],
+    focus = null,
+    window = null,
+    narrow = false,
+    roles = null,
+    open,
+    selected = null,
+    hoverDim = true,
+    question = null,
+    elections = [],
+  } = view;
   const posts = postStretches(data, council);
   const gaps = data.gaps ?? [];
   const gapLanes = lanesOf([...data.posts, ...gaps]).slice(data.posts.length);
@@ -815,8 +832,18 @@ export function committeesChart(data: CommitteesData, council: CouncillorsData, 
     return { content, name: mandate.name, value, itemStyle };
   });
 
+  /* The councils the elections will elect, by name over the empty years. */
+  const expected = expectedCouncils(runningCouncilTerm(council), elections);
   const min = new Date(firstSitting - DAY_MS);
-  const max = new Date(Math.max(Date.now(), ...terms.map((t) => ms(t.value[1])), ...stretches.map((s) => s.to)));
+  const max = new Date(
+    Math.max(
+      Date.now(),
+      ...terms.map((t) => ms(t.value[1])),
+      ...stretches.map((s) => s.to),
+      ...expected.map((c) => ms(c.value[1])),
+      ...elections.map((e) => ms(e.date))
+    )
+  );
   const span = max.getTime() - min.getTime();
   const lastTwo = ms(terms.at(-2)?.value[0] ?? null) - DAY_MS;
   const opening = window ?? { start: narrow && terms.length > 2 ? ((lastTwo - min.getTime()) / span) * 100 : 0, end: 100 };
@@ -1055,7 +1082,11 @@ export function committeesChart(data: CommitteesData, council: CouncillorsData, 
             color: '#334155',
             formatter: (p: any) => p.name,
           },
-          data: terms.map((t) => ({ name: t.name, xAxis: t.value[0] })),
+          /* And the councils still to be elected, paler. */
+          data: [
+            ...terms.map((t) => ({ name: t.name, xAxis: t.value[0] })),
+            ...expected.map((c) => ({ name: c.name, xAxis: c.value[0], label: EXPECTED_COUNCIL_LABEL })),
+          ],
         },
         /* A line under each row. Its dates are the axis' own, so that no
            window of the years filters one out. */
@@ -1068,6 +1099,7 @@ export function committeesChart(data: CommitteesData, council: CouncillorsData, 
         },
       },
       buildCurrentDateRule(NOW_SERIES_ID),
+      electionLineSeries(ELECTION_SERIES_ID, elections),
     ],
   };
 }

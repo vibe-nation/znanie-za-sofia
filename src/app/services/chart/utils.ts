@@ -485,6 +485,14 @@ export function paintEventLineData(
   return { lines, rims };
 }
 
+/** The event lines as their copy under the lines draws them
+    (`buildEventLineEcho`): without a word over any, as the word „Избори“ of
+    the expected elections stands over the roles' grid alone, and would fall
+    on the years under the lines. */
+export function echoLineData(lines: readonly any[]): any[] {
+  return lines.map((d) => (d?.label?.show ? { ...d, label: { show: false } } : d));
+}
+
 /* The vacant-office grey of series.ts, as r, g, b: what a colour this cannot
    read falls back to. */
 const FALLBACK_RGB: readonly [number, number, number] = [100, 116, 139];
