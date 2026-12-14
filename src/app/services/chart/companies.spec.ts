@@ -6,7 +6,7 @@ import companyPhotosJson from '../../../../public/data/company-photos.json';
 import pageTextsJson from '../../../../public/data/page-texts.json';
 import { COMPANY_PHOTOS_DIR, CompaniesData, CompanyPost, WINDOW_FROM, companyPortrait, companyTables } from './companies-data';
 import { CompanyParties, PartyTie } from './company-parties';
-import { electionHtml, partiesHtml } from './series';
+import { electionHtml, keepDatesWhole, partiesHtml } from './series';
 import {
   COMPANIES_SERIES_ID,
   NEUTRAL_COLOR,
@@ -270,9 +270,20 @@ describe('who voted for', () => {
     expect(fills(post('А А А', ['2013-10-24', null], { role: 'executive', elected: 'd612' }))).not.toContain('#dc2626');
   });
 
+  it('keeps the strip on a board’s lane folded up, thinner', () => {
+    const board = post('Б Б Б', ['2024-07-11', null], { role: 'supervisory', elected: 'd340' });
+    const { series } = companiesChart(data([elected, board]), council);
+    const index = series[0].data.findIndex((item: any) => item.content?.title === 'Б Б Б');
+    const api = { coord: ([t]: number[]) => [(t - Date.parse(WINDOW_FROM)) / 1e9, 0], visual: () => '', value: () => 0 };
+    const item = series[0].renderItem({ dataIndex: index, coordSys: { x: 0, y: 0, width: 5000, height: 5000 } }, api);
+    const [bar, ...strip] = item.children.filter((c: any) => c.type === 'rect');
+    expect(bar.shape.height).toBe(9);
+    expect(strip.map((c: any) => [c.style.fill, c.shape.height])).toEqual([['#dc2626', 3]]);
+  });
+
   it('sums the vote up in the tooltip, by side and group, without the names', () => {
     const html = electionHtml(electionOf(data([]), elected));
-    for (const text of ['Решение № 340 от 11.07.2024 г.', '<b>2</b> за', 'БСП', '<b>1</b> против', 'ПП–ДБ']) expect(html).toContain(text);
+    for (const text of [keepDatesWhole('Решение № 340 от 11.07.2024 г.'), '<b>2</b> за', 'БСП', '<b>1</b> против', 'ПП–ДБ']) expect(html).toContain(text);
     expect(html).not.toContain('А Б');
     expect(electionHtml(undefined)).toBe('');
   });
@@ -714,23 +725,23 @@ describe('the tooltip of a gap', () => {
     const tips = gapTips();
     expect(tips.length).toBe(4);
     expect(tips[0]).toContain('Преди вписването в регистъра');
-    expect(tips[0]).toContain(`${humanDate('2007-11-19')} — ${humanDate('2008-08-15')}`);
+    expect(tips[0]).toContain(keepDatesWhole(`${humanDate('2007-11-19')} — ${humanDate('2008-08-15')}`));
     expect(tips[1]).toContain('Няма данни');
-    expect(tips[1]).toContain(`${humanDate('2012-01-01')} — ${humanDate('2013-01-01')}`);
+    expect(tips[1]).toContain(keepDatesWhole(`${humanDate('2012-01-01')} — ${humanDate('2013-01-01')}`));
   });
 
   it('gives an open gap, or one drawn on to a term’s end, its start alone', () => {
     const tips = gapTips();
-    expect(tips[2]).toContain(`от ${humanDate('2020-01-01')}`);
+    expect(tips[2]).toContain(keepDatesWhole(`от ${humanDate('2020-01-01')}`));
     expect(tips[2]).not.toContain(' — ');
     expect(tips[3]).toContain('Директорът още не е вписан');
-    expect(tips[3]).toContain(`от ${humanDate('2024-07-11')}`);
+    expect(tips[3]).toContain(keepDatesWhole(`от ${humanDate('2024-07-11')}`));
     expect(tips[3]).not.toContain('2099');
   });
 
   it('keeps the vote on the board the place waits on', () => {
     const tips = gapTips();
-    expect(tips[3]).toContain('Избор · Решение № 340 от 11.07.2024 г.');
+    expect(tips[3]).toContain(keepDatesWhole('Избор · Решение № 340 от 11.07.2024 г.'));
   });
 });
 

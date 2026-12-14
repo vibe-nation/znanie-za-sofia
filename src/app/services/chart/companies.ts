@@ -21,7 +21,7 @@ import {
 } from './companies-data';
 import type { CompanyParties } from './company-parties';
 import type { ElectionCard, GanttContent } from './content';
-import { buildCurrentDateRule, electionHtml, escapeHtml, mandateHatch, runningTerm, timeRangeLabel } from './series';
+import { buildCurrentDateRule, electionHtml, escapeHtml, keepDatesWhole, mandateHatch, runningTerm, timeRangeLabel, tooltipMaxWidth } from './series';
 import { needsDarkText } from './utils';
 
 /** Whose colour a person wears: the group and when they sat with it, against the day of their post. */
@@ -64,9 +64,13 @@ const GRID_BOTTOM_PX = 24 + 10 + SLIDER_HEIGHT_PX + SLIDER_BOTTOM_PX;
 export const NAMES_PX = 222;
 const NAMES_GAP_PX = 12;
 const LABEL_PAD_PX = 6;
-/* The strip of the groups that voted for, at a bar's foot. */
+/* The strip of the groups that voted for, at a bar's foot. A board's lanes
+   folded up keep theirs, thinner: who elected a supervisory board is as much
+   a part of it as who elected the director, and it should not take opening the
+   row to see. */
 const HEAD_STRIP_PX = 6;
 const NAMED_STRIP_PX = 4;
+const THIN_STRIP_PX = 3;
 const STRIP_GAP_PX = 1;
 const DIMMED = 0.5;
 const DIMMED_BY_CARD = 0.4;
@@ -323,9 +327,9 @@ function gapTip(gap: NonNullable<CompaniesData['gaps']>[number], election: Elect
   const [from, to] = gap.value;
   const dates = to === null || ms(to) > Date.now() ? `от ${date(from)}` : `${date(from)} — ${date(to)}`;
   const head = `<div style="font-size:15px;font-weight:700;color:#4b5563;">${escapeHtml(label.charAt(0).toUpperCase() + label.slice(1))}</div>
-    <div style="margin-top:4px;font-size:13px;font-weight:600;color:#1f2937;">${dates}</div>`;
+    <div style="margin-top:4px;font-size:13px;font-weight:600;color:#1f2937;">${keepDatesWhole(dates)}</div>`;
   const vote = election ? `<div style="margin-top:10px;">${electionHtml(election)}</div>` : '';
-  return `<div style="font-family:'Sofia Sans',sans-serif;max-width:420px;padding:14px 16px;white-space:normal;">${head}${vote}</div>`;
+  return `<div style="font-family:'Sofia Sans',sans-serif;max-width:${tooltipMaxWidth(election)}px;padding:14px 16px;white-space:normal;">${head}${vote}</div>`;
 }
 
 /* The names a company took within a post after the one it had when the post
@@ -512,7 +516,7 @@ export function companiesChart(data: CompaniesData, council: CouncillorsData, vi
     const as = data.councillors[post.fullName]?.as;
     const election = electionOf(data, post);
     const ends = post.term ? Math.max(ms(post.term), s.to) : s.to;
-    const parts = height > THIN_PX ? voteStrip(election) : [];
+    const parts = voteStrip(election);
     const ties = parties?.people[post.fullName];
     const names = [...new Set([body?.name ?? '', ...(ties ?? []).map((tie) => tie.short ?? tie.party)])].filter(Boolean).join(', ');
     const bar: Bar = {
@@ -682,7 +686,7 @@ export function companiesChart(data: CompaniesData, council: CouncillorsData, vi
           if (bar.striped) children.push({ type: 'rect', silent: true, z2: 2, shape, style: { fill: stripes(INDEPENDENT_STRIPE) }, emphasisDisabled: true });
           /* Which groups voted for, side by side at the foot, as wide as their
              votes: cut to this bar of the two the strip may run over. */
-          const foot = bar.strip ? (bar.height === HEAD_PX ? HEAD_STRIP_PX : NAMED_STRIP_PX) : 0;
+          const foot = bar.strip ? (bar.height === HEAD_PX ? HEAD_STRIP_PX : bar.height === THIN_PX ? THIN_STRIP_PX : NAMED_STRIP_PX) : 0;
           if (bar.strip) {
             const from = api.coord([bar.strip.from, 0])[0];
             const wide = api.coord([bar.strip.to, 0])[0] - from;

@@ -2623,7 +2623,7 @@ button.person-token-remove {
 }
 
 .council-seat-name {
-  min-width: 0;
+  white-space: nowrap;
   font-weight: 600;
   color: var(--ink-2);
 }
@@ -2646,10 +2646,10 @@ button.person-token-remove {
 
 .vote-tally-sides {
   display: grid;
-  /* As wide as their longest group, so a long name does not wrap while the
-     other column has room to spare; what is left over is shared. */
-  grid-template-columns: repeat(2, minmax(0, auto));
-  column-gap: 24px;
+  /* As wide as their longest group, whose name does not wrap
+     (`.vote-tally-party`): the tooltip widens to hold both columns. */
+  grid-template-columns: repeat(2, auto);
+  column-gap: 20px;
   margin-top: 10px;
 }
 
@@ -2678,7 +2678,8 @@ button.person-token-remove {
   margin: 3px 0 0;
   padding: 0;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  /* Never narrower than the longest name, which does not wrap. */
+  grid-template-columns: auto minmax(max-content, 1fr) auto;
   column-gap: 7px;
   row-gap: 2px;
   align-items: baseline;
@@ -2698,8 +2699,10 @@ button.person-token-remove {
   align-self: center;
 }
 
+/* A party's name on one line: „ПП–ДБ–Спаси София“ split after a dash, or
+   „Спаси“ cut from „София“, reads as two groups. The columns give way instead. */
 .vote-tally-party {
-  min-width: 0;
+  white-space: nowrap;
   font-weight: 600;
   color: var(--ink-2);
 }

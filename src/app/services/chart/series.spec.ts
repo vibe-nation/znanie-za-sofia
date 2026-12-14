@@ -1,6 +1,6 @@
 import moment from 'moment';
 import 'moment/locale/bg';
-import { buildEventLineEcho, buildGanttChart, buildMarkLine, buildRowSeparators, councilSeatsHtml } from './series';
+import { buildEventLineEcho, buildGanttChart, buildMarkLine, buildRowSeparators, councilSeatsHtml, keepDatesWhole } from './series';
 import { toPersonRoster } from '../person-photo';
 
 const COORD_SYS = { x: 0, y: 0, width: 1_000_000, height: 1000 };
@@ -318,5 +318,14 @@ describe('councilSeatsHtml', () => {
     expect(html).not.toContain('<b>');
     expect(html.indexOf('ОДО &lt;b&gt;')).toBeLessThan(html.indexOf('БСП'));
     expect(html).toContain('<span class="council-seat-count">31</span>');
+  });
+});
+
+describe('keepDatesWhole', () => {
+  it('holds a date together and leaves the rest of the text to wrap', () => {
+    const nb = ' ';
+    expect(keepDatesWhole('вписва Ани Христов до 17.10.2024 г.: двамата')).toBe(`вписва Ани Христов до 17.10.2024${nb}г.: двамата`);
+    expect(keepDatesWhole('от 11 юни 2026 г. насам')).toBe(`от 11${nb}юни${nb}2026${nb}г. насам`);
+    expect(keepDatesWhole('Решение № 340')).toBe('Решение № 340');
   });
 });

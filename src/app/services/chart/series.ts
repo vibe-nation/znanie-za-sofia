@@ -655,6 +655,23 @@ export function escapeHtml(s: string): string {
     .replace(/'/g, '&#39;');
 }
 
+const MONTHS = 'януари|февруари|март|април|май|юни|юли|август|септември|октомври|ноември|декември';
+const DAY_MONTH = new RegExp(`(\\d{1,2}) (${MONTHS})`, 'g');
+const MONTH_YEAR = new RegExp(`(${MONTHS}) (\\d{4})`, 'g');
+
+/**
+ * Running text of a tooltip with its dates held together: a line that wraps
+ * should not leave „г.“ alone at the start of the next one, nor split
+ * „11 юни 2026 г.“ or „17.10.2024 г.“ in two. The spaces inside a date become
+ * no-break ones; the rest of the text wraps as before.
+ */
+export function keepDatesWhole(text: string): string {
+  return text
+    .replace(/(\d) (г\.|ч\.)/g, '$1 $2')
+    .replace(DAY_MONTH, '$1 $2')
+    .replace(MONTH_YEAR, '$1 $2');
+}
+
 /* An event line's tooltip, for an event off the chart: the chronicle shows it
    on hover over a headline, so the row and its line read the same. The colour
    is the line's own — what the formatter above falls back to when the series
@@ -808,9 +825,11 @@ export function timeRangeLabel(params: any) {
   /* An independent's description is the byline and the row of their list, in one sentence. */
   const desc =
     c.description && c.description !== c.byline && !c.bylineElected
-      ? `<div style="color:#4b5563;font-size:13px;margin-top:10px;line-height:1.5;">${escapeHtml(c.description)}</div>`
+      ? `<div style="color:#4b5563;font-size:13px;margin-top:10px;line-height:1.5;">${escapeHtml(keepDatesWhole(c.description))}</div>`
       : '';
-  const comment = c.comment ? `<div style="color:#4b5563;font-size:13px;font-style:italic;margin-top:8px;line-height:1.5;">${escapeHtml(c.comment)}</div>` : '';
+  const comment = c.comment
+    ? `<div style="color:#4b5563;font-size:13px;font-style:italic;margin-top:8px;line-height:1.5;">${escapeHtml(keepDatesWhole(c.comment))}</div>`
+    : '';
 
   /* Only people we have a portrait of get one — no initials fallback, so the tooltip
      for the many people without a photo keeps its original shape. */
@@ -830,15 +849,18 @@ export function timeRangeLabel(params: any) {
           .join('')}`;
   const groupLine = !c.group || c.group === rawTitle ? '' : `<div style="margin-bottom:8px;">${groupText}</div>`;
 
-  return `<div style="font-family:'Sofia Sans',sans-serif;max-width:420px;min-width:220px;border-left:4px solid ${fill};padding:14px 16px;white-space:normal;word-wrap:break-word;">
+  /* The dates of the tenure stay on one line: where the length of it does not
+     fit beside them, it goes under them, rather than „— 22 април 2026 г.“
+     falling to a line of its own. */
+  return `<div style="font-family:'Sofia Sans',sans-serif;max-width:${tooltipMaxWidth(c.election)}px;min-width:220px;border-left:4px solid ${fill};padding:14px 16px;white-space:normal;word-wrap:break-word;">
     ${groupLine}
     <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
       ${portrait}
       <div style="font-size:16px;font-weight:700;color:#0f1115;line-height:1.25;">${title}${byline}${bylineRow}</div>
     </div>
     <div style="height:1px;background:#f4f5f7;margin-bottom:10px;"></div>
-    <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;">
-      <div style="font-size:13px;font-weight:600;color:#1f2937;">${fromTxt} — ${toTxt}</div>
+    <div style="display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 12px;">
+      <div style="font-size:13px;font-weight:600;color:#1f2937;white-space:nowrap;">${fromTxt} — ${toTxt}</div>
       <div style="font-size:13px;color:#4b5563;white-space:nowrap;">${diff}</div>
     </div>
     ${councilSeatsHtml(c.seats)}${partiesHtml(c.parties)}${electionHtml(c.election)}${desc}${comment}
@@ -883,6 +905,13 @@ export function councilSeatsHtml(seats: readonly SeatGroup[] | undefined): strin
     </div>`;
 }
 
+/* A tooltip with a roll call is wider: its two columns of groups keep each
+   name on one line (`.vote-tally-party`), and „ПП–ДБ–Спаси София“ on both
+   sides takes about 430px of them. */
+export function tooltipMaxWidth(election: ElectionCard | undefined): number {
+  return election?.sides.length ? 480 : 420;
+}
+
 /** Who elected them, as the tooltip sums it up: the council's decision and,
     where its roll call is published, the vote as a strip by side, with a tick
     at half of the seats, and under it a box a side, „за“ beside the rest, each
@@ -894,7 +923,7 @@ export function electionHtml(election: ElectionCard | undefined): string {
   if (!election) return '';
   const { decision, sides, onBoard, notes } = election;
   const line = (text: string) => `<div style="color:#4b5563;font-size:13px;line-height:1.5;">${text}</div>`;
-  const head = decision ? `<div style="font-size:14px;font-weight:700;color:#0f1115;">Избор · ${escapeHtml(decision)}</div>` : '';
+  const head = decision ? `<div style="font-size:14px;font-weight:700;color:#0f1115;">Избор · ${escapeHtml(keepDatesWhole(decision))}</div>` : '';
   const total = sides.reduce((sum, side) => sum + side.count, 0);
   const shade = (side: VoteSide) => `background:${VOTE_SIDE_COLORS[side.vote]};`;
   const blocks = sides.map((side) => `<span class="council-seat" style="width:${((side.count / total) * 100).toFixed(3)}%;${shade(side)}"></span>`).join('');
@@ -916,7 +945,13 @@ export function electionHtml(election: ElectionCard | undefined): string {
       <div class="vote-tally-sides"><div class="vote-tally-column">${cells[0]}</div><div class="vote-tally-column">${cells.slice(1).join('')}</div></div>
     </div>`
     : '';
-  const why = !decision ? (notes[0] ? line(escapeHtml(notes[0])) : '') : onBoard ? line('Гласувано е за целия Съвет, който сам избира директора си.') : '';
+  const why = !decision
+    ? notes[0]
+      ? line(escapeHtml(keepDatesWhole(notes[0])))
+      : ''
+    : onBoard
+      ? line('Гласувано е за целия Съвет, който сам избира директора си.')
+      : '';
   const none = decision && !sides.length ? line('Няма публикувано поименно гласуване.') : '';
   const body = head + why + rows + none;
   return body ? `<div style="margin-top:8px;padding-top:8px;border-top:1px solid #f4f5f7;">${body}</div>` : '';
