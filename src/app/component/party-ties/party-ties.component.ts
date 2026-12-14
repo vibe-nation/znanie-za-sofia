@@ -1,10 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import type { PartyTie } from '../../services/chart/company-parties';
+import { partyLogoByName } from '../../services/party-logos';
 import { toSourceRow } from '../../services/source-row';
 import { SourceEntriesComponent } from '../source-entries/source-entries.component';
 
-/** The parties of someone who ran a municipal company, each with its sources
- *  right under it: a person may have been in more than one. */
+/** The parties of someone who ran a municipal company, each with its logo,
+ *  where there is one, and its sources right under it: a person may have been
+ *  in more than one. */
 @Component({
   selector: 'app-party-ties',
   imports: [SourceEntriesComponent],
@@ -18,7 +20,12 @@ import { SourceEntriesComponent } from '../source-entries/source-entries.compone
       </h4>
       @for (tie of rows(); track tie.party) {
         <div class="pt-tie">
-          <p class="pt-party">{{ tie.party }}</p>
+          <p class="pt-party">
+            @if (tie.logo; as logo) {
+              <img class="pt-logo" [src]="logo.src" alt="" [style.width.px]="logo.width" [style.height.px]="logo.height" />
+            }
+            {{ tie.party }}
+          </p>
           <ul class="pt-roles">
             @for (role of tie.roles; track role) {
               <li>{{ role }}</li>
@@ -33,5 +40,5 @@ import { SourceEntriesComponent } from '../source-entries/source-entries.compone
 export class PartyTiesComponent {
   readonly ties = input.required<readonly PartyTie[]>();
 
-  protected readonly rows = computed(() => this.ties().map((tie) => ({ ...tie, sources: tie.sources.map(toSourceRow) })));
+  protected readonly rows = computed(() => this.ties().map((tie) => ({ ...tie, logo: partyLogoByName(tie.party), sources: tie.sources.map(toSourceRow) })));
 }

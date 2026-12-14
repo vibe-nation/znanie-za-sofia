@@ -19,3 +19,23 @@ export interface PartyTie {
 export interface CompanyParties {
   people: Record<string, PartyTie[]>;
 }
+
+/**
+ * Gives each tenure of the roles grid the parties of its person, for the
+ * tooltip and the card of its bar (`GanttContent.parties`).
+ *
+ * By the three names (`fullName`) alone, as the file is keyed: a tenure
+ * without them takes none, so a namesake's party never lands on it. The
+ * people of „Топлофикация София“ are in the file under the same three names,
+ * its posts in companies.json being copied from roles.json.
+ */
+export function tieRoleParties(groups: readonly { items?: unknown }[], parties: CompanyParties | null): void {
+  if (!parties) return;
+  for (const group of groups) {
+    if (!Array.isArray(group.items)) continue;
+    for (const item of group.items as { fullName?: unknown; parties?: PartyTie[] }[]) {
+      const ties = typeof item.fullName === 'string' ? parties.people[item.fullName] : undefined;
+      if (ties?.length) item.parties = ties;
+    }
+  }
+}

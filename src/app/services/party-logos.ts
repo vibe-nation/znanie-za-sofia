@@ -30,6 +30,33 @@ const LOGOS: Readonly<Record<string, PartyLogo>> = {
   ataka: logo('ataka.png', 24, 28),
 };
 
+/* The same logos by the party's name, as company-parties.json writes it: that
+   file names a party in words, with no id of councillors.json. */
+const IDS_BY_NAME: Readonly<Record<string, string>> = {
+  ГЕРБ: 'gerb',
+  БСП: 'bsp',
+  'ПП–ДБ': 'ppdb',
+  'Спаси София': 'group:spasi',
+  'Демократична България': 'db',
+  'Реформаторски блок': 'rb',
+  Възраждане: 'vaz',
+  ВМРО: 'vmro',
+  'Има такъв народ': 'itn',
+  КОД: 'kod',
+  Атака: 'ataka',
+};
+
+/** The logo of a party by its name („ГЕРБ“); none where the name is not one of a logo kept here. */
+export function partyLogoByName(name: string): PartyLogo | undefined {
+  const id = IDS_BY_NAME[name];
+  return id ? LOGOS[id] : undefined;
+}
+
+/** A logo's width at another height than its own, to the nearest px: beside a line of text it is drawn smaller. */
+export function logoAtHeight(logo: PartyLogo, height: number): PartyLogo {
+  return { src: logo.src, width: Math.round((logo.width * height) / logo.height), height };
+}
+
 /** The logo of a party or a group; none of the independents, or of one whose logo is not here. */
 export function partyLogo(id: string): PartyLogo | undefined {
   return LOGOS[id];

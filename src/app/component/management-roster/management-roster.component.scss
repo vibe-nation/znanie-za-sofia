@@ -1,0 +1,238 @@
+/* The page's own palette and face (styles.scss): ink on white, portraits
+   round and cropped on the face as the band over the chart crops them. */
+:host {
+  display: block;
+}
+
+.mgmt {
+  /* The width of the page's other text columns (the chronicle's). */
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 2.25rem 1.375rem 3rem;
+  color: var(--ink);
+  font-feature-settings:
+    'tnum' 1,
+    'lnum' 1;
+}
+
+.mgmt-title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+
+.mgmt-sub {
+  margin: 1.75rem 0 0.9rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--ink-3);
+}
+
+.mgmt-today,
+.mgmt-lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Today's people of a body, one under another; they stand larger than the
+   former ones: the faces are what a reader knows them by. */
+.mgmt-today {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.mgmt-seat,
+.mgmt-line {
+  width: 100%;
+  border: 0;
+  border-radius: 0.6rem;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mgmt-seat {
+  --face: 4rem;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  /* Room for the ring of a lit portrait inside the button's own box. */
+  margin-left: -0.5rem;
+  padding: 0.5rem;
+}
+
+.mgmt-face {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--face);
+  height: var(--face);
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center 12%;
+  background: var(--surface-3);
+  box-shadow: 0 0 0 1px rgba(15, 17, 21, 0.1);
+  color: var(--ink-3);
+  font-size: calc(var(--face) * 0.34);
+  font-weight: 700;
+  transition: box-shadow 0.15s ease;
+}
+
+.mgmt-who {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.mgmt-name {
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.mgmt-seat .mgmt-name {
+  margin-bottom: 0.1rem;
+  font-size: 1.1rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+/* A party's logo after the name, on the name's line; over the reset's
+   `height: auto`, at the size the roster gives it. */
+.mgmt-party {
+  display: inline-block;
+  max-width: none;
+  margin-left: 0.5rem;
+  vertical-align: -0.25em;
+}
+
+.mgmt-party--name {
+  padding: 0.05rem 0.4rem;
+  border: 1px solid var(--border);
+  border-radius: 0.3rem;
+  color: var(--ink-3);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  vertical-align: 0.1em;
+}
+
+.mgmt-since {
+  color: var(--ink-3);
+  font-size: 0.85rem;
+  line-height: 1.35;
+}
+
+.mgmt-acting {
+  color: var(--ink-4);
+  font-weight: 500;
+}
+
+/* A column a body, today's people and the former ones alike: four side by
+   side at the section's full width (1280px), fewer as the window narrows.
+   `auto-fill` keeps the tracks of a column nobody fills, so that today's three
+   bodies stand in the same columns as the four lists under them. */
+.mgmt-bodies {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(18.5rem, 100%), 1fr));
+  gap: 1.75rem 1rem;
+  align-items: start;
+}
+
+.mgmt-body-title {
+  margin: 0 0 0.4rem;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+/* The years in a column of their own, so they read down the list as a
+   scale of time. */
+.mgmt-line {
+  --face: 1.75rem;
+  display: grid;
+  /* Narrow enough that four columns take „Александър Александров“ on one line. */
+  grid-template-columns: 4.7rem var(--face) minmax(0, 1fr);
+  align-items: center;
+  gap: 0.4rem;
+  margin-left: -0.4rem;
+  padding: 0.3rem 0.4rem;
+  font-size: 0.9rem;
+}
+
+.mgmt-years {
+  color: var(--ink-4);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.mgmt-seat:hover,
+.mgmt-line:hover {
+  background: var(--surface-hover);
+}
+
+.mgmt-seat:hover .mgmt-face,
+.mgmt-line:hover .mgmt-face {
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+/* Lit on the chart: the ink ring a lit portrait of the band takes, a hair
+   off the portrait, and the ground of a pressed row. */
+.mgmt-seat.is-lit,
+.mgmt-line.is-lit {
+  background: var(--surface-3);
+}
+
+.mgmt-seat.is-lit .mgmt-face,
+.mgmt-line.is-lit .mgmt-face {
+  box-shadow:
+    0 0 0 2px var(--surface-3),
+    0 0 0 4px var(--ink);
+}
+
+/* In a list, „временно“ goes under the name, as in the band over the chart,
+   rather than breaking the name's line where it happens to. */
+.mgmt-line .mgmt-acting {
+  display: block;
+  font-size: 0.8rem;
+}
+
+.mgmt-line.is-lit .mgmt-years {
+  color: var(--ink);
+}
+
+.mgmt-seat:focus-visible,
+.mgmt-line:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.mgmt-note {
+  margin: 1.5rem 0 0;
+  color: var(--ink-4);
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+@media (max-width: 768px) {
+  .mgmt {
+    padding: 1.75rem 1rem 2.25rem;
+  }
+
+  .mgmt-title {
+    font-size: 1.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mgmt-face {
+    transition: none;
+  }
+}

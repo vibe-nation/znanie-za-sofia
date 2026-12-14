@@ -1,0 +1,95 @@
+@if (roster().current.length || roster().former.length) {
+  <section class="mgmt" aria-labelledby="mgmt-title">
+    <h2 class="mgmt-title" id="mgmt-title">Кой ръководи „Топлофикация София“</h2>
+
+    <!-- Today's people, a column a body, in the columns of the lists of
+         those before them below, so that each body reads down from who sits
+         there today to who sat there first. The executive director also
+         sits on the management board, and is under both. -->
+    @if (roster().current.length) {
+      <h3 class="mgmt-sub">Днес</h3>
+      <div class="mgmt-bodies">
+        @for (body of roster().current; track body.heading) {
+          <section class="mgmt-body">
+            <h4 class="mgmt-body-title">{{ body.heading }}</h4>
+            <ul class="mgmt-today">
+              @for (seat of body.seats; track seat.name) {
+                <li>
+                  <button
+                    type="button"
+                    class="mgmt-seat"
+                    [class.is-lit]="picked().has(seat.name)"
+                    [attr.aria-pressed]="picked().has(seat.name)"
+                    [title]="tipOf(seat.name)"
+                    (click)="personPicked.emit(seat.name)">
+                    @if (seat.pill.photo) {
+                      <img class="mgmt-face" [src]="seat.pill.photo" alt="" loading="lazy" />
+                    } @else {
+                      <span class="mgmt-face" aria-hidden="true">{{ seat.pill.initials }}</span>
+                    }
+                    <span class="mgmt-who">
+                      <span class="mgmt-name">{{ seat.name }}<ng-container *ngTemplateOutlet="marks; context: { $implicit: seat.parties }" /></span>
+                      <span class="mgmt-since">от {{ seat.from | humanDate }}</span>
+                      @if (seat.acting) {
+                        <span class="mgmt-acting">временно</span>
+                      }
+                    </span>
+                  </button>
+                </li>
+              }
+            </ul>
+          </section>
+        }
+      </div>
+    }
+
+    <!-- Who came before, a list a row of the chart. The years lead each
+         line: the lists are read down as time, latest at the top. -->
+    @if (roster().former.length) {
+      <h3 class="mgmt-sub">Преди тях</h3>
+      <div class="mgmt-bodies">
+        @for (body of roster().former; track body.heading) {
+          <section class="mgmt-body">
+            <h4 class="mgmt-body-title">{{ body.heading }}</h4>
+            <ol class="mgmt-lines">
+              @for (seat of body.seats; track seat.name + seat.from) {
+                <li>
+                  <button
+                    type="button"
+                    class="mgmt-line"
+                    [class.is-lit]="picked().has(seat.name)"
+                    [attr.aria-pressed]="picked().has(seat.name)"
+                    [title]="tipOf(seat.name)"
+                    (click)="personPicked.emit(seat.name)">
+                    <span class="mgmt-years">{{ seat.years }}</span>
+                    @if (seat.pill.photo) {
+                      <img class="mgmt-face" [src]="seat.pill.photo" alt="" loading="lazy" />
+                    } @else {
+                      <span class="mgmt-face" aria-hidden="true">{{ seat.pill.initials }}</span>
+                    }
+                    <span class="mgmt-name">{{ seat.name }}<ng-container *ngTemplateOutlet="marks; context: { $implicit: seat.parties }" />@if (seat.acting) {<span class="mgmt-acting">временно</span>}</span>
+                  </button>
+                </li>
+              }
+            </ol>
+          </section>
+        }
+      </div>
+      <!-- What the rows' own descriptions in roles.json say of their gaps. -->
+      <p class="mgmt-note">Съставите на съветите до 2007 г. са непълни.</p>
+    }
+  </section>
+}
+
+<!-- The parties a person is tied to (company-parties.json), after the name:
+     the logo, or the party's name where no logo is kept; what the person
+     was in the party on hover. -->
+<ng-template #marks let-parties>
+  @for (mark of parties; track mark.party) {
+    @if (mark.logo; as logo) {
+      <img class="mgmt-party" [src]="logo.src" [alt]="mark.party" [title]="mark.tip" [style.width.px]="logo.width" [style.height.px]="logo.height" />
+    } @else {
+      <span class="mgmt-party mgmt-party--name" [title]="mark.tip">{{ mark.label }}</span>
+    }
+  }
+</ng-template>

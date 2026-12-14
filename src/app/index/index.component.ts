@@ -109,6 +109,9 @@ import { SegmentedComponent, SegmentedOption } from '../component/segmented/segm
 import { LinesLegendComponent } from '../component/lines-legend/lines-legend.component';
 import { DatedItem, adjustImpreciseOverlaps, civilDay } from '../services/utils';
 import { ToplofikaciaGovernanceComponent } from '../component/toplofikacia-governance/toplofikacia-governance.component';
+import { ManagementRosterComponent } from '../component/management-roster/management-roster.component';
+import { CompanyParties, tieRoleParties } from '../services/chart/company-parties';
+import { EMPTY_MANAGEMENT, ManagementRoster, managementRoster } from '../services/management-roster';
 import {
   GOVERNANCE_GROUPS,
   GoverningBody,
@@ -520,6 +523,7 @@ function prefersReducedMotion(): boolean {
     LinesLegendComponent,
     SegmentedComponent,
     ToplofikaciaGovernanceComponent,
+    ManagementRosterComponent,
   ],
   templateUrl: './index.component.html',
   providers: [provideEchartsCore({ echarts })],
@@ -568,6 +572,9 @@ export class IndexComponent implements OnInit, OnDestroy {
     management: { seats: [] },
     director: { seats: [] },
   });
+  /* Who runs „Топлофикация София“ today and who did before: the section
+     under the chart. Empty until roles.json has loaded. */
+  readonly management = signal<ManagementRoster>(EMPTY_MANAGEMENT);
   /* The last arrests for embezzlement and money laundering at
      „Топлофикация София“: the event whose day the band counts the time
      from — the arrests, not the investigation, which began in June 2006
@@ -1370,7 +1377,10 @@ export class IndexComponent implements OnInit, OnDestroy {
       this.dataService.getData<ChartLine[]>('charts.json').pipe(catchError(() => of([] as ChartLine[]))),
       this.dataService.getData<TimelinePeriod[]>('periods.json').pipe(catchError(() => of([] as TimelinePeriod[]))),
       this.dataService.getData<Highlight[]>('highlights.json').pipe(catchError(() => of([] as Highlight[]))),
-    ]).subscribe(([roles, loadedEvents, persons, charts, periods, highlights]) => {
+      /* The parties of the people of „Топлофикация София“: without the file
+         the bars and the section under the chart say nothing of a party. */
+      this.dataService.getData<CompanyParties>('company-parties.json').pipe(catchError(() => of(null))),
+    ]).subscribe(([roles, loadedEvents, persons, charts, periods, highlights, parties]) => {
       this.lineCharts = charts;
       this.highlights.set(highlights);
       this.periods = periods;
@@ -1413,6 +1423,9 @@ export class IndexComponent implements OnInit, OnDestroy {
       this.itemsCount.set(normalised.length);
 
       const groups = adjustImpreciseOverlaps(roles as (RoleGroup & { items?: DatedItem[] })[]);
+      /* Before the bars are built from them: a bar's tooltip and card read
+         the parties off its tenure. */
+      tieRoleParties(groups, parties);
       /* Row order is the array's order from here on, so the array is arranged
          once at load: the reader's stored permutation if there is a usable one,
          the canonical default otherwise. */
@@ -1423,6 +1436,7 @@ export class IndexComponent implements OnInit, OnDestroy {
       this.personRoster.set(collectPersonRoster(groups, events));
       this.people.set(people);
       this.governance.set(toplofikaciaGovernance(groups, people, civilDay(Date.now())));
+      this.management.set(managementRoster(groups, people, civilDay(Date.now()), parties));
       this.pinnedEvents.set(events);
       this.eventLines = buildEventLines(events, people);
 
@@ -1972,6 +1986,25 @@ export class IndexComponent implements OnInit, OnDestroy {
     if (this.personPanel() === name) this.closePersonPanel();
     this.governancePressed.set(null);
     this.pickOnly([name], true);
+  }
+
+  /* A person of the section under the chart: that one person alone is lit,
+     as by a portrait of the band, and the chart, which has scrolled away
+     above the section by then, comes back into view, or the press would
+     seem to do nothing. A second press, on the person already lit alone,
+     lets them go and leaves the page where the reader is. */
+  pickManagementPerson(name: string): void {
+    const picks = this.pickedPersons();
+    if (picks.size === 1 && picks.has(name)) {
+      this.releasePicks();
+      return;
+    }
+    this.dropSelectionForBand();
+    if (this.personPanel() === name) this.closePersonPanel();
+    this.governancePressed.set(null);
+    this.pickOnly([name], true);
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.dossierCanvasRef()?.nativeElement.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'nearest' });
   }
 
   /* A card or a portrait of the band stands alone on the chart: whatever was

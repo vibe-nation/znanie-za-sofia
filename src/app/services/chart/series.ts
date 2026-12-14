@@ -17,6 +17,7 @@ import {
   type ElectionCard,
 } from './content';
 import type { PartyTie } from './company-parties';
+import { logoAtHeight, partyLogoByName } from '../party-logos';
 import { PersonPhoto, exactNameKey, indexPeople } from '../person-photo';
 import { PersonPill, personPillsHtml, toPersonPills } from '../person-pill';
 import { eventLineStyle } from './event-styles';
@@ -153,6 +154,8 @@ export function buildGanttChart(
         description: item?.description,
         comment: item?.comment,
         seats: item.seats,
+        /* Put on the tenure by `tieRoleParties`, where the person has any. */
+        ...(item.parties?.length ? { parties: item.parties } : {}),
         sources: item.sources,
         period: [from, to],
         from: from,
@@ -790,8 +793,8 @@ function bylineHtml(byline: string, logo: GanttContent['bylineLogo']): string {
   return ` ${logoHtml(logo)}${escapeHtml(byline.slice(logo.name.length))}`;
 }
 
-function logoHtml({ src, name, width, height }: NonNullable<GanttContent['bylineLogo']>): string {
-  return `<img src="${escapeHtml(src)}" alt="${escapeHtml(name)}" style="display:inline-block;vertical-align:middle;margin-left:6px;width:${width}px;height:${height}px;max-width:none;" />`;
+function logoHtml({ src, name, width, height }: NonNullable<GanttContent['bylineLogo']>, margin = '0 0 0 6px'): string {
+  return `<img src="${escapeHtml(src)}" alt="${escapeHtml(name)}" style="display:inline-block;vertical-align:middle;margin:${margin};width:${width}px;height:${height}px;max-width:none;" />`;
 }
 
 /* The list an independent was elected on, in a row under the byline: the
@@ -870,10 +873,14 @@ export function timeRangeLabel(params: any) {
 /** The parties of someone who ran a municipal company, a line each, with what they were in it. */
 export function partiesHtml(ties: readonly PartyTie[] | undefined): string {
   if (!ties?.length) return '';
-  const lines = ties.map(
-    ({ party, roles }) =>
-      `<div style="font-size:13px;line-height:1.45;color:#4b5563;margin-top:4px;"><b style="color:#0f1115;">${escapeHtml(party)}</b> – ${escapeHtml(roles.join('; '))}</div>`
-  );
+  /* The party's logo before its name, where there is one: sized here, as the
+     byline's is, so that the tooltip is measured right before the file comes. */
+  const lines = ties.map(({ party, roles }) => {
+    const logo = partyLogoByName(party);
+    /* No alternative text: the name follows. */
+    const mark = logo ? logoHtml({ ...logoAtHeight(logo, 16), name: '' }, '-2px 6px 0 0') : '';
+    return `<div style="font-size:13px;line-height:1.45;color:#4b5563;margin-top:4px;">${mark}<b style="color:#0f1115;">${escapeHtml(party)}</b> – ${escapeHtml(roles.join('; '))}</div>`;
+  });
   return `<div style="margin-top:10px;">${lines.join('')}</div>`;
 }
 

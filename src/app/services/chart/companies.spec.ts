@@ -532,6 +532,8 @@ describe('the parties of whoever ran a company', () => {
   it('are told in the tooltip, with what the person was in each', () => {
     const html = partiesHtml([movement, gerb]);
     for (const text of ['Движение „Сияние“', 'основател', 'ГЕРБ', 'член']) expect(html).toContain(text);
+    /* A party whose logo is kept has it before its name. */
+    expect(html).toContain('assets/parties/gerb.svg');
     expect(partiesHtml(undefined)).toBe('');
   });
 });

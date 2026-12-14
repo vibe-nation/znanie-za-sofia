@@ -521,3 +521,7 @@
 
 </div>
 </div>
+
+<!-- Under the chart: who runs „Топлофикация София“ today and who did
+     before, each a button that lights that person on the chart above. -->
+<app-management-roster [roster]="management()" [picked]="pickedPersons()" (personPicked)="pickManagementPerson($event)" />
