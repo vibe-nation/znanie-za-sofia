@@ -39,6 +39,9 @@ export const routes: Routes = [
   {
     path: PATHS.councillors,
     loadComponent: () => import('./pages/councillors-page/councillors-page.component').then((m) => m.CouncillorsPageComponent),
+    /* „Познаваш ли СОС“ is hidden for now (`showQuestions` of the page); its
+       questions are still resolved, so that `data: { showQuestions: true }`
+       here is all it takes to show it again. */
     resolve: { questions: councilQuestionsResolver },
   },
   {

@@ -55,7 +55,7 @@ describe('CouncillorsPageComponent and „Познаваш ли СОС“', () =
   };
   const CARD = { id: 'committee|fin|chair|Анна Б В|1', title: 'Анна Б В' } as GanttContent;
 
-  const create = (questions: CouncilQuestion[]) => {
+  const create = (questions: CouncilQuestion[], showQuestions = true) => {
     TestBed.configureTestingModule({
       imports: [CouncillorsPageComponent],
       providers: [provideRouter([]), { provide: DataService, useValue: { getData: () => of([]) } }],
@@ -66,6 +66,7 @@ describe('CouncillorsPageComponent and „Познаваш ли СОС“', () =
     });
     const fixture = TestBed.createComponent(CouncillorsPageComponent);
     fixture.componentRef.setInput('questions', questions);
+    fixture.componentRef.setInput('showQuestions', showQuestions);
     fixture.detectChanges();
     return fixture;
   };
@@ -110,5 +111,22 @@ describe('CouncillorsPageComponent and „Познаваш ли СОС“', () =
     const empty = create([]).nativeElement as HTMLElement;
     expect(empty.querySelector('app-council-questions')).toBeNull();
     expect(empty.querySelector('h2')?.textContent).toContain('Общински съветници');
+  });
+
+  it('keeps the section hidden unless the route asks for it, with the questions there', () => {
+    TestBed.configureTestingModule({
+      imports: [CouncillorsPageComponent],
+      providers: [provideRouter([]), { provide: DataService, useValue: { getData: () => of([]) } }],
+    });
+    TestBed.overrideComponent(CouncillorsPageComponent, {
+      remove: { imports: [CouncillorsChartComponent, CommitteesChartComponent, DetailCardBodyComponent, NavigationComponent] },
+      add: { imports: [CouncillorsChartStub, CommitteesChartStub, DetailCardBodyStub, NavigationStub] },
+    });
+    const fixture = TestBed.createComponent(CouncillorsPageComponent);
+    fixture.componentRef.setInput('questions', [QUESTION]);
+    fixture.detectChanges();
+    const page = fixture.nativeElement as HTMLElement;
+    expect(page.querySelector('app-council-questions')).toBeNull();
+    expect(page.querySelector('h2')?.textContent).toContain('Общински съветници');
   });
 });

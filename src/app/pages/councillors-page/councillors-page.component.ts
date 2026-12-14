@@ -44,7 +44,8 @@ const DESCRIPTION =
  * panel as on the timeline.
  *
  * Over the charts, „Познаваш ли СОС“ (`CouncilQuestionsComponent`), whose
- * questions the build writes into the HTML too (`councilQuestionsResolver`).
+ * questions the build writes into the HTML too (`councilQuestionsResolver`),
+ * when it is shown (`showQuestions`): it is hidden for now, and kept whole.
  * The page holds which question or clause is lit and hands what it lights to
  * both charts; either chart lets it go when the reader takes over there.
  */
@@ -63,8 +64,8 @@ const DESCRIPTION =
       <div class="council-text">
         <h1 class="pg-title">Столичен общински съвет</h1>
         <!-- Outside the @defer, so the build writes the first question into
-             the HTML; without questions there is no section at all. -->
-        @if (questions().length) {
+             the HTML; hidden, or without questions, there is no section at all. -->
+        @if (showQuestions() && questions().length) {
           <app-council-questions
             [questions]="questions()"
             [lit]="lit()"
@@ -118,6 +119,14 @@ export class CouncillorsPageComponent {
     { initialValue: [] }
   );
 
+  /**
+   * Whether „Познаваш ли СОС“ is on the page. Hidden since 14 December 2026,
+   * by the owner's decision, with everything behind it kept: the questions,
+   * their resolver, the component and the lights of the charts. To show it
+   * again, give the route `data: { showQuestions: true }` (`app.routes.ts`).
+   * Hidden, nothing can light a question, so the charts are as without one.
+   */
+  readonly showQuestions = input(false);
   /** The questions of „Познаваш ли СОС“, from the route (`councilQuestionsResolver`). */
   readonly questions = input<CouncilQuestion[]>([]);
   /** The id lit, a question's or a clause's; null for none. */
