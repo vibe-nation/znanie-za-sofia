@@ -19,7 +19,7 @@ export class FooterComponent {
   /** Where each kind of source the disclaimer names is published: the same
       addresses the data files cite (`public/data`). */
   readonly sources = {
-    reports: 'https://portal.registryagency.bg/CR/Reports/ActiveConditionTabResult?uic=831609046',
+    register: 'https://portal.registryagency.bg/CR/',
     audit: 'https://www.bulnao.government.bg/media/documents/OD_Toplofikaciq_SO-20-09-2022.pdf',
     bulgargaz: 'https://bulgargaz.bg/bg/pages/finansovi-otcheti',
     beh: 'https://reports.appk.government.bg/Public/Public/CompanyDetails/3',

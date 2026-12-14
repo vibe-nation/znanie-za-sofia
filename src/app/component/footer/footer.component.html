@@ -40,19 +40,25 @@
        its own source and links to it, so the footer only says what kinds there
        are. -->
   <!-- Each kind links to where it is published, the address the data's own
-       sources use; the media have no one such place, so they link to the
-       page of this site that lists the events with their sources. -->
+       sources use. The media have no one such place, so they link to the
+       page of this site that lists the events with their sources; nor do the
+       companies' own sites, so they link to the page whose list of the
+       companies links to each one's site. The Trade Register links to its
+       portal, as it holds both the reports of „Топлофикация София“ and who
+       ran each of the municipality's companies. -->
   <p class="footer-disclaimer">
     Всички данни са от публично достъпни източници:
-    <a class="footer-disclaimer-link" [href]="sources.reports" target="_blank" rel="noopener">годишните финансови отчети
-    на „Топлофикация София“ от Търговския регистър</a>,
+    <a class="footer-disclaimer-link" [href]="sources.register" target="_blank" rel="noopener">Търговския регистър</a>
+    (годишните финансови отчети на „Топлофикация София“ и ръководствата на
+    общинските дружества),
     <a class="footer-disclaimer-link" [href]="sources.audit" target="_blank" rel="noopener">одитите на Сметната палата</a>,
     отчетите на <a class="footer-disclaimer-link" [href]="sources.bulgargaz" target="_blank" rel="noopener">„Булгаргаз“</a>
     и <a class="footer-disclaimer-link" [href]="sources.beh" target="_blank" rel="noopener">БЕХ</a>,
-    <a class="footer-disclaimer-link" [href]="sources.council" target="_blank" rel="noopener">решенията и протоколите на Столичния общински
-    съвет</a>, резултатите от изборите на
+    <a class="footer-disclaimer-link" [href]="sources.council" target="_blank" rel="noopener">решенията, протоколите и съставите на Столичния
+    общински съвет и комисиите му</a>, резултатите от изборите на
     <a class="footer-disclaimer-link" [href]="sources.cik" target="_blank" rel="noopener">ЦИК</a>
     и <a class="footer-disclaimer-link" [href]="sources.oik" target="_blank" rel="noopener">ОИК</a>,
+    <a class="footer-disclaimer-link" [routerLink]="['/', paths.companies]">сайтовете на самите дружества</a>,
     както и
     <a class="footer-disclaimer-link" [routerLink]="['/', paths.events]">публикации в медиите</a>.
     Всеки източник е посочен с името си и с връзка към него.
