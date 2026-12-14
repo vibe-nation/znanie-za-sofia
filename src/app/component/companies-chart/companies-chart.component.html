@@ -1,26 +1,6 @@
 @if (options(); as opts) {
   <section class="committees" aria-label="Ръководства на общинските дружества">
     <div class="committees-head" [style.padding-inline.px]="narrow() ? SIDE_PX / 2 : SIDE_PX">
-      @if (groups().length) {
-        <fieldset class="companies-groups">
-          <legend>Покажи</legend>
-          @for (group of plainGroups(); track group.id) {
-            <label class="companies-group">
-              <input type="checkbox" [checked]="isShown(group.id)" (change)="toggleGroup(group.id)" />
-              {{ group.label }}
-            </label>
-          }
-          @if (healthGroups().length) {
-            <span class="companies-groups-health">Лечебни заведения:</span>
-            @for (group of healthGroups(); track group.id) {
-              <label class="companies-group">
-                <input type="checkbox" [checked]="isShown(group.id)" (change)="toggleGroup(group.id)" />
-                {{ group.label }}
-              </label>
-            }
-          }
-        </fieldset>
-      }
       <div class="committees-controls">
         <button type="button" class="committees-all" [attr.aria-pressed]="allOpen()" [disabled]="!names().ids.length" (click)="toggleAll()">
           <svg viewBox="0 0 16 16" aria-hidden="true">
@@ -29,6 +9,42 @@
           </svg>
           {{ allOpen() ? 'Скрий имената' : 'Покажи всички имена' }}
         </button>
+        @if (groups().length) {
+          <!-- The kinds of company to show, out of the way until asked for. Escape reaches the box from the button and the
+               boxes inside it, which have the focus. -->
+          <!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -->
+          <div #filter class="companies-filter" (keydown.escape)="closeFilter($event)">
+            <button
+              type="button"
+              class="committees-all companies-filter-button"
+              aria-haspopup="true"
+              aria-controls="companies-filter-panel"
+              [attr.aria-expanded]="filterOpen()"
+              [attr.aria-label]="filterLabel()"
+              (click)="toggleFilter()">
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M2 3h12l-4.5 5.25V13l-3-1.5V8.25z" />
+              </svg>
+              Филтър
+              @if (hiddenCount()) {
+                <span class="companies-filter-count" aria-hidden="true">{{ groups().length - hiddenCount() }}/{{ groups().length }}</span>
+              }
+              <svg class="companies-filter-caret" viewBox="0 0 12 12" aria-hidden="true">
+                <path d="M3 4.5 6 7.5 9 4.5" />
+              </svg>
+            </button>
+            @if (filterOpen()) {
+              <div id="companies-filter-panel" class="companies-filter-panel" role="group" aria-label="Видове дружества">
+                @for (group of groups(); track group.id) {
+                  <label class="companies-group">
+                    <input type="checkbox" [checked]="isShown(group.id)" (change)="toggleGroup(group.id)" />
+                    {{ group.label }}
+                  </label>
+                }
+              </div>
+            }
+          </div>
+        }
         <app-hover-dim-switch />
       </div>
     </div>

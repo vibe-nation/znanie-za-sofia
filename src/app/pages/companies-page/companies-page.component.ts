@@ -34,8 +34,9 @@ const DESCRIPTION =
  * ran it before, which the build writes into the HTML; a press on a row opens
  * its table. The list has two headings, „Дружества“ and „Лечебни заведения“:
  * the healthcare companies outnumber the rest two to one, and under one
- * heading the rest would be lost among them. A pressed bar opens its card in
- * the same side panel as on the timeline.
+ * heading the rest would be lost among them. The chart's filter of the kinds
+ * of company leaves the hidden ones out of the lists too. A pressed bar opens
+ * its card in the same side panel as on the timeline.
  */
 @Component({
   selector: 'app-companies-page',
@@ -51,7 +52,7 @@ const DESCRIPTION =
         <app-fold-text [title]="title" name="companies-about" [texts]="aboutTexts()" />
       </div>
       @defer (on idle) {
-        <app-companies-chart [people]="people()" [selected]="content()?.id ?? null" (picked)="open($event)" (hid)="closeIfHidden($event)" />
+        <app-companies-chart [people]="people()" [selected]="content()?.id ?? null" (picked)="open($event)" (hid)="hide($event)" />
       } @placeholder {
         <!-- Keeps the tables from jumping down once the chart is drawn. -->
         <div class="companies-wait"></div>
@@ -239,8 +240,12 @@ export class CompaniesPageComponent {
   /* The two lists under their headings: the healthcare companies after the rest, whom they would outnumber two to one in
      one list. Each keeps the order of companies.json, which is the chart's, so a row is found in the list where it stands
      on the chart. */
-  protected readonly plain = computed(() => this.tables().filter((table) => !table.health));
-  protected readonly health = computed(() => this.tables().filter((table) => table.health));
+  protected readonly plain = computed(() => this.shown().filter((table) => !table.health));
+  protected readonly health = computed(() => this.shown().filter((table) => table.health));
+
+  /** The companies the chart's filter hides, by id: none until the chart, drawn in the browser alone, says which. */
+  private readonly hidden = signal<ReadonlySet<string>>(new Set());
+  private readonly shown = computed(() => this.tables().filter((table) => !this.hidden().has(table.company)));
 
   /** Whose the companies are: from a resolver too. */
   readonly about = input<SourcedText | null>(null);
@@ -290,8 +295,10 @@ export class CompaniesPageComponent {
     this.content.update((current) => (current?.id === content.id ? null : content));
   }
 
-  /** A bar's id reads `company|<company>|…`: its card closes when that company has left the chart. */
-  closeIfHidden(hidden: ReadonlySet<string>): void {
+  /** The companies the chart's filter hides leave the lists, and a card of one of them closes. */
+  hide(hidden: ReadonlySet<string>): void {
+    this.hidden.set(hidden);
+    /* A bar's id reads `company|<company>|…`. */
     const [kind, company] = this.content()?.id?.split('|') ?? [];
     if (kind === 'company' && hidden.has(company)) this.close();
   }

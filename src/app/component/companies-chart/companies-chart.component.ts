@@ -1,4 +1,17 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import type { ECElementEvent, EChartsType } from 'echarts/core';
 import { NgxEchartsDirective } from 'ngx-echarts';
@@ -32,6 +45,7 @@ const NARROW_PX = 640;
   styleUrls: ['../committees-chart/committees-chart.component.scss', './companies-chart.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ChartZoomNoteComponent, HoverDimSwitchComponent, NgxEchartsDirective],
+  host: { '(document:pointerdown)': 'onPagePress($event)' },
 })
 export class CompaniesChartComponent {
   /** Portraits of whoever sat on the boards. */
@@ -40,7 +54,7 @@ export class CompaniesChartComponent {
   readonly selected = input<string | null>(null);
   /** A pressed bar's content, for the page's detail card. */
   readonly picked = output<GanttContent>();
-  /** The ids of the companies no longer drawn, as the kinds chosen change: the page closes the card of one of them. */
+  /** The ids of the companies no longer drawn, as the kinds chosen change: the page closes the card of one of them and leaves them out of its lists. */
   readonly hid = output<ReadonlySet<string>>();
 
   protected readonly SIDE_PX = SIDE_PX;
@@ -63,16 +77,26 @@ export class CompaniesChartComponent {
 
   /** Set once the browser has drawn the page: the choice is read from storage then, never on the server. */
   private readonly browser = signal(false);
+  /** Whether the filter's panel, the kinds of company to show, is open. */
+  protected readonly filterOpen = signal(false);
+  private readonly filter = viewChild<ElementRef<HTMLElement>>('filter');
+
   /** The kinds the reader hid; `null` until they press a box, when the stored ones stand. */
   private readonly chosen = signal<ReadonlySet<string> | null>(null);
 
   protected readonly groups = computed<CompanyGroup[]>(() => this.data()?.groups ?? []);
-  protected readonly plainGroups = computed(() => this.groups().filter((group) => !group.health));
-  protected readonly healthGroups = computed(() => this.groups().filter((group) => group.health));
 
   protected readonly hiddenGroups = computed<ReadonlySet<string>>(
     () => this.chosen() ?? (this.browser() ? readHiddenGroups(this.groups().map((group) => group.id)) : new Set<string>())
   );
+
+  /** How many of the kinds are hidden: the filter's button says how many of all are shown. */
+  protected readonly hiddenCount = computed(() => this.groups().filter((group) => this.hiddenGroups().has(group.id)).length);
+  protected readonly filterLabel = computed(() => {
+    const all = this.groups().length;
+    const hidden = this.hiddenCount();
+    return hidden ? `Филтър: показани ${all - hidden} от ${all} вида дружества` : 'Филтър: показани всички видове дружества';
+  });
 
   /** The kinds drawn; `null` where the data has no kinds, which draws every company. */
   private readonly shownGroups = computed(() => {
@@ -188,6 +212,26 @@ export class CompaniesChartComponent {
     if (!next.delete(id)) next.add(id);
     this.chosen.set(next);
     writeHiddenGroups(next);
+  }
+
+  protected toggleFilter(): void {
+    this.filterOpen.update((open) => !open);
+  }
+
+  /* Escape closes the panel alone, not the page's side card as well (the
+     page listens on the document), and gives the focus back to its button. */
+  protected closeFilter(event: Event): void {
+    if (!this.filterOpen()) return;
+    event.stopPropagation();
+    this.filterOpen.set(false);
+    this.filter()?.nativeElement.querySelector('button')?.focus();
+  }
+
+  /* A press anywhere outside the filter closes its panel. */
+  protected onPagePress(event: PointerEvent): void {
+    if (!this.filterOpen()) return;
+    const filter = this.filter()?.nativeElement;
+    if (filter && event.target instanceof Node && !filter.contains(event.target)) this.filterOpen.set(false);
   }
 
   protected onChartInit(chart: EChartsType): void {

@@ -12,7 +12,8 @@ import { DataService } from '../../services/data.service';
 import { CompaniesPageComponent } from './companies-page.component';
 
 /* The page's own part: the two lists, what the note under a table says, the
-   portraits and the card it closes when its company leaves the chart. The
+   portraits, the companies the chart's filter hides and the card it closes
+   when its company leaves the chart. The
    chart, the card and the navigation are stand-ins: what they do is their own
    specs'. */
 @Component({ selector: 'app-companies-chart', template: '' })
@@ -84,16 +85,30 @@ describe('CompaniesPageComponent', () => {
     expect(page.photoOf(table('dkc-7', { health: true }), person)).toBeUndefined();
   });
 
+  it('leaves out of the lists the companies the chart’s filter hides, and a list with none left under its heading', () => {
+    const fixture = create([table('metro'), table('toplo'), table('dkc-7', { health: true })]);
+    const el: HTMLElement = fixture.nativeElement;
+    const names = () => [...el.querySelectorAll('.companies-company')].map((row) => row.querySelector('.companies-table')?.id);
+    const headings = () => [...el.querySelectorAll('.companies-list h2')].map((h) => h.textContent?.trim());
+    fixture.componentInstance.hide(new Set(['toplo', 'dkc-7']));
+    fixture.detectChanges();
+    expect(names()).toEqual(['companies-metro']);
+    expect(headings()).toEqual(['Дружества']);
+    fixture.componentInstance.hide(new Set());
+    fixture.detectChanges();
+    expect(names()).toEqual(['companies-metro', 'companies-toplo', 'companies-dkc-7']);
+  });
+
   it('closes the card of a company the chart no longer draws, and no other', () => {
     const page = create([table('metro')]).componentInstance;
     page.open({ id: 'company|dkc-7|executive|А Б В|1215043200000' } as GanttContent);
-    page.closeIfHidden(new Set(['metro']));
+    page.hide(new Set(['metro']));
     expect(page.content()).not.toBeNull();
-    page.closeIfHidden(new Set(['dkc-7']));
+    page.hide(new Set(['dkc-7']));
     expect(page.content()).toBeNull();
     /* The mayors' row is no company: its cards stay whatever is hidden. */
     page.open({ id: 'company|mayor|mayor|А Б В|1' } as GanttContent);
-    page.closeIfHidden(new Set(['dkc-7', 'metro']));
+    page.hide(new Set(['dkc-7', 'metro']));
     expect(page.content()).not.toBeNull();
   });
 });
