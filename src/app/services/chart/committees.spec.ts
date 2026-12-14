@@ -19,6 +19,8 @@ import {
   committeesLayout,
   electionOf,
   postStretches,
+  committeePostRows,
+  COMMITTEE_POSTS_HEADING,
 } from './committees';
 import { CouncillorsData, CouncilMandate, GROUP_FOCUS_PREFIX, INDEPENDENT_FOCUS, fade } from './councillors';
 import { postMatcher } from './question-lights';
@@ -1034,5 +1036,36 @@ describe('electionOf and the key', () => {
       elections: { r7: { decision: 'Решение № 4', link: 'x', notes: [], ballots: [['Анна', 'За', 'ГЕРБ']] } },
     };
     expect(electionOf(voted, post('Димитър Бойков Вучев', 'chair', ['2024-02-08', null], { sources: ['r7'] }))?.key).toBe('r7');
+  });
+});
+
+describe('committeePostRows', () => {
+  const posts = data([
+    post('Росица Юри Николова', 'member', ['2023-11-20', '2024-02-08'], { committee: 'arch' }),
+    post('Росица Юри Николова', 'vice', ['2024-02-08', '2026-01-01']),
+    post('Росица Юри Николова', 'chair', ['2020-01-01', '2021-06-01'], { fullName: 'Димитър Бойков Вучев' }),
+  ]);
+
+  it('lists a row a post, the members’ too, earliest first, by the committee’s name of the day', () => {
+    const rows = committeePostRows(posts, council, 'Росица Юри Николова', null);
+    expect(rows.map((r) => [r.role, r.from, r.to, r.heading, r.uncounted])).toEqual([
+      ['Член на Комисия по архитектура', day('2023-11-20'), day('2024-02-08'), COMMITTEE_POSTS_HEADING, true],
+      ['Зам.-председател на Комисия по финанси и бюджет', day('2024-02-08'), day('2026-01-01'), COMMITTEE_POSTS_HEADING, true],
+    ]);
+    expect(committeePostRows(posts, council, 'Димитър Бойков Вучев', null).map((r) => r.role)).toEqual(['Председател на Комисия по финанси']);
+  });
+
+  it('gives a post split by a move the id and the colour of its last part, and marks it by either', () => {
+    const [, vice] = committeePostRows(posts, council, 'Росица Юри Николова', null);
+    expect(vice.id).toBe(`committee|fin|vice|Росица Юри Николова|${day('2025-04-24')}`);
+    expect(vice.color).toBe('#F4B42B');
+    const first = `committee|fin|vice|Росица Юри Николова|${day('2024-02-08')}`;
+    expect(committeePostRows(posts, council, 'Росица Юри Николова', first).map((r) => r.isCurrent)).toEqual([false, true]);
+  });
+
+  it('finds the card of each row by the id of a bar the chart draws, its members shown', () => {
+    const series = postsSeries(committeesChart(posts, council, { open: new Set(['arch']) }));
+    const ids = new Set(series.data.map((d: any) => d.content.id));
+    expect(committeePostRows(posts, council, 'Росица Юри Николова', null).every((r) => ids.has(r.id!))).toBeTrue();
   });
 });

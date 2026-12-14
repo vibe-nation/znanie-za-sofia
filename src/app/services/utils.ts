@@ -162,6 +162,16 @@ export function fullDuration({ years, months, days }: DurationParts): string {
 }
 
 /**
+ * The years and months alone — "7 години, 11 месеца" — for a list of
+ * tenures, where the days are noise beside the dates printed with them; the
+ * days are cut off, never rounded up, so the figure never claims a month not
+ * served. A span under a month still prints its days, so it is never blank.
+ */
+export function monthsDuration({ years, months, days }: DurationParts): string {
+  return years > 0 || months > 0 ? fullDuration({ years, months, days: 0 }) : fullDuration({ years, months, days });
+}
+
+/**
  * Adds spans through the calendar rather than in raw days: each span's own
  * y/m/d is walked onto a cursor, so months carry the way they do in the rows
  * the reader is adding up. Overlapping tenures are counted once per row — this

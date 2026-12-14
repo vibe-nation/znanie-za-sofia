@@ -25,6 +25,7 @@ import { UNNAMED_BAR_COLOR, assignBarColors } from './bar-colors';
 import { listsPeople } from '../role-order';
 import { SeatGroup, majorityOf, seatRows, totalSeats } from '../council-seats';
 import { VOTE_SIDE_COLORS, VOTE_SIDE_INK, type VoteSide } from '../council-vote';
+import { isWoman } from '../gender';
 
 const MIN_LANE_HEIGHT_FOR_LABEL = 12;
 /* The name inside a bar: drawn and measured in the same font. */
@@ -868,7 +869,7 @@ export function timeRangeLabel(params: any) {
       <div style="font-size:13px;font-weight:600;color:#1f2937;white-space:nowrap;">${fromTxt} — ${toTxt}</div>
       <div style="font-size:13px;color:#4b5563;white-space:nowrap;">${diff}</div>
     </div>
-    ${councilSeatsHtml(c.seats)}${partiesHtml(c.parties)}${electionHtml(c.election)}${desc}${comment}
+    ${councilSeatsHtml(c.seats)}${partiesHtml(c.parties)}${electionHtml(c.election, c.chart === 'gantt' && c.id?.startsWith('committee|') ? c.title : undefined)}${desc}${comment}
   </div>`;
 }
 
@@ -927,12 +928,20 @@ export function tooltipMaxWidth(election: ElectionCard | undefined): number {
     listing the groups that voted so, a group a line, with no rule between the
     sides. The names are the card's. The tooltip
     is raw html, outside Angular's style scoping, so it takes the global
-    `.vote-tally*` classes of styles.scss. Empty for a bar without an election. */
-export function electionHtml(election: ElectionCard | undefined): string {
+    `.vote-tally*` classes of styles.scss. Empty for a bar without an election.
+
+    Of a post in a committee, `elected` is whose it is (the three names): the
+    head says that this decision elected them, „Избрана с Решение № 4 от
+    08.02.2024 г.“, and under it the decision's first note, that the council
+    voted on all the committees at once, so that the votes shown are read as
+    the ones that elected the person, and not as cast for them alone. */
+export function electionHtml(election: ElectionCard | undefined, elected?: string): string {
   if (!election) return '';
   const { decision, sides, onBoard, notes } = election;
   const line = (text: string) => `<div style="color:#4b5563;font-size:13px;line-height:1.5;">${text}</div>`;
-  const head = decision ? `<div style="font-size:14px;font-weight:700;color:#0f1115;">Избор · ${escapeHtml(keepDatesWhole(decision))}</div>` : '';
+  const headText = elected ? `Избран${isWoman(elected) ? 'а' : ''} с ${decision}` : `Избор · ${decision}`;
+  const head = decision ? `<div style="font-size:14px;font-weight:700;color:#0f1115;">${escapeHtml(keepDatesWhole(headText))}</div>` : '';
+  const together = elected && decision && sides.length && notes[0] ? line(escapeHtml(keepDatesWhole(notes[0]))) : '';
   const total = sides.reduce((sum, side) => sum + side.count, 0);
   const shade = (side: VoteSide) => `background:${VOTE_SIDE_COLORS[side.vote]};`;
   const blocks = sides.map((side) => `<span class="council-seat" style="width:${((side.count / total) * 100).toFixed(3)}%;${shade(side)}"></span>`).join('');
@@ -962,7 +971,7 @@ export function electionHtml(election: ElectionCard | undefined): string {
       ? line('Гласувано е за целия Съвет, който сам избира директора си.')
       : '';
   const none = decision && !sides.length ? line('Няма публикувано поименно гласуване.') : '';
-  const body = head + why + rows + none;
+  const body = head + together + why + rows + none;
   return body ? `<div style="margin-top:8px;padding-top:8px;border-top:1px solid #f4f5f7;">${body}</div>` : '';
 }
 

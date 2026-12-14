@@ -66,6 +66,59 @@
       </dl>
     }
 
+    @if (content().steps; as steps) {
+      <!-- A councillor's mandate step by step. Over the rows, the mandate's bar
+           in small: a part a step, as long as it lasted, in the list's colour,
+           striped in white from a move to the independents and in the group's
+           colour from a move to another group, as the chart draws it.
+           Without the strip where a move's day is not known. -->
+      <section class="dcb-steps">
+        <h4 class="dcb-section-title">
+          <span class="dcb-section-title-text">Листа и група</span>
+          <span class="dcb-section-title-rule"></span>
+        </h4>
+        @if (stepsDrawn()) {
+          <div class="dcb-steps-strip" aria-hidden="true">
+            @for (step of steps; track step.kind) {
+              @if (step.share) {
+                <span
+                  class="dcb-steps-part"
+                  [class.dcb-steps-part--striped]="step.kind === 'independent'"
+                  [style.--step-color]="step.color"
+                  [style.flex-grow]="step.share"
+                ></span>
+              }
+            }
+          </div>
+        }
+        <ol class="dcb-step-list">
+          @for (step of steps; track step.kind) {
+            <li class="dcb-step">
+              <span class="dcb-step-text">
+                <span class="dcb-step-head">
+                  @if (step.logo; as logo) {
+                    <img class="dcb-step-logo" [src]="logo.src" alt="" [style.width.px]="logoWidth(logo)" />
+                  } @else if (step.kind === 'independent') {
+                    <span class="dcb-step-letter" aria-hidden="true">Н</span>
+                  }
+                  <strong class="dcb-step-name">{{ step.name }}</strong>
+                </span>
+                @if (step.note) {
+                  <span class="dcb-step-note">{{ step.note }}</span>
+                }
+                @if (step.when) {
+                  <span class="dcb-step-when">
+                    <span>{{ step.when }}</span>
+                    <span class="dcb-step-dur">{{ step.duration }}</span>
+                  </span>
+                }
+              </span>
+            </li>
+          }
+        </ol>
+      </section>
+    }
+
     @if (content().reading; as reading) {
       <!-- A point of a line under the roles: its figure, and how far it moved since the point before. -->
       <p class="dcb-reading" [style.--reading-color]="reading.color">
@@ -105,7 +158,7 @@
             aria-controls="dcb-tenure-list"
             (click)="tenuresOpen.set(!tenuresOpen())"
           >
-            <span class="dcb-section-title-text">Длъжности</span>
+            <span class="dcb-section-title-text">{{ tenuresTitle() }}</span>
             <span class="dcb-section-count">{{ relatedTenures().length }}</span>
             <svg lucideIcon="chevron-down" [size]="14" class="dcb-tenures-chevron" [class.is-open]="tenuresOpen()" />
           </button>
@@ -115,7 +168,10 @@
 
         @if (tenuresOpen()) {
           <ul class="dcb-tenure-list" id="dcb-tenure-list">
-            @for (row of tenureRows(); track row.seriesId + '-' + row.dataIndex) {
+            @for (row of tenureRows(); track row.id ?? row.seriesId + '-' + row.dataIndex) {
+              @if (row.first && row.heading) {
+                <li class="dcb-tenure-heading">{{ row.heading }}</li>
+              }
               <li>
                 <button
                   type="button"
@@ -184,7 +240,8 @@
       </section>
     }
 
-    @if (content().description) {
+    <!-- A councillor's list is in their steps, with its logo. -->
+    @if (content().description && !content().steps) {
       @let said = description();
       <p class="dcb-description">
         {{ said.before }}

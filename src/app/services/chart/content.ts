@@ -142,12 +142,39 @@ export interface DetailContent {
   /** Short figures the card lists under the dates, label and value: a
       councillor's years and councils (`councillorFacts`). */
   facts?: { label: string; value: string }[];
+  /** A councillor's mandate step by step: the list it was won on, then the
+      independents or another council group the councillor moved to
+      (`mandateSteps`). The card draws them in place of the status and the
+      line of the list, which say the same in passing. */
+  steps?: MandateStep[];
   /** The parties of someone who ran a municipal company (`company-parties.json`). */
   parties?: PartyTie[];
   /** Who put the person on the post — the management of a municipal company
       (`services/chart/companies.ts`), or of a council committee
       (`services/chart/committees.ts`). */
   election?: ElectionCard;
+}
+
+/** One step of a councillor's mandate: whom they sat for, from when. */
+export interface MandateStep {
+  kind: 'list' | 'group' | 'independent';
+  /** The party's name, the group's, or „Независим“. */
+  name: string;
+  /** The colour of the party or the group; of the independents, the list's, which the card stripes in white as the bar is. */
+  color: string;
+  logo?: PartyLogo;
+  /** What the step is: „Избран от листата „ВЪЗРАЖДАНЕ“ на изборите на 29
+      октомври 2023 г.“, „Група в общинския съвет“; '' of the independents,
+      whose name says it all. */
+  note: string;
+  /** Its days, „13 ноември 2023 г. — до днес“; '' for a list the councillor
+      left on the day they took the oath, or a move whose day is not known. */
+  when: string;
+  /** How long, in years and months; '' where `when` is. */
+  duration: string;
+  /** Its part of the mandate, 0 to 1, for the card's strip; 0 for a list left
+      on the first day, null where its days are not known. */
+  share: number | null;
 }
 
 /** How someone came to a post: the council's decision and, where the council

@@ -1,4 +1,5 @@
 import * as echarts from 'echarts/core';
+import { isWoman } from '../gender';
 import type { Source, TimelineEvent } from '../../models';
 import { type Ballot, voteSides } from '../council-vote';
 import { partyLogo } from '../party-logos';
@@ -23,7 +24,7 @@ import type { ElectionCard, GanttContent } from './content';
 import type { PostMatcher } from './question-lights';
 import { EXPECTED_COUNCIL_LABEL, electionLineSeries, expectedCouncils } from './expected-election';
 import { buildCurrentDateRule, mandateHatch, runningTerm, timeRangeLabel } from './series';
-import { needsDarkText } from './utils';
+import { type RelatedTenureRow, needsDarkText } from './utils';
 
 /* public/data/committees.json: who chaired the standing committees of the
    Sofia municipal council (Столичен общински съвет), who were their
@@ -327,6 +328,64 @@ export function postStretches(data: CommitteesData, council: CouncillorsData): P
   return stretchesOf(data, council, (i) => (data.posts[i].role === 'member' ? undefined : lanes[i]));
 }
 
+/* The id of a post's bar, of the part of it in one group. */
+function postBarId({ post, from }: Pick<PostStretch, 'post' | 'from'>): string {
+  return `committee|${post.committee}|${post.role}|${post.fullName}|${from}`;
+}
+
+/* The name a committee went by on a day, else its last. */
+function committeeNameOn(committee: Pick<Committee, 'names'> | undefined, at: number): string {
+  const names = committee?.names ?? [];
+  return (names.find((n) => ms(n.from) <= at && at < ms(n.to)) ?? names.at(-1))?.name ?? '';
+}
+
+/** The heading of a councillor's committee posts in the card's list of offices. */
+export const COMMITTEE_POSTS_HEADING = 'Постоянни комисии';
+
+const ROLE_ORDER: Record<PostRole, number> = { chair: 0, vice: 1, member: 2 };
+
+/**
+ * A councillor's posts in the committees, the members' too, earliest first,
+ * for the card's list of offices: a row a post, though the chart draws one in
+ * two parts where its holder moved to another group meanwhile, with the
+ * post's whole time, as the card of either part does, and the colour of the
+ * group they sat for at its end. The row is found by the id of the last part,
+ * the one a press on the chart's chair hands out (`cardOf`); the open card's
+ * post, `selected` by the id of any part or of the rest of the term, is
+ * marked. Left out of the heading's total: a post runs inside a mandate.
+ */
+export function committeePostRows(data: CommitteesData, council: CouncillorsData, fullName: string, selected: string | null): RelatedTenureRow[] {
+  const parts = new Map<CommitteePost, PostStretch[]>();
+  for (const s of [...postStretches(data, council), ...memberStretches(data, council)]) {
+    if (s.post.fullName === fullName) parts.set(s.post, [...(parts.get(s.post) ?? []), s]);
+  }
+  const committees = new Map(data.committees.map((c) => [c.id, c]));
+  return (
+    [...parts]
+      .map(([post, stretches]) => {
+        const ids = stretches.map(postBarId);
+        const rest = `committee|${post.committee}|term|${post.fullName}|${post.value[0]}`;
+        return {
+          seriesId: POSTS_SERIES_ID,
+          dataIndex: -1,
+          id: ids.at(-1)!,
+          role: `${ROLE_NAMES[post.role]} на ${committeeNameOn(committees.get(post.committee), ms(post.value[0]))}`,
+          from: ms(post.value[0]),
+          to: ms(post.value[1]),
+          color: stretches.at(-1)!.body.color,
+          isCurrent: selected !== null && (ids.includes(selected) || (post.value[1] === null && selected === rest)),
+          heading: COMMITTEE_POSTS_HEADING,
+          uncounted: true as const,
+          order: ROLE_ORDER[post.role],
+        };
+      })
+      /* Posts of one day the other way round, members first: the card lists
+       latest first, and so puts the chair over the member. */
+      .sort((a, b) => a.from - b.from || b.order - a.order)
+      .map(({ order: _, ...row }) => row)
+  );
+}
+
 /** Who chairs a committee today, and for whom: the group they sit for or, of
     an independent, „Независим“ and then the list they were elected on. */
 export interface CurrentChair {
@@ -342,7 +401,7 @@ export function currentChairs(data: CommitteesData, council: CouncillorsData): M
   for (const { post, body, mandate, ongoing } of postStretches(data, council)) {
     if (post.role !== 'chair' || !ongoing) continue;
     const list = body.id === INDEPENDENT_FOCUS ? partyBody(council, mandate.party) : null;
-    const now = body.id === INDEPENDENT_FOCUS ? { ...body, name: post.fullName.endsWith('а') ? 'Независима' : 'Независим' } : body;
+    const now = body.id === INDEPENDENT_FOCUS ? { ...body, name: isWoman(post.fullName) ? 'Независима' : 'Независим' } : body;
     chairs.set(post.committee, { name: mandate.name, fullName: post.fullName, bodies: list ? [now, list] : [now] });
   }
   return chairs;
@@ -564,7 +623,7 @@ export function shortDuration({ years, months, days }: DurationParts): string {
 export function barLabel(stretch: PostStretch, room: number, measure: (text: string) => number): string {
   const { fullName } = stretch.post;
   const name = surname(fullName);
-  const independent = fullName.endsWith('а') ? 'независима' : 'независим';
+  const independent = isWoman(fullName) ? 'независима' : 'независим';
   const party = stretch.body.id === INDEPENDENT_FOCUS ? independent : stretch.body.name;
   const both = stretch.mandate.name;
   return [`${both} · ${party}`, both, name].find((text) => measure(text) <= room) ?? '';
@@ -678,7 +737,7 @@ function whose({ post, body, mandate, from, to, ongoing }: PostStretch, council:
   const since = from > ms(post.value[0]) ? ` от ${humanDate(from)}` : '';
   const until = !ongoing && (post.value[1] === null || to < ms(post.value[1])) ? ` до ${humanDate(to)}` : '';
   if (body.id !== INDEPENDENT_FOCUS) return { text: body.name + since + until };
-  const a = post.fullName.endsWith('а') ? 'а' : '';
+  const a = isWoman(post.fullName) ? 'а' : '';
   const left = mandate.independent?.from ? ` от ${humanDate(mandate.independent.from)}` : since;
   const list = council.parties.find((p) => p.id === mandate.party)?.name ?? mandate.list;
   return { text: `Независим${a}${left}${until}`, elected: `Избран${a} от листата на ${list}`, list };
@@ -781,8 +840,7 @@ export function committeesChart(data: CommitteesData, council: CouncillorsData, 
     const { post, body, mandate, from, to } = s;
     const value = [index.get(s.row)!, from, to];
     const itemStyle = { color: lit(s) ? body.color : fade(body.color) };
-    const names = data.committees[s.row]?.names ?? [];
-    const committee = (names.find((n) => ms(n.from) <= from && from < ms(n.to)) ?? names.at(-1))?.name ?? '';
+    const committee = committeeNameOn(data.committees[s.row], from);
     const office = {
       group: s.row === MAYOR_ROW ? MAYOR : `${ROLE_NAMES[post.role]} на ${committee}`,
       ...(s.row === MAYOR_ROW ? {} : { groupRows: [ROLE_NAMES[post.role], committee] as [string, string] }),
@@ -812,7 +870,7 @@ export function committeesChart(data: CommitteesData, council: CouncillorsData, 
     /* The group's logo or, of an independent, that of the list they were elected on. */
     const logo = partyLogo(elected ? mandate.party : body.id);
     const content: GanttContent = {
-      id: `committee|${post.committee}|${post.role}|${post.fullName}|${from}`,
+      id: postBarId(s),
       chart: 'gantt',
       name: mandate.name,
       title: post.fullName,

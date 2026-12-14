@@ -1,3 +1,5 @@
+import moment from 'moment';
+import 'moment/locale/bg';
 import { personOfBar } from './bar-person';
 import {
   CouncillorsData,
@@ -9,6 +11,9 @@ import {
   fade,
   openingWindow,
   councillorFacts,
+  councillorMandateRows,
+  mandateSteps,
+  COUNCIL_MANDATES_HEADING,
   councillorHits,
   councillorRowTop,
   councillorsChart,
@@ -152,7 +157,7 @@ describe('councillors chart', () => {
   it('gives every bar the party colour, its party and council, and a unique id', () => {
     const bars = barsOf(councillorsChart(d));
     expect(bars.map((x: any) => x.itemStyle.color)).toEqual(['#111111', '#111111', '#111111']);
-    expect(bars[0].content.group).toBe('A · СОС 2019 – 2023');
+    expect(bars[0].content.group).toBe('A · 2019 – 2023');
     expect(new Set(bars.map((x: any) => x.content.id)).size).toBe(3);
   });
 
@@ -450,12 +455,18 @@ describe('the card’s figures', () => {
     mandate('Иван Петров Колев', 'a', 't1', ['2019-11-12', '2020-10-20']),
   ]);
 
-  it('gives the years and the councils, back-to-back ones joined', () => {
-    expect(councillorFacts(d, 'Петър Иванов Петров', 7)).toEqual([
-      { label: 'Години в съвета', value: '7 години' },
-      { label: 'Мандати', value: '2 · 2019 – 2027' },
-    ]);
-    expect(councillorFacts(d, 'Иван Петров Колев', 1)[0].value).toBe('1 година');
+  it('gives the time to the day and the councils, back-to-back ones joined', () => {
+    jasmine.clock().install();
+    jasmine.clock().mockDate(new Date('2026-12-14T12:00:00Z'));
+    try {
+      expect(councillorFacts(d, 'Петър Иванов Петров')).toEqual([
+        { label: 'Години в съвета', value: '7 години, 1 месец, 2 дни' },
+        { label: 'Мандати', value: '2 · 2019 – 2027' },
+      ]);
+      expect(councillorFacts(d, 'Иван Петров Колев')[0].value).toBe('11 месеца, 8 дни');
+    } finally {
+      jasmine.clock().uninstall();
+    }
   });
 
   it('puts them on every bar of the chart', () => {
@@ -651,5 +662,118 @@ describe('a question’s lights', () => {
        holds, and not at the end of the term, which it does not. */
     const now = { start: 40, end: 85 };
     expect(councillorsChart(d, [], null, now, [], null, true, null, holds('Галя З И')).dataZoom[0]).toEqual(jasmine.objectContaining(now));
+  });
+});
+
+describe('councillorMandateRows', () => {
+  const council = data([
+    mandate('Анна Б В', 'b', 't2', ['2023-11-13', null]),
+    mandate('Анна Б В', 'a', 't1', ['2019-11-12', '2023-11-13']),
+    mandate('Иван Б В', 'a', 't1', ['2019-11-12', '2023-11-13']),
+  ]);
+
+  it('lists the person’s mandates alone, earliest first, as their bars’ cards name them', () => {
+    const rows = councillorMandateRows(council, 'Анна Б В', null);
+    expect(rows.map((r) => [r.role, r.color, r.from, r.heading, r.uncounted])).toEqual([
+      ['A · 2019 – 2023', '#111111', Date.parse('2019-11-12'), COUNCIL_MANDATES_HEADING, undefined],
+      ['B · 2023 – 2027', '#222222', Date.parse('2023-11-13'), COUNCIL_MANDATES_HEADING, undefined],
+    ]);
+  });
+
+  it('finds each row’s card by the id of its bar', () => {
+    const chart = councillorsChart(council);
+    const ids = new Set(barsOf(chart).map((d: any) => d.content.id));
+    const rows = councillorMandateRows(council, 'Анна Б В', null);
+    expect(rows.every((r) => ids.has(r.id!))).toBeTrue();
+    const groups = new Map(barsOf(chart).map((d: any) => [d.content.id, d.content.group]));
+    expect(rows.map((r) => groups.get(r.id!))).toEqual(rows.map((r) => r.role));
+  });
+
+  it('marks the open card’s mandate, and the running one for the rest of its term', () => {
+    const [first, last] = councillorMandateRows(council, 'Анна Б В', 'council|Анна Б В|2019-11-12');
+    expect([first.isCurrent, last.isCurrent]).toEqual([true, false]);
+    const [, running] = councillorMandateRows(council, 'Анна Б В', 'council|Анна Б В|мандат');
+    expect(running.isCurrent).toBeTrue();
+  });
+
+  it('is empty for someone who never sat', () => {
+    expect(councillorMandateRows(council, 'Никой', null)).toEqual([]);
+  });
+});
+
+describe('mandateSteps', () => {
+  beforeAll(() => moment.locale('bg'));
+  afterAll(() => moment.locale('en'));
+  const council: CouncillorsData = {
+    ...data([]),
+    parties: [{ id: 'vaz', name: 'Възраждане', color: '#3f6212' }],
+    groups: [{ id: 'spasi', name: 'Спаси София', color: '#F4B42B' }],
+  };
+  const m = (more: Partial<CouncilMandate>): CouncilMandate => ({
+    ...mandate('Иван Михайлов Алексиев', 'vaz', 't2', ['2023-11-13', null]),
+    list: 'ВЪЗРАЖДАНЕ',
+    ...more,
+  });
+
+  it('is the list alone, with its logo and election, for a mandate that never moved', () => {
+    const [list, ...rest] = mandateSteps(m({ value: ['2019-11-12', '2023-11-13'], term: 't1' }), council);
+    expect(rest).toEqual([]);
+    expect([list.kind, list.name, list.color, list.logo?.src]).toEqual(['list', 'Възраждане', '#3f6212', 'assets/parties/vazrazhdane.png']);
+    expect(list.note).toBe('Избран от листата „ВЪЗРАЖДАНЕ“ на изборите на 27 октомври 2019 г.');
+    expect(list.when).toBe('12 ноември 2019 г. — 13 ноември 2023 г.');
+    expect(list.share).toBe(1);
+  });
+
+  it('gives a list left on the first day no days of its own, and the independents theirs to today', () => {
+    const [list, independent] = mandateSteps(m({ independent: { from: '2023-11-13' } }), council);
+    expect(list.when).toBe('');
+    expect([independent.kind, independent.name, independent.when]).toEqual(['independent', 'Независим', '13 ноември 2023 г. — до днес']);
+    /* Striped in the card, as on the bar: the list's colour, all of the strip. */
+    expect(independent.color).toBe(list.color);
+    expect([list.share, independent.share]).toEqual([0, 1]);
+  });
+
+  it('ends the list on the day of a move to a group, which takes the group’s name, colour and logo', () => {
+    const [list, group] = mandateSteps(m({ group: { id: 'spasi', from: '2025-04-24' } }), council);
+    expect(list.when).toBe('13 ноември 2023 г. — 24 април 2025 г.');
+    expect([group.kind, group.name, group.color, group.logo?.src]).toEqual(['group', 'Спаси София', '#F4B42B', 'assets/parties/spasi-sofia.svg']);
+    expect(list.share! + group.share!).toBeCloseTo(1, 9);
+    expect(list.share!).toBeGreaterThan(0);
+  });
+
+  it('says a woman was elected and is independent, and leaves the days out where the move has none', () => {
+    const [list, independent] = mandateSteps(m({ fullName: 'Ваня Руменова Григорова', independent: {} }), council);
+    expect(list.note.startsWith('Избрана')).toBeTrue();
+    expect([list.when, independent.name, independent.when]).toEqual(['', 'Независима', '']);
+    expect([list.share, independent.share]).toEqual([null, null]);
+  });
+});
+
+describe('the open card’s bar', () => {
+  const d = data([
+    mandate('Анна Б В', 'a', 't1', ['2019-11-12', '2023-11-13']),
+    mandate('Анна Б В', 'b', 't2', ['2023-11-13', null]),
+    mandate('Иван Б В', 'a', 't1', ['2019-11-12', '2023-11-13']),
+  ]);
+  const states = (selected: string | null) => {
+    const chart = councillorsChart(d, [], null, null, [], null, true, null, null, [], selected);
+    return Object.fromEntries(barsOf(chart).map((b: any) => [b.content.id, b.value[7]]));
+  };
+
+  it('is pressed as on the timeline, the person’s other bars related, the rest as they were', () => {
+    expect(states('council|Анна Б В|2019-11-12')).toEqual({
+      'council|Анна Б В|2019-11-12': 1,
+      'council|Анна Б В|2023-11-13': 3,
+      'council|Иван Б В|2019-11-12': 0,
+    });
+  });
+
+  it('presses the running mandate for the rest of its term', () => {
+    expect(states('council|Анна Б В|мандат')['council|Анна Б В|2023-11-13']).toBe(1);
+  });
+
+  it('presses nothing without a card, or with one of another chart', () => {
+    expect(Object.values(states(null))).toEqual([0, 0, 0]);
+    expect(Object.values(states('committee|fin|chair|Анна Б В|0'))).toEqual([0, 0, 0]);
   });
 });

@@ -4,6 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { provideRouter } from '@angular/router';
 
 import { DetailContent } from '../../services/chart/content';
+import type { RelatedTenureRow } from '../../services/chart/utils';
 import { DetailCardBodyComponent } from './detail-card-body.component';
 
 describe('DetailCardBodyComponent: what a line measures', () => {
@@ -206,5 +207,53 @@ describe('DetailCardBodyComponent: the roll call marks the voters a question spe
     const el = render();
     expect(el.querySelectorAll('.dcb-election-marked').length).toBe(0);
     expect(el.querySelector('.dcb-election-names')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('Иван Алексиев, Мария Петрова');
+  });
+});
+
+describe('DetailCardBodyComponent: the list of offices', () => {
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      imports: [DetailCardBodyComponent],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
+  });
+
+  /* A row of a year, from 1 January of `year`. */
+  const row = (role: string, year: number, more: Partial<RelatedTenureRow> = {}): RelatedTenureRow => ({
+    seriesId: 's',
+    dataIndex: -1,
+    role,
+    from: Date.UTC(year, 0, 1),
+    to: Date.UTC(year + 1, 0, 1),
+    color: '#111111',
+    isCurrent: false,
+    ...more,
+  });
+
+  it('heads each part of the list, latest first within it, and counts only the counted rows in the total', () => {
+    const fixture = TestBed.createComponent(DetailCardBodyComponent);
+    fixture.componentRef.setInput('content', { id: 'x', name: 'Анна', chart: 'gantt' });
+    fixture.componentRef.setInput('tenuresTitle', 'Мандати');
+    fixture.componentRef.setInput('relatedTenures', [
+      row('СОС 1', 2019, { id: 'a', heading: 'Общински съвет' }),
+      row('СОС 2', 2021, { id: 'b', heading: 'Общински съвет' }),
+      row('Член', 2019, { id: 'c', heading: 'Постоянни комисии', uncounted: true }),
+    ]);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.dcb-tenures .dcb-section-title-text')?.textContent).toBe('Мандати');
+    expect(el.querySelector('.dcb-tenures-total')?.textContent).toContain('2 години');
+    (el.querySelector('.dcb-tenures-toggle') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    const items = [...el.querySelectorAll('.dcb-tenure-list > li')].map((li) => li.querySelector('.dcb-tenure-role')?.textContent ?? li.textContent?.trim());
+    expect(items).toEqual(['Общински съвет', 'СОС 2', 'СОС 1', 'Постоянни комисии', 'Член']);
+  });
+
+  it('hands the pressed row back whole', () => {
+    const fixture = TestBed.createComponent(DetailCardBodyComponent);
+    const pressed: RelatedTenureRow[] = [];
+    fixture.componentInstance.selectTenure.subscribe((r) => pressed.push(r));
+    fixture.componentInstance.onTenureClick(row('СОС 1', 2019, { id: 'a' }));
+    expect(pressed.map((r) => r.id)).toEqual(['a']);
   });
 });

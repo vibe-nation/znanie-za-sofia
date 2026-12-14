@@ -1,6 +1,6 @@
 import moment from 'moment';
 import 'moment/locale/bg';
-import { buildEventLineEcho, buildGanttChart, buildMarkLine, buildRowSeparators, councilSeatsHtml, keepDatesWhole } from './series';
+import { buildEventLineEcho, buildGanttChart, buildMarkLine, buildRowSeparators, councilSeatsHtml, electionHtml, keepDatesWhole } from './series';
 import { toPersonRoster } from '../person-photo';
 
 const COORD_SYS = { x: 0, y: 0, width: 1_000_000, height: 1000 };
@@ -327,5 +327,27 @@ describe('keepDatesWhole', () => {
     expect(keepDatesWhole('вписва Ани Христов до 17.10.2024 г.: двамата')).toBe(`вписва Ани Христов до 17.10.2024${nb}г.: двамата`);
     expect(keepDatesWhole('от 11 юни 2026 г. насам')).toBe(`от 11${nb}юни${nb}2026${nb}г. насам`);
     expect(keepDatesWhole('Решение № 340')).toBe('Решение № 340');
+  });
+});
+
+describe('electionHtml of a post', () => {
+  const election = {
+    decision: 'Решение № 4 от 08.02.2024 г.',
+    notes: ['С едно гласуване са избрани председателите, зам.-председателите и членовете на всички комисии.', 'Втора бележка.'],
+    sides: [{ vote: 'За', count: 1, parties: [{ party: 'ГЕРБ', color: '#2563eb', people: ['Анна'], of: 1 }] }],
+  } as any;
+
+  it('says the decision elected the person, and that the vote was on all the committees at once', () => {
+    const html = electionHtml(election, 'Лорита Георгиева Радева');
+    expect(html).toContain(keepDatesWhole('Избрана с Решение № 4 от 08.02.2024 г.'));
+    expect(html).toContain('С едно гласуване са избрани');
+    expect(html).not.toContain('Втора бележка');
+    expect(electionHtml(election, 'Прошко Прошков')).toContain('Избран с');
+  });
+
+  it('keeps „Избор“ without a person, as for a company’s board', () => {
+    const html = electionHtml(election);
+    expect(html).toContain(keepDatesWhole('Избор · Решение № 4 от 08.02.2024 г.'));
+    expect(html).not.toContain('С едно гласуване');
   });
 });

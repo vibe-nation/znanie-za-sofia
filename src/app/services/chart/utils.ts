@@ -292,6 +292,17 @@ export interface RelatedTenureRow {
   /** Matches the bar's own fill so the row reads as the same career thread. */
   color: string;
   isCurrent: boolean;
+  /** The bar's content id, by which the councillors' page finds its card:
+      its two charts rebuild their series as the reader opens committees, so
+      a series and an index would not hold. */
+  id?: string;
+  /** The part of the list the row stands in, printed over the first of its
+      rows: the council's mandates, the committees' posts. None on the
+      timeline, whose list is one. */
+  heading?: string;
+  /** Left out of the total in the heading: a post in a committee runs inside
+      a mandate in the council, which the total already counts. */
+  uncounted?: true;
 }
 
 /**

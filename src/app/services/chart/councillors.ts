@@ -1,9 +1,11 @@
 import * as echarts from 'echarts/core';
-import { humanDate } from '../utils';
+import { isWoman } from '../gender';
+import { durationParts, fullDuration, humanDate, monthsDuration, sumDurations } from '../utils';
+import { partyLogo } from '../party-logos';
 import { SIDE_PX } from './councillors-layout';
 import { buildCurrentDateRule, buildGanttChart, runningTerm } from './series';
-import { buildGanttCategories } from './utils';
-import { type GanttItem, V } from './content';
+import { type RelatedTenureRow, buildGanttCategories } from './utils';
+import { type GanttItem, type MandateStep, SEL_RELATED, SEL_SELECTED, V } from './content';
 import { type PersonPhoto, councillorPhoto, indexPeople } from '../person-photo';
 import type { Source, TimelineEvent } from '../../models';
 import { EXPECTED_COUNCIL_LABEL, electionLineSeries, expectedCouncils } from './expected-election';
@@ -272,7 +274,7 @@ export function independentCount(data: CouncillorsData): number {
 export function independentStatus(m: CouncilMandate): string | undefined {
   if (!m.independent) return undefined;
   const from = m.independent.from;
-  const word = m.fullName.endsWith('а') ? 'независима' : 'независим';
+  const word = isWoman(m.fullName) ? 'независима' : 'независим';
   return from ? `${word} от ${dayMonthYear(from)}` : word;
 }
 
@@ -489,16 +491,111 @@ function termSpans(terms: readonly CouncilTerm[]): string {
 }
 
 /** What the card says of a councillor's whole time on the council, under the
-    dates of the one mandate pressed: the years, rounded as the years slider
-    counts them, and the councils, how many and which. */
-export function councillorFacts(data: CouncillorsData, fullName: string, years: number): { label: string; value: string }[] {
-  const terms = [...data.terms]
-    .sort((a, b) => a.value[0].localeCompare(b.value[0]))
-    .filter((t) => data.councillors.some((m) => m.fullName === fullName && m.term === t.id));
+    dates of the one mandate pressed: the time to the day, every mandate
+    added up through the calendar as the total of the card's list of mandates
+    is, the one still running up to today; and the councils, how many and
+    which. The list itself prints years and months alone. */
+export function councillorFacts(data: CouncillorsData, fullName: string): { label: string; value: string }[] {
+  const own = data.councillors.filter((m) => m.fullName === fullName);
+  const terms = [...data.terms].sort((a, b) => a.value[0].localeCompare(b.value[0])).filter((t) => own.some((m) => m.term === t.id));
   return [
-    { label: 'Години в съвета', value: years === 1 ? '1 година' : `${years} години` },
+    { label: 'Години в съвета', value: fullDuration(sumDurations(own.map((m) => [ms(m.value[0]), ms(m.value[1])] as const))) },
     { label: 'Мандати', value: `${terms.length} · ${termSpans(terms)}` },
   ];
+}
+
+/**
+ * A mandate step by step, for its card: the list it was won on, then each
+ * move, to the independents or to another council group, from its day. A
+ * step's days run to the next move or the mandate's end (today while it
+ * runs); a list left on the very first day has none of its own, and nor has
+ * a move whose day the council does not give. Each step's share of the
+ * mandate is the length of its part of the card's strip, drawn as the bar
+ * is: none at all where a day is not known.
+ */
+export function mandateSteps(m: CouncilMandate, data: Pick<CouncillorsData, 'parties' | 'terms' | 'groups'>): MandateStep[] {
+  const party = data.parties.find((p) => p.id === m.party) ?? UNKNOWN_PARTY;
+  const term = data.terms.find((t) => t.id === m.term);
+  const female = isWoman(m.fullName);
+  const moves: { step: Omit<MandateStep, 'when' | 'duration' | 'share'>; from: string | undefined }[] = [];
+  const group = m.group && (data.groups ?? []).find((g) => g.id === m.group!.id);
+  if (group && m.group) {
+    const logo = partyLogo(GROUP_FOCUS_PREFIX + group.id);
+    moves.push({
+      step: { kind: 'group', name: group.name, color: group.color, ...(logo ? { logo } : {}), note: 'Група в общинския съвет' },
+      from: m.group.from,
+    });
+  }
+  if (m.independent) {
+    moves.push({
+      step: { kind: 'independent', name: female ? 'Независима' : 'Независим', color: party.color, note: '' },
+      from: m.independent.from,
+    });
+  }
+  /* A move without a day last: it came after the others, if they have one. */
+  moves.sort((a, b) => (a.from ?? '9999').localeCompare(b.from ?? '9999'));
+
+  /* Today read once, so that the shares of a running mandate add up to it. */
+  const now = Date.now();
+  const at = (iso: string | null) => (iso === null ? now : ms(iso));
+  const whole = at(m.value[1]) - at(m.value[0]);
+  const span = (from: string | undefined, to: string | null | undefined) => {
+    if (!from || to === undefined) return { when: '', duration: '', share: null };
+    if (to !== null && to <= from) return { when: '', duration: '', share: 0 };
+    return {
+      when: `${humanDate(from)} — ${to === null ? 'до днес' : humanDate(to)}`,
+      duration: monthsDuration(durationParts(from, to)),
+      share: whole > 0 ? (at(to) - at(from)) / whole : 0,
+    };
+  };
+  const logo = partyLogo(party.id);
+  const elected = `Избран${female ? 'а' : ''} от листата „${m.list}“${term ? ` на изборите на ${humanDate(term.election)}` : ''}`;
+  /* Where a move has no day, the list's step ends no one knows when. */
+  const end = (i: number) => (i < moves.length ? moves[i].from : m.value[1]);
+  return [
+    { kind: 'list' as const, name: party.name, color: party.color, ...(logo ? { logo } : {}), note: elected, ...span(m.value[0], end(0)) },
+    ...moves.map(({ step, from }, i) => ({ ...step, ...span(from, end(i + 1)) })),
+  ];
+}
+
+/* What a mandate's card prints over the name: the list's party and the council's years,
+   without „СОС“, which the page is all about. */
+function mandateOffice(party: CouncilParty, term: CouncilTerm | undefined): string {
+  return [party.name, term?.name ?? ''].filter(Boolean).join(' · ');
+}
+
+/** The heading of the councillor's mandates in the card's list of offices. */
+export const COUNCIL_MANDATES_HEADING = 'Общински съвет';
+
+/**
+ * A councillor's mandates, earliest first, for the card's list of offices:
+ * the party and the council as the bar's card prints them, its days, and the
+ * colour of the list it was won on, never faded. The row is found by the id of
+ * the bar (`council|<three names>|<start>`), the series and index being the
+ * timeline's. The open card's mandate, `selected`, is marked; that of the
+ * rest of the term past a running one marks the running one.
+ */
+export function councillorMandateRows(data: CouncillorsData, fullName: string, selected: string | null): RelatedTenureRow[] {
+  const parties = new Map(data.parties.map((p) => [p.id, p]));
+  const terms = new Map(data.terms.map((t) => [t.id, t]));
+  return data.councillors
+    .filter((m) => m.fullName === fullName)
+    .sort((a, b) => a.value[0].localeCompare(b.value[0]))
+    .map((m) => {
+      const party = parties.get(m.party) ?? UNKNOWN_PARTY;
+      const id = `council|${m.fullName}|${m.value[0]}`;
+      return {
+        seriesId: COUNCILLORS_SERIES_ID,
+        dataIndex: -1,
+        id,
+        role: mandateOffice(party, terms.get(m.term)),
+        from: ms(m.value[0]),
+        to: ms(m.value[1]),
+        color: party.color,
+        isCurrent: id === selected || (m.value[1] === null && selected === `council|${m.fullName}|мандат`),
+        heading: COUNCIL_MANDATES_HEADING,
+      };
+    });
 }
 
 /** How far down the chart, in px from its top, the highest row of any of
@@ -627,7 +724,11 @@ export function councillorsChart(
   /* The local elections events.json expects (`upcomingElections`), drawn
      as dashed lines as on the timeline, with the council the next of them
      elects; none without them. */
-  elections: readonly TimelineEvent[] = []
+  elections: readonly TimelineEvent[] = [],
+  /* The id of the bar whose card is open, here or in the committees' chart:
+     drawn raised, ringed and shadowed as on the timeline, the person's other
+     bars with the firmer outline of the rest of a career. */
+  selected: string | null = null
 ): any {
   /* The mayors' row first, an empty one, and the seats under them. */
   const tenures = mayorTenures(data, mayors);
@@ -719,7 +820,7 @@ export function councillorsChart(
       value: m.value,
       color: inFocus(m) ? party.color : fade(party.color),
       ...(status ? { status } : {}),
-      description: `Избран${m.fullName.endsWith('а') ? 'а' : ''} от листата на ${m.list}`,
+      description: `Избран${isWoman(m.fullName) ? 'а' : ''} от листата на ${m.list}`,
       comment: m.comment,
       sources: m.sources,
     });
@@ -729,7 +830,6 @@ export function councillorsChart(
   });
 
   const series = buildGanttChart(groups, 0, 10, COUNCILLORS_SERIES_ID, people);
-  const careerYears = yearsInCouncil(data);
   const photos = indexPeople(people);
   /* The rest of the term past a bar that still runs: in the colour the bar
      ends in (the group's, after a move to one), and by its councillor's name,
@@ -791,7 +891,7 @@ export function councillorsChart(
     const party = parties.get(m.party) ?? UNKNOWN_PARTY;
     const term = terms.get(m.term);
     item.content.id = `council|${m.fullName}|${m.value[0]}`;
-    item.content.group = [party.name, term ? `СОС ${term.name}` : ''].filter(Boolean).join(' · ');
+    item.content.group = mandateOffice(party, term);
     item.content.title = m.fullName;
     /* buildGanttChart looked the portrait up by the short name alone. */
     item.content.photo = councillorPhoto(photos, m);
@@ -799,8 +899,22 @@ export function councillorsChart(
        only a badged one's, and a move to a group has no badge. */
     const moved = moveStatus(m, councilGroups);
     if (moved) item.content.status = moved;
-    item.content.facts = councillorFacts(data, m.fullName, careerYears.get(m.fullName) ?? 0);
+    item.content.facts = councillorFacts(data, m.fullName);
+    item.content.steps = mandateSteps(m, data);
   });
+
+  /* The open card's bar, and the rest of the term past it where it still
+     runs, which is the same mandate. */
+  const person = selected === null ? null : (personAt[series.data.findIndex((item: GanttItem) => item.content.id === selected)] ?? null);
+  const restOf = selected?.endsWith('|мандат') ? selected.slice(0, -'|мандат'.length) : null;
+  if (person !== null) {
+    series.data.forEach((item: GanttItem, i: number) => {
+      if (personAt[i] !== person) return;
+      const { id, type } = item.content;
+      const pressed = id === selected || (restOf !== null && type !== 'mandate' && item.value[V.ongoing] === 1 && id.startsWith(`${restOf}|`));
+      item.value[V.sel] = pressed ? SEL_SELECTED : SEL_RELATED;
+    });
+  }
 
   /* The axis runs from the first council's first sitting to the end of the
      last one, sitting, expected to sit after the elections still to come, or

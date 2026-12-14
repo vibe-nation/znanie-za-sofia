@@ -10,7 +10,8 @@ import { HoverDim } from '../../services/hover-dim';
 import { type PersonPhoto, councillorPhoto, indexPeople, initialsOf, shortNameOf } from '../../services/person-photo';
 import { readRecentSearches, storeRecentSearches, withRecentSearch } from '../../services/recent-searches';
 import { shuffled, teaserTurn } from '../../services/teaser';
-import type { DetailContent } from '../../services/chart/content';
+import type { DetailContent, GanttContent } from '../../services/chart/content';
+import type { RelatedTenureRow } from '../../services/chart/utils';
 import type { TimelineEvent } from '../../models';
 import { MAYOR, type CommitteesData, type MayorRole } from '../../services/chart/committees';
 import {
@@ -18,6 +19,7 @@ import {
   CouncillorHit,
   CouncillorsData,
   councillorHits,
+  councillorMandateRows,
   councillorRowTop,
   yearsInCouncil,
   GROUP_FOCUS_PREFIX,
@@ -30,6 +32,7 @@ import {
 } from '../../services/chart/councillors';
 import { SIDE_PX } from '../../services/chart/councillors-layout';
 import { mandateMatcher } from '../../services/chart/question-lights';
+import { readCouncillorParam } from '../../services/person-param';
 import type { QuestionLights } from '../../services/council-questions';
 
 /* The most hits the name search lists; past it, „…и още N“. */
@@ -80,6 +83,9 @@ export class CouncillorsChartComponent {
       stay lit and the rest fade, as for a pick in the name search, until the
       card closes. */
   readonly open = input<string | null>(null);
+  /** The id of the bar whose card the page has open: drawn as the timeline
+      draws the pressed bar. */
+  readonly selected = input<string | null>(null);
   /** What the question of „Познаваш ли СОС“ shown on the page lights. While
       it holds any bar here, its bars alone stay lit, over the pressed party,
       the picks, the years and the open card, none of which it clears. */
@@ -311,7 +317,8 @@ export class CouncillorsChartComponent {
       this.hoverDim(),
       this.mayors(),
       this.matcher(),
-      this.elections()
+      this.elections(),
+      this.selected()
     );
   });
 
@@ -383,10 +390,44 @@ export class CouncillorsChartComponent {
     }
   }
 
+  /** Whether councillors.json has loaded, or failed to: until then nobody
+      can be found by name. */
+  readonly loaded = computed(() => this.data() !== null);
+
+  /** The councillor a link's param names (`?councillor=`, the three names or
+      a short one only one person has), by the three names; null for none. */
+  councillorOf(param: string | null): string | null {
+    const data = this.data();
+    return data ? readCouncillorParam(param, data.councillors) : null;
+  }
+
+  /** The councillor's mandates, for the card's list of offices. */
+  mandatesOf(fullName: string, selected: string | null): RelatedTenureRow[] {
+    const data = this.data();
+    return data ? councillorMandateRows(data, fullName, selected) : [];
+  }
+
+  /** The card of the councillor's latest mandate, as a press on its bar
+      hands it out; none before the chart is drawn. */
+  latestCard(fullName: string): GanttContent | null {
+    const last = this.mandatesOf(fullName, null).at(-1);
+    return last?.id ? this.cardById(last.id) : null;
+  }
+
+  /** The card of a bar, by its content's id. */
+  cardById(id: string): GanttContent | null {
+    for (const series of (this.options()?.series ?? []) as { data?: unknown }[]) {
+      if (!Array.isArray(series.data)) continue;
+      const item = (series.data as { content?: GanttContent }[]).find((d) => d?.content?.id === id);
+      if (item?.content) return item.content;
+    }
+    return null;
+  }
+
   /** Scrolls the page so the highest row of the councillor is in view: the
       chart is taller than a screen, and a pick far down it would light bars
       no one sees. Left alone when the row is already on screen. */
-  protected scrollTo(fullName: string): void {
+  scrollTo(fullName: string): void {
     this.scrollToRows([fullName]);
   }
 

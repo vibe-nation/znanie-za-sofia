@@ -20,6 +20,7 @@ import {
   type CurrentChair,
   type MayorRole,
   POSTS_SERIES_ID,
+  committeePostRows,
   type ChairShare,
   chairTenures,
   committeeChips,
@@ -38,7 +39,7 @@ import type { CardTarget, QuestionLights } from '../../services/council-question
 import type { CouncillorsData, ZoomWindow } from '../../services/chart/councillors';
 import { SIDE_PX } from '../../services/chart/councillors-layout';
 import { escapeHtml, timeRangeLabel } from '../../services/chart/series';
-import { needsDarkText } from '../../services/chart/utils';
+import { type RelatedTenureRow, needsDarkText } from '../../services/chart/utils';
 import { durationParts, fullDuration } from '../../services/utils';
 
 /* Narrower than this the committees' names go over their bars. The chart's
@@ -527,6 +528,31 @@ export class CommitteesChartComponent {
     }
     return bars;
   });
+
+  /** Whether the committees' and the councillors' files have both loaded:
+      until then no post can be found. */
+  readonly loaded = computed(() => this.file() !== null && this.council() !== null);
+
+  /** The councillor's posts in the committees, for the card's list of offices. */
+  postsOf(fullName: string, selected: string | null): RelatedTenureRow[] {
+    const data = this.data();
+    const council = this.council();
+    return data && council ? committeePostRows(data, council, fullName, selected) : [];
+  }
+
+  /** The card of a post's bar, by its content's id. A member's bar is drawn
+      only while the members of its committee are shown: they are shown
+      first, as a press on the committee's button would. */
+  cardById(id: string): GanttContent | null {
+    const find = () =>
+      ((this.options()?.series.find((s: { id: string }) => s.id === POSTS_SERIES_ID)?.data ?? []) as Partial<PostBar>[]).find((bar) => bar.content?.id === id)
+        ?.content ?? null;
+    const found = find();
+    const [, committee, role] = id.split('|');
+    if (found || role !== 'member' || this.shownOpen().has(committee)) return found;
+    this.open.update((open) => new Set([...open, committee]));
+    return find();
+  }
 
   /** The card of a chair's or a vice-chair's post, as a press on its last bar
       hands it out; none where the chart has no such post. */

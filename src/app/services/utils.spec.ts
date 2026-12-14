@@ -1,6 +1,6 @@
 import moment from 'moment';
 import 'moment/locale/bg';
-import { adjustImpreciseOverlaps, durationParts, fullDuration, humanDate, humanDateDiff, humanRangeEnd, sumDurations } from './utils';
+import { adjustImpreciseOverlaps, durationParts, fullDuration, monthsDuration, humanDate, humanDateDiff, humanRangeEnd, sumDurations } from './utils';
 
 function imprecise(fromYM: [number, number], toYM: [number, number]) {
   return [
@@ -247,6 +247,18 @@ describe('durationParts', () => {
 
   it('reads a reversed range as its length, not a negative', () => {
     expect(durationParts('2021-09-30', '2013-10-23')).toEqual({ years: 7, months: 11, days: 7 });
+  });
+});
+
+describe('monthsDuration', () => {
+  it('drops the days, cut off rather than rounded', () => {
+    expect(monthsDuration({ years: 3, months: 11, days: 29 })).toBe('3 години, 11 месеца');
+    expect(monthsDuration({ years: 4, months: 0, days: 1 })).toBe('4 години');
+  });
+
+  it('keeps the days of a span under a month', () => {
+    expect(monthsDuration({ years: 0, months: 0, days: 12 })).toBe('12 дни');
+    expect(monthsDuration({ years: 0, months: 0, days: 0 })).toBe('0 дни');
   });
 });
 

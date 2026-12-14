@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Injector, afterNextRender, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { provideEchartsCore } from 'ngx-echarts';
 import * as echarts from 'echarts/core';
@@ -15,11 +16,13 @@ import { DetailCardBodyComponent } from '../../component/detail-card-body/detail
 import type { PersonEntry, TimelineEvent } from '../../models';
 import { councillorOfBar } from '../../services/chart/bar-person';
 import type { DetailContent } from '../../services/chart/content';
+import type { RelatedTenureRow } from '../../services/chart/utils';
 import { type CardTarget, type CouncilQuestion, findLights, questionOf } from '../../services/council-questions';
 import { DataService } from '../../services/data.service';
 import { upcomingElections } from '../../services/expected-election';
 import { civilDay } from '../../services/utils';
 import { toPersonRoster } from '../../services/person-photo';
+import { isPostParam, readMandateParam, writeCouncillorParam, writeMandateParam } from '../../services/person-param';
 import { SeoService } from '../../services/seo.service';
 import { PATHS, absoluteUrl } from '../../site';
 import { breadcrumbs } from '../event-page/event-page.component';
@@ -31,6 +34,11 @@ echarts.use([CustomChart, GridComponent, TooltipComponent, MarkLineComponent, Da
 /* No voter is marked: one set for every card, so the card's input does not
    change while nothing is marked. */
 const NO_VOTERS: ReadonlySet<string> = new Set();
+
+/* The query param of the open councillor's card (`services/person-param.ts`). */
+const COUNCILLOR_PARAM = 'councillor';
+/* And of the mandate or the post whose card it is. */
+const MANDATE_PARAM = 'mandate';
 
 const DESCRIPTION =
   'Всички общински съветници в Столичния общински съвет от 1995 г. насам: по един ред за всяко място в съвета, в цвета на листата, от която е избран съветникът. Ръководствата и членовете на постоянните комисии от 2011 г. насам.';
@@ -86,6 +94,7 @@ const DESCRIPTION =
           [people]="people()"
           [elections]="elections()"
           [open]="openCouncillor()"
+          [selected]="content()?.id ?? null"
           [question]="lights()"
           (picked)="open($event)"
           (released)="lit.set(null)"
@@ -109,7 +118,14 @@ const DESCRIPTION =
       @if (content(); as c) {
         <button class="side-panel-close side-panel-close--floating" (click)="close()" aria-label="Затвори">✕</button>
         <div class="detail-panel-body">
-          <app-detail-card-body [content]="c" [people]="people()" [markedVoters]="markedVoters()" />
+          <app-detail-card-body
+            [content]="c"
+            [people]="people()"
+            [markedVoters]="markedVoters()"
+            [relatedTenures]="tenures()"
+            tenuresTitle="Мандати"
+            (selectTenure)="openTenure($event)"
+          />
         </div>
       }
     </div>
@@ -174,6 +190,28 @@ export class CouncillorsPageComponent {
   /** Whose card is open, by the three names, for the councillors' chart to
       light all their bars, whichever chart the card was opened from. */
   readonly openCouncillor = computed(() => councillorOfBar(this.content()?.id));
+  /** The open councillor's mandates in the council and posts in its
+      committees, for the card's list, as the timeline lists a person's
+      offices: whichever chart the card was opened from, the rows of both. */
+  protected readonly tenures = computed<RelatedTenureRow[]>(() => {
+    const fullName = this.openCouncillor();
+    if (!fullName) return [];
+    const selected = this.content()?.id ?? null;
+    return [...(this.councillorsChart()?.mandatesOf(fullName, selected) ?? []), ...(this.committeesChart()?.postsOf(fullName, selected) ?? [])];
+  });
+
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly injector = inject(Injector);
+  /* The councillor a link names, until the chart is loaded and their card
+     opened; while it waits, the URL is left as the link gave it. */
+  private readonly linkedCouncillor = signal(this.route.snapshot.queryParamMap.get(COUNCILLOR_PARAM));
+  /* The mandate or post of theirs it names, whose card opens; without it, or
+     with one they do not have, the latest mandate's. */
+  private readonly linkedMandate = this.route.snapshot.queryParamMap.get(MANDATE_PARAM);
+  /* The params as last written, so that they are written only when they change. */
+  private writtenParams = `${this.linkedCouncillor()}|${this.linkedMandate}`;
+
   /** The voters the lit question speaks of, marked in the „Избор“ of the open
       card while that card is of the very decision; none otherwise. */
   protected readonly markedVoters = computed(() => {
@@ -182,6 +220,48 @@ export class CouncillorsPageComponent {
   });
 
   constructor() {
+    /* A link with `?councillor=` opens the card of that councillor's mandate
+       or post its `&mandate=` names, else of their latest mandate, once the
+       charts have the data, and brings their row into view. A name the data
+       does not hold opens nothing, and the params go. */
+    effect(() => {
+      const param = this.linkedCouncillor();
+      const chart = this.councillorsChart();
+      const committees = this.committeesChart();
+      if (param === null || !chart?.loaded()) return;
+      const mandate = this.linkedMandate;
+      if (mandate && isPostParam(mandate) && !committees?.loaded()) return;
+      const fullName = chart.councillorOf(param);
+      const rows = fullName ? [...chart.mandatesOf(fullName, null), ...(committees?.postsOf(fullName, null) ?? [])] : [];
+      const row = readMandateParam(mandate, rows);
+      const card = (row && untracked(() => this.cardOfRow(row))) ?? (fullName ? chart.latestCard(fullName) : null);
+      untracked(() => {
+        this.linkedCouncillor.set(null);
+        if (!fullName || !card) return;
+        this.content.set(card);
+        afterNextRender(() => chart.scrollTo(fullName), { injector: this.injector });
+      });
+    });
+    /* The open councillor's name in the URL, and the mandate or post whose
+       card it is, so the link opens that card.
+       `replaceUrl` as on the timeline: opening a card is reading, not a
+       step for the back button to walk back through; `scroll: 'manual'`, so
+       the router does not throw the reader back to the top. */
+    effect(() => {
+      const param = writeCouncillorParam(this.openCouncillor());
+      const mandate = param ? writeMandateParam(this.tenures().find((row) => row.isCurrent)) : null;
+      if (this.linkedCouncillor() !== null || `${param}|${mandate}` === this.writtenParams) return;
+      this.writtenParams = `${param}|${mandate}`;
+      untracked(() =>
+        this.router.navigate([], {
+          relativeTo: this.route,
+          queryParams: { [COUNCILLOR_PARAM]: param, [MANDATE_PARAM]: mandate },
+          queryParamsHandling: 'merge',
+          replaceUrl: true,
+          scroll: 'manual',
+        })
+      );
+    });
     inject(SeoService).set({
       title: 'Общински съветници',
       description: DESCRIPTION,
@@ -214,6 +294,20 @@ export class CouncillorsPageComponent {
 
   close(): void {
     this.content.set(null);
+  }
+
+  /* A row of the card's list opens that mandate's or that post's card, as a
+     press on its bar does; a member's post shows its committee's members
+     first, where they are shut. */
+  protected openTenure(row: RelatedTenureRow): void {
+    const content = this.cardOfRow(row);
+    if (content) this.content.set(content);
+  }
+
+  /* The card of a row, from the chart its bar is in. */
+  private cardOfRow(row: RelatedTenureRow): DetailContent | null {
+    if (!row.id) return null;
+    return (row.id.startsWith('council|') ? this.councillorsChart()?.cardById(row.id) : this.committeesChart()?.cardById(row.id)) ?? null;
   }
 
   /* Escape takes back the last thing over the page: the open card first, then

@@ -1,4 +1,5 @@
 import * as echarts from 'echarts/core';
+import { isWoman } from '../gender';
 import { voteSides } from '../council-vote';
 import { councillorPhoto, indexPeople, type PersonPhoto } from '../person-photo';
 import { personOfBar } from './bar-person';
@@ -252,7 +253,7 @@ export function companiesLayout(
 /* „Общински съветник от ГЕРБ, 2015 – 2019“, and how that stands to the post. */
 function pastLine(past: CouncilPast | null, fullName: string): string {
   if (!past) return '';
-  const a = fullName.endsWith('а') ? 'а' : '';
+  const a = isWoman(fullName) ? 'а' : '';
   const years = `${past.from.slice(0, 4)} – ${past.to ? past.to.slice(0, 4) : 'днес'}`;
   const of =
     past.body.id === INDEPENDENT_FOCUS
@@ -307,7 +308,7 @@ function datesNote(post: CompanyPost): string {
   const to = post.value[1] !== null && post.registered?.includes('to');
   /* A day in words ends in „г.“, which is the sentence's full stop too. */
   if (from && to) notes.push('Датите са на вписването в Търговския регистър.');
-  else if (from) notes.push(`Вписан${post.fullName.endsWith('а') ? 'а' : ''} в Търговския регистър на ${date(post.value[0])}`);
+  else if (from) notes.push(`Вписан${isWoman(post.fullName) ? 'а' : ''} в Търговския регистър на ${date(post.value[0])}`);
   else if (to) notes.push(`Заличаването е вписано в Търговския регистър на ${date(post.value[1]!)}`);
   return notes.join(' ');
 }

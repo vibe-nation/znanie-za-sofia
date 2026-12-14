@@ -9,7 +9,7 @@ import { PersonPhoto } from '../../services/person-photo';
 import { PersonPill, eventPills } from '../../services/person-pill';
 import { SourceRow, toSourceRow } from '../../services/source-row';
 import { SourceEntriesComponent } from '../source-entries/source-entries.component';
-import { durationParts, fullDuration, sumDurations } from '../../services/utils';
+import { durationParts, monthsDuration, sumDurations } from '../../services/utils';
 import { PartyTiesComponent } from '../party-ties/party-ties.component';
 import { PersonPillComponent } from '../person-pill/person-pill.component';
 import { TipDirective } from '../../directives/tip.directive';
@@ -18,10 +18,16 @@ import { PATHS } from '../../site';
 import { chartsFileUrl, descriptionHtml, metricEditUrl, metricUrl } from '../../services/metric-description';
 import { SeatRow, majorityOf, seatRows, totalSeats } from '../../services/council-seats';
 import { VOTE_SIDE_COLORS, VOTE_SIDE_INK } from '../../services/council-vote';
+import { type PartyLogo, logoAtHeight } from '../../services/party-logos';
+
+/* The height of a party's logo beside its name in a councillor's steps. */
+const STEP_LOGO_PX = 18;
 
 /** A tenure row plus its pre-rendered "7 години, 11 месеца, 7 дни" duration. */
 interface TenureRow extends RelatedTenureRow {
   duration: string;
+  /** The first row of its part of the list, under the part's heading. */
+  first: boolean;
 }
 
 @Component({
@@ -56,8 +62,10 @@ export class DetailCardBodyComponent {
   readonly pickPerson = output<string>();
   /** The selected bar's person's other roles/tenures, chronological. */
   readonly relatedTenures = input<readonly RelatedTenureRow[]>([]);
+  /** The list's heading: the timeline's offices, the councillors' mandates. */
+  readonly tenuresTitle = input('Длъжности');
   /** Emitted when a related-tenure row is clicked, to re-select that bar on the chart. */
-  readonly selectTenure = output<Pick<RelatedTenureRow, 'seriesId' | 'dataIndex'>>();
+  readonly selectTenure = output<RelatedTenureRow>();
   /** The date row was clicked: bring what the card describes back into the
    *  chart's view. The panel's corner button does the same. */
   readonly locate = output<void>();
@@ -98,7 +106,19 @@ export class DetailCardBodyComponent {
   /* A badged bar's status („временно“), set apart from the role as a coloured
      tag: printed after the role in the same grey, it read as part of the
      office's name and was missed. As the data writes it, as the tooltip does. */
-  readonly statusTag = computed<string>(() => this.content()?.status ?? '');
+  readonly statusTag = computed<string>(() => (this.content()?.steps ? '' : (this.content()?.status ?? '')));
+
+  /* The strip of a councillor's mandate is drawn only where every step's
+     days are known: a part of a guessed length would mislead. */
+  readonly stepsDrawn = computed(() => {
+    const steps = this.content()?.steps ?? [];
+    return steps.length > 0 && steps.every((step) => step.share !== null);
+  });
+
+  /* A party's logo beside its name, at the height of the name's line. */
+  logoWidth(logo: PartyLogo): number {
+    return logoAtHeight(logo, STEP_LOGO_PX).width;
+  }
 
   /* The full office name behind an abbreviated row label — only when the
      line under the name is that row's label. */
@@ -107,15 +127,22 @@ export class DetailCardBodyComponent {
     return c && this.roleUnderName() ? (c.groupTitle ?? '') : '';
   });
 
-  /* Latest first — the reader lands on the current or most recent role. */
-  readonly tenureRows = computed<readonly TenureRow[]>(() =>
-    [...this.relatedTenures()].reverse().map((row) => ({ ...row, duration: fullDuration(durationParts(row.from, row.to)) }))
-  );
+  /* Latest first — the reader lands on the current or most recent role —
+     within each part of the list (`heading`), the parts in the order given. */
+  readonly tenureRows = computed<readonly TenureRow[]>(() => {
+    const parts = new Map<string, RelatedTenureRow[]>();
+    for (const row of this.relatedTenures()) parts.set(row.heading ?? '', [...(parts.get(row.heading ?? '') ?? []), row]);
+    return [...parts.values()].flatMap((rows) =>
+      [...rows].reverse().map((row, i) => ({ ...row, duration: monthsDuration(durationParts(row.from, row.to)), first: i === 0 }))
+    );
+  });
 
   /* Printed in the section heading, so it is legible with the list collapsed.
      It is the sum of the rows, which is what the reader can check by adding
      them up — concurrent roles are therefore counted once each, not merged. */
-  readonly tenuresTotal = computed<string>(() => fullDuration(sumDurations(this.relatedTenures().map((row) => [row.from, row.to] as const))));
+  readonly tenuresTotal = computed<string>(() =>
+    monthsDuration(sumDurations(this.relatedTenures().flatMap((row) => (row.uncounted ? [] : [[row.from, row.to] as const]))))
+  );
 
   /* The tagged office-holders — see `eventPills`. */
   readonly personPills = computed<PersonPill[]>(() => {
@@ -161,7 +188,7 @@ export class DetailCardBodyComponent {
 
   onTenureClick(row: RelatedTenureRow): void {
     if (row.isCurrent) return;
-    this.selectTenure.emit({ seriesId: row.seriesId, dataIndex: row.dataIndex });
+    this.selectTenure.emit(row);
   }
 
   firstSourceUrl(content: DetailContent): string {
