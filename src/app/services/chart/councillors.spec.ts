@@ -479,7 +479,7 @@ describe('the mayors’ row', () => {
   const d = data([mandate('Анна Б В', 'a', 't1', ['2019-11-12', '2023-11-13']), mandate('Борис Г Д', 'b', 't2', ['2023-11-13', null])]);
   const mayors: CouncilMayors = {
     items: [
-      { name: 'Стар Кмет', fullName: 'Стар Х Кмет', value: ['2015-11-12', '2019-11-12'] },
+      { name: 'Стар Кмет', fullName: 'Стар Х Кмет', value: ['2015-11-12', '2018-01-01'] },
       { name: 'Първи Кмет', fullName: 'Първи Х Кмет', value: ['2018-01-01', '2020-01-01'] },
       { name: 'Първи Кмет', fullName: 'Първи Х Кмет', value: ['2020-01-01', '2023-11-13'] },
       { name: 'Нов Кмет', fullName: 'Нов Х Кмет', value: ['2023-11-13', null] },
@@ -488,8 +488,9 @@ describe('the mayors’ row', () => {
     parties: { 'Първи Х Кмет': 'a', 'Нов Х Кмет': 'b' },
   };
 
-  it('keeps the mayors of the councils’ years, a party only from when it sat', () => {
+  it('keeps every mayor, those before the first council too, a party only from when it sat', () => {
     expect(mayorTenures(d, mayors).map((t) => [t.item.value[0], t.party?.id])).toEqual([
+      ['2015-11-12', undefined],
       ['2018-01-01', undefined],
       ['2020-01-01', 'a'],
       ['2023-11-13', 'b'],
@@ -530,6 +531,17 @@ describe('the mayors’ row', () => {
     const bar = barsOf(chart).find((b: any) => b.name === 'Нов Кмет');
     expect(personOfBar(bar.content.id)).toBe('Нов Х Кмет');
     expect(bar.content.description).toBe('B');
+  });
+
+  it('starts the axis at the first mayor’s first day, and opens on the first council', () => {
+    const chart = councillorsChart(d, [], null, null, [], null, true, mayors);
+    const min = Date.parse('2015-11-12');
+    expect(chart.xAxis.min.getTime()).toBe(min);
+    const span = chart.xAxis.max.getTime() - min;
+    expect(chart.dataZoom[0].start).toBeCloseTo(((Date.parse('2019-11-12') - DAY - min) / span) * 100, 6);
+    expect(barsOf(chart).some((b: any) => b.name === 'Стар Кмет')).toBeTrue();
+    /* Without the mayors, a day before the first council's first sitting. */
+    expect(councillorsChart(d).xAxis.min.getTime()).toBe(Date.parse('2019-11-12') - DAY);
   });
 
   it('lights a mayor by their party’s chip', () => {

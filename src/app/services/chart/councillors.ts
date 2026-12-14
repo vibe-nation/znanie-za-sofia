@@ -106,7 +106,8 @@ export interface CouncilMayors {
 /** The mayors' row's name, as the tooltip and the card print it over the name. */
 export const MAYOR_GROUP = 'Кмет на София';
 
-/** The mayors whose time overlaps the councils', each with their party. A
+/** Every mayor of the row, each with their party: those before the first
+    council of 1995 too, so that the row goes back to the first of 1990. A
     tenure's own `party` (roles.json, with the sources that bear it out) comes
     first: Стефан Софиянски's changed between his mandates. `mayorParties`
     names a person, not a tenure, so its party is taken only for a tenure that
@@ -117,24 +118,20 @@ export function mayorTenures(
   data: CouncillorsData,
   mayors: CouncilMayors | null
 ): { item: CouncilMayors['items'][number]; fullName: string; party?: CouncilParty }[] {
-  if (!mayors) return [];
-  const firstSitting = data.terms.map((t) => t.value[0]).sort()[0];
-  if (!firstSitting) return [];
+  if (!mayors || !data.terms.length) return [];
   const parties = new Map(data.parties.map((p) => [p.id, p]));
   const seated = new Map<string, number>();
   for (const m of data.councillors) seated.set(m.party, Math.min(seated.get(m.party) ?? Infinity, ms(m.value[0])));
-  return mayors.items
-    .filter((item) => ms(item.value[1]) > ms(firstSitting))
-    .map((item) => {
-      const fullName = item.fullName ?? item.name;
-      const id = mayors.parties[fullName];
-      const party = item.party
-        ? parties.get(item.party)
-        : id && ms(item.value[0]) >= (seated.get(id) ?? Infinity) - SEAT_TOLERANCE_MS
-          ? parties.get(id)
-          : undefined;
-      return { item, fullName, ...(party ? { party } : {}) };
-    });
+  return mayors.items.map((item) => {
+    const fullName = item.fullName ?? item.name;
+    const id = mayors.parties[fullName];
+    const party = item.party
+      ? parties.get(item.party)
+      : id && ms(item.value[0]) >= (seated.get(id) ?? Infinity) - SEAT_TOLERANCE_MS
+        ? parties.get(id)
+        : undefined;
+    return { item, fullName, ...(party ? { party } : {}) };
+  });
 }
 
 /** What the card of a mayor's tenure says of the party: „Кандидат на“ only
@@ -916,15 +913,18 @@ export function councillorsChart(
     });
   }
 
-  /* The axis runs from the first council's first sitting to the end of the
-     last one, sitting, expected to sit after the elections still to come, or
-     past, or of the mayor's term, or to the last of the elections, or to
-     today, whichever is the latest: no room on either side, so the bars take
-     the page's whole width. A day before the sitting, not on it: ECharts
-     leaves out a mark line that falls on the axis' very edge, and with it
-     the first council's name. */
+  /* The axis runs from the first mayor's first day (Александър Каракачанов,
+     1990), or, without a mayor before it, from the day before the first
+     council's first sitting, to the end of the last council, sitting,
+     expected to sit after the elections still to come, or past, or of the
+     mayor's term, or to the last of the elections, or to today, whichever is
+     the latest: no room on either side, so the bars take the page's whole
+     width. A day before the sitting, not on it: ECharts leaves out a mark
+     line that falls on the axis' very edge, and with it the first council's
+     name. */
   const firstSitting = data.terms.map((t) => t.value[0]).sort()[0];
-  const min = firstSitting ? new Date(new Date(firstSitting).getTime() - DAY_MS) : undefined;
+  const firstMayor = Math.min(...(offset ? tenures.map((t) => ms(t.item.value[0])) : []));
+  const min = firstSitting ? new Date(Math.min(ms(firstSitting) - DAY_MS, firstMayor)) : undefined;
   const mayorTerm = offset ? runningTerm(mayors?.mandate, Date.now()) : undefined;
   const max = new Date(
     Math.max(
@@ -933,10 +933,12 @@ export function councillorsChart(
       ...elections.map((e) => ms(e.date))
     )
   );
-  /* The chart opens on all the councils, from 1995 to a day past the end of
-     the one that sits today; the slider and the wheel reach the councils
+  /* The chart opens on the councils, from the day before the first sitting
+     of 1995 to a day past the end of the council that sits today; the slider
+     and the wheel reach the mayors before it, back to 1990, and the councils
      still to be elected. */
-  const view = window ?? (min ? openingWindow(min.getTime(), max.getTime(), term) : FULL_WINDOW);
+  const opensFrom = firstSitting ? ms(firstSitting) - DAY_MS : undefined;
+  const view = window ?? (min ? openingWindow(min.getTime(), max.getTime(), term, opensFrom) : FULL_WINDOW);
   /* A question's bars out of view widen it, from the earliest start to the
      latest end, a mandate that still runs ending today. */
   const asks = asked ? data.councillors.filter(asked) : [];
