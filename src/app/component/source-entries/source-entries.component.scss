@@ -201,9 +201,8 @@
 }
 
 /* The dateline is two halves: publisher and date on the left, how long ago on
-   the right — the pair the card's own head prints under a name, in the same
-   smaller, lighter type. When the two do not fit one line the distance wraps
-   under the date rather than squeezing it. */
+   the right, both in one size and ink. When the two do not fit one line the
+   distance wraps under the date rather than squeezing it. */
 .dcb-src-dateline {
   display: flex;
   flex-wrap: wrap;
@@ -213,8 +212,6 @@
 }
 
 .dcb-src-ago {
-  font-size: 0.78rem;
-  color: var(--dcb-ink-3);
   white-space: nowrap;
 }
 
