@@ -1,4 +1,17 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, inject, input, output, signal, viewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  afterNextRender,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import type { ECElementEvent, EChartsType } from 'echarts/core';
 import { NgxEchartsDirective } from 'ngx-echarts';
@@ -37,6 +50,7 @@ import type { TimelineEvent } from '../../models';
 import { memberCommittees, postMatcher } from '../../services/chart/question-lights';
 import type { CardTarget, QuestionLights } from '../../services/council-questions';
 import type { CouncillorsData, ZoomWindow } from '../../services/chart/councillors';
+import { type DayWindow, zoomedDays } from '../../services/chart/zoom-window';
 import { SIDE_PX } from '../../services/chart/councillors-layout';
 import { escapeHtml, timeRangeLabel } from '../../services/chart/series';
 import { type RelatedTenureRow, needsDarkText } from '../../services/chart/utils';
@@ -165,6 +179,13 @@ export class CommitteesChartComponent {
   /** A group or a committee's card pressed while the question lights this
       chart: the reader takes over, and the page lets the question go. */
   readonly released = output<void>();
+  /** The years the chart opens on, kept by the page from a link or the
+      reader's last visit; its own opening window without them. Read when the
+      chart is first drawn and when it turns narrow or wide, as the window
+      it would open on then. */
+  readonly zoom = input<DayWindow | null>(null);
+  /** The years in view, once the reader has moved them, for the page to keep. */
+  readonly zoomed = output<DayWindow>();
 
   protected readonly SIDE_PX = SIDE_PX;
   /** What the headings of the work's table say under the mouse. */
@@ -381,8 +402,9 @@ export class CommitteesChartComponent {
   /* The years in view when the options were last rebuilt, and whether the
      chart was narrow then: the two open on different years. Not a signal: a
      drag of the slider must not rebuild the options. */
-  private window: ZoomWindow | null = null;
+  private window: ZoomWindow | DayWindow | null = null;
   private windowNarrow = false;
+  private readonly zoomTimer = zoomedDays(inject(DestroyRef), (days) => this.zoomed.emit(days));
 
   protected readonly options = computed(() => {
     const data = this.data();
@@ -393,7 +415,10 @@ export class CommitteesChartComponent {
        the one read off the chart: the next rebuild reads the widened one
        back, so it stays. */
     this.keepWindow();
-    if (this.windowNarrow !== narrow) this.window = null;
+    /* The years the page keeps stand for those the reader chose, on a
+       phone or not: a chart turned narrow or wide opens on them, and only
+       without them on its own. */
+    if (this.windowNarrow !== narrow || (!this.chart && this.window === null)) this.window = untracked(() => this.zoom());
     this.windowNarrow = narrow;
     return committeesChart(data, council, {
       people: this.people(),
@@ -592,6 +617,13 @@ export class CommitteesChartComponent {
 
   protected onChartInit(chart: EChartsType): void {
     this.chart = chart;
+  }
+
+  /* The reader moved the years, by the slider, the wheel or a drag (a window
+     the options set fires no such event): handed to the page once the
+     moving stops. */
+  protected onDataZoom(): void {
+    this.zoomTimer(this.chart, this.options()?.xAxis);
   }
 
   protected onChartClick(event: ECElementEvent): void {

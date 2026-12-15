@@ -1,4 +1,17 @@
-import { ChangeDetectionStrategy, Component, Injector, afterNextRender, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  Injector,
+  type WritableSignal,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { provideEchartsCore } from 'ngx-echarts';
@@ -23,6 +36,7 @@ import { upcomingElections } from '../../services/expected-election';
 import { civilDay } from '../../services/utils';
 import { toPersonRoster } from '../../services/person-photo';
 import { isPostParam, readMandateParam, writeCouncillorParam, writeMandateParam } from '../../services/person-param';
+import { type DayWindow, formatDayWindow, parseDayWindow, readStoredWindow, storeWindow } from '../../services/chart/zoom-window';
 import { SeoService } from '../../services/seo.service';
 import { PATHS, absoluteUrl } from '../../site';
 import { breadcrumbs } from '../event-page/event-page.component';
@@ -39,6 +53,19 @@ const NO_VOTERS: ReadonlySet<string> = new Set();
 const COUNCILLOR_PARAM = 'councillor';
 /* And of the mandate or the post whose card it is. */
 const MANDATE_PARAM = 'mandate';
+/* The years in view on the councillors' chart and on the committees',
+   `from..to` (`services/chart/zoom-window.ts`), once the reader has moved
+   them: in the URL, so a link opens on them, and in the browser, so the
+   next visit does. A link's win over the browser's. */
+const ZOOM_PARAM = 'zoom';
+const COMMITTEES_ZOOM_PARAM = 'committeesZoom';
+const ZOOM_STORAGE_KEY = 'znanie-za-sofia.councillorsZoom';
+const COMMITTEES_ZOOM_STORAGE_KEY = 'znanie-za-sofia.committeesZoom';
+/* The day before the council's first sitting (`councillors.json`, checked by
+   the spec), where the councillors' chart opens. The years of the last visit
+   open it no earlier: one who had gone back to the mayors before the councils
+   would otherwise be met by that empty stretch on every visit. */
+const COUNCILS_FROM = '1995-11-18';
 
 const DESCRIPTION =
   'Всички общински съветници в Столичния общински съвет от 1995 г. насам: по един ред за всяко място в съвета, в цвета на листата, от която е избран съветникът. Ръководствата и членовете на постоянните комисии от 2011 г. насам.';
@@ -96,8 +123,10 @@ const DESCRIPTION =
           [open]="openCouncillor()"
           [selected]="content()?.id ?? null"
           [question]="lights()"
+          [zoom]="councillorsZoom()"
           (picked)="open($event)"
           (released)="lit.set(null)"
+          (zoomed)="keepZoom(councillorsZoom, ZOOM_STORAGE_KEY, $event)"
         />
         <app-committees-chart
           #committeesChart
@@ -105,8 +134,10 @@ const DESCRIPTION =
           [elections]="elections()"
           [selected]="content()?.id ?? null"
           [question]="lights()"
+          [zoom]="committeesZoom()"
           (picked)="open($event)"
           (released)="lit.set(null)"
+          (zoomed)="keepZoom(committeesZoom, COMMITTEES_ZOOM_STORAGE_KEY, $event)"
         />
       } @placeholder {
         <p class="council-text pg-lead">Столичен общински съвет от 1995 г. насам.</p>
@@ -209,8 +240,19 @@ export class CouncillorsPageComponent {
   /* The mandate or post of theirs it names, whose card opens; without it, or
      with one they do not have, the latest mandate's. */
   private readonly linkedMandate = this.route.snapshot.queryParamMap.get(MANDATE_PARAM);
+  /** The years each chart opens on and last showed: the link's, else the
+      last visit's, until the reader moves them; null for the chart's own. */
+  protected readonly councillorsZoom = signal(this.linkedZoom(ZOOM_PARAM, ZOOM_STORAGE_KEY, COUNCILS_FROM));
+  protected readonly committeesZoom = signal(this.linkedZoom(COMMITTEES_ZOOM_PARAM, COMMITTEES_ZOOM_STORAGE_KEY));
+  protected readonly ZOOM_STORAGE_KEY = ZOOM_STORAGE_KEY;
+  protected readonly COMMITTEES_ZOOM_STORAGE_KEY = COMMITTEES_ZOOM_STORAGE_KEY;
   /* The params as last written, so that they are written only when they change. */
-  private writtenParams = `${this.linkedCouncillor()}|${this.linkedMandate}`;
+  private writtenParams = this.paramsKey(
+    this.linkedCouncillor(),
+    this.linkedMandate,
+    this.route.snapshot.queryParamMap.get(ZOOM_PARAM),
+    this.route.snapshot.queryParamMap.get(COMMITTEES_ZOOM_PARAM)
+  );
 
   /** The voters the lit question speaks of, marked in the „Избор“ of the open
       card while that card is of the very decision; none otherwise. */
@@ -243,19 +285,23 @@ export class CouncillorsPageComponent {
       });
     });
     /* The open councillor's name in the URL, and the mandate or post whose
-       card it is, so the link opens that card.
+       card it is, so the link opens that card; and the years in view on
+       each chart, once moved or brought from the last visit.
        `replaceUrl` as on the timeline: opening a card is reading, not a
        step for the back button to walk back through; `scroll: 'manual'`, so
        the router does not throw the reader back to the top. */
     effect(() => {
       const param = writeCouncillorParam(this.openCouncillor());
       const mandate = param ? writeMandateParam(this.tenures().find((row) => row.isCurrent)) : null;
-      if (this.linkedCouncillor() !== null || `${param}|${mandate}` === this.writtenParams) return;
-      this.writtenParams = `${param}|${mandate}`;
+      const zoom = this.zoomParam(this.councillorsZoom());
+      const committeesZoom = this.zoomParam(this.committeesZoom());
+      const key = this.paramsKey(param, mandate, zoom, committeesZoom);
+      if (this.linkedCouncillor() !== null || key === this.writtenParams) return;
+      this.writtenParams = key;
       untracked(() =>
         this.router.navigate([], {
           relativeTo: this.route,
-          queryParams: { [COUNCILLOR_PARAM]: param, [MANDATE_PARAM]: mandate },
+          queryParams: { [COUNCILLOR_PARAM]: param, [MANDATE_PARAM]: mandate, [ZOOM_PARAM]: zoom, [COMMITTEES_ZOOM_PARAM]: committeesZoom },
           queryParamsHandling: 'merge',
           replaceUrl: true,
           scroll: 'manual',
@@ -280,6 +326,27 @@ export class CouncillorsPageComponent {
         ],
       },
     });
+  }
+
+  /* The years a link names for a chart, else (and for a param that is not
+     two days) those the browser kept from the last visit, these from `earliest` on
+     at the earliest; null for neither. */
+  private linkedZoom(param: string, storageKey: string, earliest?: string): DayWindow | null {
+    return parseDayWindow(this.route.snapshot.queryParamMap.get(param)) ?? readStoredWindow(storageKey, earliest);
+  }
+
+  private zoomParam(window: DayWindow | null): string | null {
+    return window ? formatDayWindow(window) : null;
+  }
+
+  private paramsKey(...params: (string | null)[]): string {
+    return params.join('|');
+  }
+
+  /** The years the reader moved a chart to: kept for the URL and for the next visit. */
+  protected keepZoom(target: WritableSignal<DayWindow | null>, storageKey: string, window: DayWindow): void {
+    target.set(window);
+    storeWindow(storageKey, window);
   }
 
   /* A list that does not load leaves its people without a portrait, no more. */

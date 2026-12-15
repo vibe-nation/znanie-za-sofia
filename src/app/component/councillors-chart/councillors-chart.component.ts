@@ -1,4 +1,17 @@
-import { ChangeDetectionStrategy, Component, ElementRef, afterRenderEffect, computed, inject, input, output, signal, viewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  afterRenderEffect,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import type { ECElementEvent, EChartsType } from 'echarts/core';
 import { NgxEchartsDirective } from 'ngx-echarts';
@@ -33,6 +46,7 @@ import {
 import { SIDE_PX } from '../../services/chart/councillors-layout';
 import { mandateMatcher } from '../../services/chart/question-lights';
 import { readCouncillorParam } from '../../services/person-param';
+import { type DayWindow, zoomedDays } from '../../services/chart/zoom-window';
 import type { QuestionLights } from '../../services/council-questions';
 
 /* The most hits the name search lists; past it, „…и още N“. */
@@ -93,6 +107,12 @@ export class CouncillorsChartComponent {
   /** A chip pressed or a person picked while the question lights this chart:
       the reader takes over, and the page lets the question go. */
   readonly released = output<void>();
+  /** The years the chart opens on, kept by the page from a link or the
+      reader's last visit; its own opening window without them. Read once,
+      when the chart is first drawn: from then on the chart keeps its own. */
+  readonly zoom = input<DayWindow | null>(null);
+  /** The years in view, once the reader has moved them, for the page to keep. */
+  readonly zoomed = output<DayWindow>();
 
   private readonly dataService = inject(DataService);
   private readonly data = this.file<CouncillorsData>('councillors.json');
@@ -182,9 +202,11 @@ export class CouncillorsChartComponent {
      signal on purpose: the options read it, but a drag of the slider must not
      rebuild them — ECharts moves the window itself. It is read off the chart
      only when the options are about to be rebuilt, which, set anew, would
-     otherwise put the chart back on its opening window. `null` until the
-     reader moves it: the chart opens on its last twenty years. */
-  private window: ZoomWindow | null = null;
+     otherwise put the chart back on its opening window. Until the chart is
+     drawn, the days the page kept (`zoom`), or `null`: the chart opens on
+     the councils. */
+  private window: ZoomWindow | DayWindow | null = null;
+  private readonly zoomTimer = zoomedDays(inject(DestroyRef), (days) => this.zoomed.emit(days));
 
   /* ---- The name search over the chart ---- */
 
@@ -301,6 +323,7 @@ export class CouncillorsChartComponent {
     /* Every rebuild would put the whole stretch of years back in view; the
        window is read off the chart first, whatever the change. */
     this.keepWindow();
+    if (!this.chart && this.window === null) this.window = untracked(() => this.zoom());
     /* While the question lights the chart, a bar pressed opens its card and
        lights nothing more. The window is widened to the question's bars by
        the builder, on top of the one read off the chart: the next rebuild
@@ -496,6 +519,13 @@ export class CouncillorsChartComponent {
   private keepWindow(): void {
     const zoom = (this.chart?.getOption() as { dataZoom?: Partial<ZoomWindow>[] } | undefined)?.dataZoom?.[0];
     if (zoom?.start !== undefined && zoom.end !== undefined) this.window = { start: zoom.start, end: zoom.end };
+  }
+
+  /* The reader moved the years, by the slider, the wheel or a drag (a window
+     the options set fires no such event): handed to the page once the
+     moving stops. */
+  protected onDataZoom(): void {
+    this.zoomTimer(this.chart, this.options()?.xAxis);
   }
 
   protected onChartClick(event: ECElementEvent): void {

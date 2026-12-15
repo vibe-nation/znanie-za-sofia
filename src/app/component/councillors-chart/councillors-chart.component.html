@@ -249,6 +249,7 @@
       [options]="opts"
       [style.height.px]="height()"
       (chartInit)="onChartInit($event)"
+      (chartDataZoom)="onDataZoom()"
       (chartClick)="onChartClick($event)"></div>
 
     <app-chart-zoom-note [canvas]="canvas" [style.padding-inline.px]="SIDE_PX" />

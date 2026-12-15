@@ -11,6 +11,7 @@ import type { Source, TimelineEvent } from '../../models';
 import { EXPECTED_COUNCIL_LABEL, electionLineSeries, expectedCouncils } from './expected-election';
 import { textMatchesQuery } from '../name-query';
 import type { MandateMatcher } from './question-lights';
+import { type DayWindow, percentWindow } from './zoom-window';
 
 /* public/data/councillors.json: everyone who sat on the Sofia municipal
    council (Столичен общински съвет) — who took the oath, not everyone the
@@ -709,7 +710,9 @@ export function councillorsChart(
   data: CouncillorsData,
   people: readonly PersonPhoto[] = [],
   focus: string | null = null,
-  window: ZoomWindow | null = null,
+  /* The years in view: read off the chart in per cent, or the days a link or
+     the reader's last visit kept; the opening window without it. */
+  window: ZoomWindow | DayWindow | null = null,
   picked: readonly string[] = [],
   years: YearsRange | null = null,
   /* Whether the hover dims the rest, as it does unless told not to. */
@@ -938,7 +941,8 @@ export function councillorsChart(
      and the wheel reach the mayors before it, back to 1990, and the councils
      still to be elected. */
   const opensFrom = firstSitting ? ms(firstSitting) - DAY_MS : undefined;
-  const view = window ?? (min ? openingWindow(min.getTime(), max.getTime(), term, opensFrom) : FULL_WINDOW);
+  const kept = window && min ? percentWindow(window, min.getTime(), max.getTime()) : null;
+  const view = kept ?? (min ? openingWindow(min.getTime(), max.getTime(), term, opensFrom) : FULL_WINDOW);
   /* A question's bars out of view widen it, from the earliest start to the
      latest end, a mandate that still runs ending today. */
   const asks = asked ? data.councillors.filter(asked) : [];

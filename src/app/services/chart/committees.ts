@@ -19,6 +19,7 @@ import {
   windowHolding,
 } from './councillors';
 import type { CouncilMandate, CouncillorsData, Term, ZoomWindow } from './councillors';
+import { type DayWindow, percentWindow } from './zoom-window';
 import { SIDE_PX } from './councillors-layout';
 import type { ElectionCard, GanttContent } from './content';
 import type { PostMatcher } from './question-lights';
@@ -635,8 +636,9 @@ export interface CommitteesView {
   people?: readonly PersonPhoto[];
   /** A legend chip's id: its bars stay, the rest fade. */
   focus?: string | null;
-  /** The years in view. */
-  window?: ZoomWindow | null;
+  /** The years in view: in per cent, read off the chart, or the days a link
+      or the reader's last visit kept. */
+  window?: ZoomWindow | DayWindow | null;
   /** Too narrow for the committees' names beside their bars: they go over them. */
   narrow?: boolean;
   /** roles.json, for the mayors' row; none without it. */
@@ -908,7 +910,9 @@ export function committeesChart(data: CommitteesData, council: CouncillorsData, 
   /* The chart opens from its start, the last two councils alone on a phone,
      to a day past the end of the council that sits today: the councils
      still to be elected are there to scroll to. */
-  const opening = window ?? openingWindow(min.getTime(), max.getTime(), sitting, narrow && terms.length > 2 ? lastTwo : min.getTime());
+  const opening =
+    (window && percentWindow(window, min.getTime(), max.getTime())) ??
+    openingWindow(min.getTime(), max.getTime(), sitting, narrow && terms.length > 2 ? lastTwo : min.getTime());
   /* A question's posts out of view widen it, from the earliest start to the
      latest end, a post that still runs ending today. */
   const shown = held.filter(asks);

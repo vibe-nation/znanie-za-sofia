@@ -101,6 +101,7 @@
         [options]="opts"
         [style.height.px]="layout().height"
         (chartInit)="onChartInit($event)"
+        (chartDataZoom)="onDataZoom()"
         (chartClick)="onChartClick($event)"></div>
 
       <!-- The rows' names, over the canvas at the places it leaves for them:
