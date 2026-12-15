@@ -50,18 +50,6 @@ describe('zoom window', () => {
     localStorage.removeItem(key);
   });
 
-  it('opens a stored window no earlier than the day given', () => {
-    const key = 'znanie-za-sofia.test-zoom';
-    storeWindow(key, { from: '1992-01-10', to: '2024-01-06' });
-    expect(readStoredWindow(key, '1995-11-18')).toEqual({ from: '1995-11-18', to: '2024-01-06' });
-    storeWindow(key, { from: '2003-11-11', to: '2024-01-06' });
-    expect(readStoredWindow(key, '1995-11-18')).toEqual({ from: '2003-11-11', to: '2024-01-06' });
-    /* All of it before that day: nothing left to open on. */
-    storeWindow(key, { from: '1990-10-01', to: '1995-11-18' });
-    expect(readStoredWindow(key, '1995-11-18')).toBeNull();
-    localStorage.removeItem(key);
-  });
-
   it('hands on the window once the years stop moving', () => {
     jasmine.clock().install();
     try {

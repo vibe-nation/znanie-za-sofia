@@ -62,14 +62,10 @@ export function percentWindow(window: ZoomWindow | DayWindow, min: number, max: 
 
 /* localStorage throws rather than returning null when it is unavailable
    (blocked storage, the server's prerender), which only loses the window. */
-/** The window kept from the last visit, starting no earlier than `earliest`
-    (ISO) where one is given; null for none, or for one that ends by then. */
-export function readStoredWindow(key: string, earliest?: string): DayWindow | null {
+/** The window kept from the last visit; null for none. */
+export function readStoredWindow(key: string): DayWindow | null {
   try {
-    const window = parseDayWindow(localStorage.getItem(key));
-    /* ISO days compare as strings. */
-    if (!window || earliest === undefined || window.from >= earliest) return window;
-    return window.to > earliest ? { from: earliest, to: window.to } : null;
+    return parseDayWindow(localStorage.getItem(key));
   } catch {
     return null;
   }

@@ -3,7 +3,6 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 
-import councillorsJson from '../../../../public/data/councillors.json';
 import { CommitteesChartComponent } from '../../component/committees-chart/committees-chart.component';
 import { CouncillorsChartComponent } from '../../component/councillors-chart/councillors-chart.component';
 import { DetailCardBodyComponent } from '../../component/detail-card-body/detail-card-body.component';
@@ -152,12 +151,9 @@ describe('CouncillorsPageComponent and the years its charts open on', () => {
     return TestBed.createComponent(CouncillorsPageComponent).componentInstance['councillorsZoom']();
   };
 
-  it('opens on the first council, not on the mayors before it, whatever the last visit showed', () => {
-    localStorage.setItem(KEY, MAYORS_IN_VIEW);
-    /* The day before the first sitting, as the chart's own opening window. */
-    const firstSitting = councillorsJson.terms.map((t) => t.value[0] as string).sort()[0];
-    const from = new Date(Date.parse(firstSitting) - 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
-    expect(zoomWith({})).toEqual({ from, to: '2024-01-06' });
+  it("opens the councillors' chart on its own window, from the first council, whatever an earlier visit kept", () => {
+    localStorage.setItem(KEY, '2015-01-01..2024-01-06');
+    expect(zoomWith({})).toBeNull();
   });
 
   it('opens on the years a link names, the mayors before the councils too', () => {
